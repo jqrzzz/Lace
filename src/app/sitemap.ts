@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { EDITIONS } from "@/lib/traveler";
 import { listProducts } from "@/lib/lace/queries";
 import { JOURNAL_POSTS } from "@/lib/journal";
-import { absoluteUrl } from "@/lib/seo";
+import { alternateUrls } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -16,5 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(await listProducts()).map(p => "/product/" + encodeURIComponent(p.slug)),
     ...JOURNAL_POSTS.map(p => "/journal/" + encodeURIComponent(p.slug)),
   ];
-  return Array.from(new Set(paths), path => ({ url: absoluteUrl(path) }));
+  return [...new Set(paths)].flatMap(path => {
+    const languages = alternateUrls(path);
+    return [languages.en, languages.es].map(url => ({ url, alternates: { languages } }));
+  });
 }

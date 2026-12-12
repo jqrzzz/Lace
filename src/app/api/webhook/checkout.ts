@@ -48,7 +48,7 @@ function paidLine(item: Stripe.LineItem) {
     id: item.id,
     // Legacy product_id is a product slug, never a variant SKU.
     sku: metadata.sku || null,
-    name: expanded?.name || item.description || "Veil",
+    name: metadata.canonical_name || expanded?.name || item.description || "Veil",
     variant_name: metadata.color || null,
     unit_price_cents: unit,
     quantity,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
 import s from "./GlobeMap.module.css";
 
 type City = {
@@ -34,9 +35,9 @@ const land = [
 ].join(" ");
 
 export default function GlobeMap({ cities }: { cities: City[] }) {
-  const [active, setActive] = useState(
-    cities.find(({ id }) => id === "ke-nai") ?? cities[0],
-  );
+  const es = useLocale() === "es";
+  const [selectedId, setSelectedId] = useState("ke-nai");
+  const active = cities.find(({ id }) => id === selectedId) ?? cities[0];
   const workshop = cities.find(({ id }) => id === "mx-gdl");
   if (!workshop || !active) return null;
 
@@ -78,27 +79,26 @@ export default function GlobeMap({ cities }: { cities: City[] }) {
             aria-pressed={active.id === city.id}
             aria-label={city.city + ", " + city.country}
             title={city.city + ", " + city.country}
-            onClick={() => setActive(city)}
+            onClick={() => setSelectedId(city.id)}
           />
         ))}
       </div>
 
       <div className={s.selection}>
-        <label htmlFor="destination">Example destination</label>
+        <label htmlFor="destination">{es ? "Destino de ejemplo" : "Example destination"}</label>
         <select
           id="destination"
           value={active.id}
-          onChange={(event) => {
-            const city = cities.find(({ id }) => id === event.target.value);
-            if (city) setActive(city);
-          }}
+          onChange={(event) => setSelectedId(event.target.value)}
         >
           {cities.map(({ id, city, country }) => (
             <option key={id} value={id}>{city}, {country}</option>
           ))}
         </select>
         <span aria-live="polite">
-          <a href={"#" + active.id}>Read the {active.city} example</a>
+          <a href={"#" + active.id}>
+            {es ? <>Lee el ejemplo de {active.city}</> : <>Read the {active.city} example</>}
+          </a>
         </span>
       </div>
     </div>

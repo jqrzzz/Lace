@@ -1,68 +1,81 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { Brand } from "./Brand";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
+import { unprefix } from "@/lib/i18n";
+import { useLocale } from "@/components/LocaleProvider";
 import { usePassport } from "@/components/traveler/Passport";
+import LanguageLink from "./LanguageLink";
 import CartDrawer from "./CartDrawer";
 
 const links = [
-  ["/shop", "Shop Veils"], ["/traveler", "Traveler Collection"],
-  ["/story", "Our Story"], ["/mission", "Our Mission"], ["/journal", "Journal"],
+  ["/shop", "Shop Veils", "Velos"], ["/traveler", "Traveler Collection", "Colección Viajera"],
+  ["/story", "Our Story", "Nuestra historia"], ["/mission", "Our Mission", "Nuestra misión"],
+  ["/journal", "Journal", "Diario"],
 ];
 const more = [
-  ["/traveler/contribute", "Suggest a church"], ["/journey", "Giving journey"],
-  ["/centennial", "Centennial"], ["/faq", "Questions & care"], ["/contact", "Contact"],
+  ["/traveler/contribute", "Suggest a church", "Sugiere una iglesia"], ["/journey", "Giving journey", "El viaje de un velo"],
+  ["/centennial", "Centennial", "Centenario"], ["/faq", "Questions & care", "Preguntas y cuidados"],
+  ["/contact", "Contact", "Contacto"],
 ];
 
 export default function Header() {
-  const pathname = usePathname();
+  const es = useLocale() === "es";
+  const pathname = unprefix(usePathname());
   const menu = useRef<HTMLDialogElement>(null);
   const cart = useCart();
   const { user } = useAuth();
   const itemCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const saved = usePassport();
-  const account = user ? ["/account", "Account"] : ["/login", "Sign in"];
-  const passport = "Passport" + (saved.length ? " (" + saved.length + ")" : "");
+  const account = user ? ["/account", "Account", "Mi cuenta"] : ["/login", "Sign in", "Iniciar sesión"];
+  const count = saved.length ? " (" + saved.length + ")" : "";
   const active = (path: string) => pathname === path ? "page"
     : pathname.startsWith(path + "/") || (path === "/shop" && pathname.startsWith("/product/")) ? "location" : undefined;
 
   return (
     <>
       <div className="announcement">
-        <Link href="/mission">Buy one, give one</Link>
+        <Link href="/mission">{es ? "Compra uno, regala otro" : "Buy one, give one"}</Link>
         <span aria-hidden />
-        <Link href="/faq#shipping">Free US shipping on $75+</Link>
+        <Link href="/faq#shipping">{es ? "Envío gratis en EE. UU. desde $75" : "Free US shipping on $75+"}</Link>
+        <LanguageLink />
       </div>
       <header className="studio-header">
         <div className="header-inner">
-          <button className="menu-trigger" aria-label="Open menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>Menu</button>
+          <button className="menu-trigger" aria-label={es ? "Abrir menú" : "Open menu"} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>{es ? "Menú" : "Menu"}</button>
           <Link href="/" className="studio-logo"><Brand /></Link>
-          <nav aria-label="Main">
-            {links.map(([href, label]) => (
-              <Link key={href} href={href} aria-current={active(href)}>{label}</Link>
+          <nav aria-label={es ? "Principal" : "Main"}>
+            {links.map(([href, label, spanish]) => (
+              <Link key={href} href={href} aria-current={active(href)}>{es ? spanish : label}</Link>
             ))}
           </nav>
           <div className="header-actions">
-            <Link href={account[0]}>{account[1]}</Link>
-            <Link href="/traveler/passport" aria-label={`My passport, ${saved.length} saved`}>{passport}</Link>
-            <button onClick={cart.toggleCart} aria-haspopup="dialog" aria-label={`Open cart, ${itemCount} items`}>Cart ({itemCount})</button>
+            <Link href={account[0]}>{account[es ? 2 : 1]}</Link>
+            <Link href="/traveler/passport" aria-label={es ? `Mi pasaporte, ${saved.length} guardados` : `My passport, ${saved.length} saved`}>
+              {es ? "Pasaporte" : "Passport"}{count}
+            </Link>
+            <button onClick={cart.toggleCart} aria-haspopup="dialog"
+              aria-label={es ? `Abrir carrito, ${itemCount} artículos` : `Open cart, ${itemCount} items`}>
+              {es ? "Carrito" : "Cart"} ({itemCount})
+            </button>
           </div>
         </div>
-        <dialog className="studio-menu" aria-label="Menu" ref={menu} onClick={e => {
+        <dialog className="studio-menu" aria-label={es ? "Menú" : "Menu"} ref={menu} onClick={e => {
           if (e.target === e.currentTarget) menu.current?.close();
         }}>
           <div>
             <div className="mb-6 flex items-center justify-between">
               <span className="studio-logo"><Brand /></span>
-              <button className="py-3 text-sm" aria-label="Close menu" onClick={() => menu.current?.close()}>Close</button>
+              <button className="py-3 text-sm" aria-label={es ? "Cerrar menú" : "Close menu"} onClick={() => menu.current?.close()}>{es ? "Cerrar" : "Close"}</button>
             </div>
-            {[...links, ["/traveler/passport", "My " + passport], ...more, account].map(([href, label]) => (
-              <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => menu.current?.close()}>{label}</Link>
+            {[...links, ["/traveler/passport", "My Passport" + count, "Mi pasaporte" + count], ...more, account].map(([href, label, spanish]) => (
+              <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => menu.current?.close()}>{es ? spanish : label}</Link>
             ))}
+            <LanguageLink />
           </div>
         </dialog>
       </header>

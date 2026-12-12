@@ -1,5 +1,5 @@
 import { absoluteUrl, brandName } from "@/lib/seo";
-import { EDITIONS } from "@/lib/traveler";
+import { EDITIONS, localizeEdition } from "@/lib/traveler";
 
 // An optional, human-readable guide to public sources. The same site is
 // served to everyone. robots.txt and the sitemap remain independent.
@@ -24,6 +24,14 @@ export function GET() {
     "", "## About the studio", "",
     link("Our family story", "/story"), link("How giving works", "/mission"),
     link("Journal", "/journal"), link("Press materials", "/press"), "",
+    "## En español", "",
+    link("Lace by La Luz", "/es") + " — Velos de encaje con acabados a mano en Guadalajara. Por cada velo que compras, apartamos otro para regalar.",
+    link("Tienda de velos", "/es/shop"), link("Tallas, cuidados y envíos en EE. UU.", "/es/faq"),
+    link("Cambios y devoluciones", "/es/returns"), link("Contacto", "/es/contact"),
+    link("Nuestra historia", "/es/story"), link("Nuestra misión", "/es/mission"), link("Diario", "/es/journal"),
+    link("Colección Viajera", "/es/traveler") + " — Diseños en desarrollo. Aún no están a la venta.",
+    ...EDITIONS.map(e => link(e.city + " — " + localizeEdition(e, "es").motif, "/es" + e.href)),
+    link("Sugiere una iglesia o comparte un recuerdo", "/es/traveler/contribute"), "",
   ].join("\n");
   return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

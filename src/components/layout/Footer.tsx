@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
+import LanguageLink from "./LanguageLink";
+import { useLocale } from "@/components/LocaleProvider";
+import { unprefix } from "@/lib/i18n";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -9,19 +12,19 @@ import { track } from "@/lib/analytics";
 import styles from "./Footer.module.css";
 
 const sections = [
-  ["Collections", [
-    ["Shop all veils", "/shop"], ["Find your veil", "/shop#veil-guide"],
-    ["Traveler Collection", "/traveler"], ["My passport", "/traveler/passport"],
-    ["Suggest a church", "/traveler/contribute"], ["Centennial", "/centennial"],
+  ["Collections", "Colecciones", [
+    ["Shop all veils", "Todos los velos", "/shop"], ["Find your veil", "Elige tu velo", "/shop#veil-guide"],
+    ["Traveler Collection", "Colección Viajera", "/traveler"], ["My passport", "Mi pasaporte", "/traveler/passport"],
+    ["Suggest a church", "Sugiere una iglesia", "/traveler/contribute"], ["Centennial", "Centenario", "/centennial"],
   ]],
-  ["Our studio", [
-    ["Our story", "/story"], ["Founder’s letter", "/founder"],
-    ["Buy one, give one", "/mission"], ["Giving journey", "/journey"],
-    ["Journal", "/journal"], ["Press", "/press"],
+  ["Our studio", "Nuestro taller", [
+    ["Our story", "Nuestra historia", "/story"], ["Founder’s letter", "Carta de la fundadora", "/founder"],
+    ["Buy one, give one", "Compra uno, regala otro", "/mission"], ["Giving journey", "El viaje de un velo", "/journey"],
+    ["Journal", "Diario", "/journal"], ["Press", "Prensa", "/press"],
   ]],
-  ["Customer care", [
-    ["Contact us", "/contact"], ["Shipping", "/faq#shipping"], ["Veil care", "/faq#care"],
-    ["Returns & exchanges", "/returns"], ["All questions", "/faq"], ["Wholesale", "/wholesale"],
+  ["Customer care", "Atención al cliente", [
+    ["Contact us", "Contáctanos", "/contact"], ["Shipping", "Envíos", "/faq#shipping"], ["Veil care", "Cuidado del velo", "/faq#care"],
+    ["Returns & exchanges", "Cambios y devoluciones", "/returns"], ["All questions", "Preguntas frecuentes", "/faq"], ["Wholesale", "Mayoreo", "/wholesale"],
   ]],
 ] as const;
 const social = [
@@ -31,7 +34,8 @@ const social = [
 ];
 
 function Letters() {
-  const path = usePathname();
+  const path = unprefix(usePathname());
+  const es = useLocale() === "es";
   const [status, setStatus] = useState<"idle" | "pending" | "success">("idle");
   const [error, setError] = useState("");
 
@@ -53,9 +57,9 @@ function Letters() {
         track("newsletter_signup", { source });
         return;
       }
-      setError(result.error || "We couldn’t save your email. Please try again.");
+      setError(es ? "No pudimos guardar tu correo. Vuelve a intentarlo más tarde." : result.error || "We couldn’t save your email. Please try again.");
     } catch {
-      setError("We couldn’t confirm your signup. Please try again later.");
+      setError(es ? "No pudimos confirmar tu suscripción. Vuelve a intentarlo más tarde." : "We couldn’t confirm your signup. Please try again later.");
     }
     setStatus("idle");
   }
@@ -63,17 +67,17 @@ function Letters() {
   return (
     <section aria-labelledby="letters-title" className={styles.letters}>
       <div>
-        <h2 id="letters-title">Letters from <em>La Luz</em></h2>
-        <p>New veils, notes from the studio and the story behind each stitch.</p>
+        <h2 id="letters-title">{es ? "Cartas de" : "Letters from"} <em>La Luz</em></h2>
+        <p>{es ? "Nuevos velos, noticias del taller y la historia detrás de cada puntada." : "New veils, notes from the studio and the story behind each stitch."}</p>
       </div>
-      {status === "success" ? <p role="status" className={styles.thanks}>Thank you. You’re on the list.</p> : (
-        <form method="post" onSubmit={subscribe} aria-label="Newsletter" aria-busy={status === "pending"}>
+      {status === "success" ? <p role="status" className={styles.thanks}>{es ? "Gracias por suscribirte." : "Thank you. You’re on the list."}</p> : (
+        <form method="post" onSubmit={subscribe} aria-label={es ? "Boletín" : "Newsletter"} aria-busy={status === "pending"}>
           <div className={styles.line}>
-            <input name="footer-email" type="email" aria-label="Email address for newsletter"
-              autoComplete="email" required maxLength={200} placeholder="Your email address"
+            <input name="footer-email" type="email" aria-label={es ? "Correo electrónico para el boletín" : "Email address for newsletter"}
+              autoComplete="email" required maxLength={200} placeholder={es ? "Tu correo electrónico" : "Your email address"}
               readOnly={status === "pending"} aria-describedby={error ? "footer-newsletter-error" : undefined}
               onChange={() => setError("")} />
-            <button disabled={status === "pending"}>{status === "pending" ? "Joining…" : "Subscribe"}</button>
+            <button disabled={status === "pending"}>{status === "pending" ? es ? "Enviando…" : "Joining…" : es ? "Suscríbete" : "Subscribe"}</button>
           </div>
           {error && <p className={styles.error} role="alert" id="footer-newsletter-error">{error}</p>}
         </form>
@@ -83,33 +87,35 @@ function Letters() {
 }
 
 export default function Footer() {
+  const es = useLocale() === "es";
   return (
     <footer className={styles.footer}>
       <div className="studio-width">
         <Letters />
         <div className={styles.columns}>
           <div className={styles.signature}>
-            <Link href="/" aria-label="Lace by La Luz home">
+            <Link href="/" aria-label={es ? "Lace by La Luz, inicio" : "Lace by La Luz home"}>
               <Image width={174} height={55} src="/brand/lace-by-la-luz-ivory.svg" alt="Lace by La Luz" unoptimized />
             </Link>
-            <p>Bali lace, finished by hand in Guadalajara.<br />One veil given for every veil purchased.</p>
+            <p>{es ? "Encaje de Bali, terminado a mano en Guadalajara." : "Bali lace, finished by hand in Guadalajara."}<br />{es ? "Por cada velo que compras, regalamos otro." : "One veil given for every veil purchased."}</p>
             <a className={styles.email} href="mailto:hello@lacebylaluz.com">hello@lacebylaluz.com</a>
             <div className={styles.social}>
               {social.map(([label, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}
             </div>
           </div>
-          {sections.map(([title, links]) => (
-            <nav key={title} aria-label={title}>
-              <h3>{title}</h3>
-              <ul>{links.map(([label, href]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+          {sections.map(([title, heading, links]) => (
+            <nav key={title} aria-label={es ? heading : title}>
+              <h3>{es ? heading : title}</h3>
+              <ul>{links.map(([label, spanish, href]) => <li key={href}><Link href={href}>{es ? spanish : label}</Link></li>)}</ul>
             </nav>
           ))}
         </div>
         <div className={styles.legal}>
           <p>© {new Date().getFullYear()} Lace by La Luz</p>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <button className="replay-brand" onClick={() => { document.documentElement.dataset.intro = "replay"; }}>Replay logo</button>
+          <Link href="/privacy">{es ? "Privacidad" : "Privacy"}</Link>
+          <Link href="/terms">{es ? "Términos" : "Terms"}</Link>
+          <LanguageLink />
+          <button className="replay-brand" onClick={() => { document.documentElement.dataset.intro = "replay"; }}>{es ? "Ver animación" : "Replay logo"}</button>
           <ThemeToggle />
         </div>
       </div>

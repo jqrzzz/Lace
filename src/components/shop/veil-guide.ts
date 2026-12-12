@@ -1,41 +1,44 @@
+import type { Locale } from "@/lib/i18n";
 import { DEFAULT_PERSONALITY, type PersonalityTag, type Product } from "@/lib/products";
 import { remainingUnits } from "@/lib/storefront-catalog";
 
+type Label = Record<Locale, string>;
+
 export type GuideOption = {
-  label: string;
+  label: Label;
   tags: PersonalityTag[];
   colors?: RegExp;
   swatch?: string;
 };
 
-export const questions: { prompt: string; options: GuideOption[] }[] = [
+export const questions: { prompt: Label; options: GuideOption[] }[] = [
   {
-    prompt: "When will you wear your veil?",
+    prompt: { en: "When will you wear your veil?", es: "¿Cuándo usarás tu velo?" },
     options: [
-      { label: "Sunday service", tags: ["classic", "soft"] },
-      { label: "First communion", tags: ["pure", "minimal", "soft"] },
-      { label: "Quinceañera", tags: ["floral", "warm", "soft"] },
-      { label: "Wedding", tags: ["classic", "warm", "special"] },
-      { label: "Centennial", tags: ["special", "limited", "warm"] },
+      { label: { en: "Sunday service", es: "Servicio dominical" }, tags: ["classic", "soft"] },
+      { label: { en: "First communion", es: "Primera comunión" }, tags: ["pure", "minimal", "soft"] },
+      { label: { en: "Quinceañera", es: "Quinceañera" }, tags: ["floral", "warm", "soft"] },
+      { label: { en: "Wedding", es: "Boda" }, tags: ["classic", "warm", "special"] },
+      { label: { en: "Centennial", es: "Centenario" }, tags: ["special", "limited", "warm"] },
     ],
   },
   {
-    prompt: "Which lace detail catches your eye?",
+    prompt: { en: "Which lace detail catches your eye?", es: "¿Qué detalle del encaje te gusta más?" },
     options: [
-      { label: "Scalloped edge", tags: ["classic", "soft"] },
-      { label: "Floral motifs", tags: ["floral", "warm"] },
-      { label: "Clean lines", tags: ["minimal", "pure"] },
-      { label: "Gold embroidery", tags: ["special", "warm"] },
+      { label: { en: "Scalloped edge", es: "Borde festoneado" }, tags: ["classic", "soft"] },
+      { label: { en: "Floral motifs", es: "Motivos florales" }, tags: ["floral", "warm"] },
+      { label: { en: "Clean lines", es: "Líneas sencillas" }, tags: ["minimal", "pure"] },
+      { label: { en: "Gold embroidery", es: "Bordado dorado" }, tags: ["special", "warm"] },
     ],
   },
   {
-    prompt: "Which shade do you prefer?",
+    prompt: { en: "Which shade do you prefer?", es: "¿Qué tono prefieres?" },
     options: [
-      { label: "White", tags: ["pure", "minimal"], colors: /white|snow/i, swatch: "#FFFFFF" },
-      { label: "Ivory or cream", tags: ["classic", "warm"], colors: /ivory|cream/i, swatch: "#FFFAF0" },
-      { label: "Blush", tags: ["floral", "warm"], colors: /blush|rose|pink/i, swatch: "#F5E1E6" },
-      { label: "Champagne or gold", tags: ["special", "warm"], colors: /champagne|gold/i, swatch: "#E8D5A8" },
-      { label: "Any shade", tags: [] },
+      { label: { en: "White", es: "Blanco" }, tags: ["pure", "minimal"], colors: /white|snow/i, swatch: "#FFFFFF" },
+      { label: { en: "Ivory or cream", es: "Marfil o crema" }, tags: ["classic", "warm"], colors: /ivory|cream/i, swatch: "#FFFAF0" },
+      { label: { en: "Blush", es: "Rosa rubor" }, tags: ["floral", "warm"], colors: /blush|rose|pink/i, swatch: "#F5E1E6" },
+      { label: { en: "Champagne or gold", es: "Champaña o dorado" }, tags: ["special", "warm"], colors: /champagne|gold/i, swatch: "#E8D5A8" },
+      { label: { en: "Any shade", es: "Cualquier tono" }, tags: [] },
     ],
   },
 ];

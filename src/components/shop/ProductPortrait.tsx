@@ -1,40 +1,32 @@
+"use client";
+
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { studyFor } from "@/lib/veil-images";
+import { useLocale } from "@/components/LocaleProvider";
 
-// These studies illustrate the silhouette. They are not color-specific samples.
-const studies = new Map([
-  ["grace-veil", "Scalloped lace framing the face"],
-  ["rosa-veil", "Rose motifs on a sheer veil"],
-  ["serena-veil", "A long lace veil draped down the back"],
-  ["luz-veil", "A fine lace edge on sheer white tulle"],
-  ["esperanza-veil", "Gold thread tracing an ornate lace border"],
-  ["hermosa-veil", "Large embroidered flowers on a mantilla"],
-]);
-
-export function productPortraitPath(slug: string): string | undefined {
-  return studies.has(slug) ? `/images/shop/${slug}.webp` : undefined;
-}
-
-interface ProductPortraitProps {
+export interface ProductPortraitProps {
   slug: string;
   gradient: string;
+  color?: string;
   className?: string;
   size?: "thumbnail" | "card" | "detail";
 }
 
 export default function ProductPortrait({
-  slug,
+  slug, color,
   gradient,
   className,
   size = "card",
 }: ProductPortraitProps) {
-  const src = productPortraitPath(slug);
+  const lang = useLocale();
+  const study = studyFor(slug, color);
   return (
     <div className={cn("relative overflow-hidden bg-cream", className)}>
-      {src ? (
+      {study ? (
         <Image
-          src={src}
-          alt={size === "thumbnail" ? "" : `Concept illustration. ${studies.get(slug)}.`}
+          src={study.src}
+          alt={size === "thumbnail" ? "" : study.alt(lang)}
           fill
           sizes={
             size === "thumbnail"

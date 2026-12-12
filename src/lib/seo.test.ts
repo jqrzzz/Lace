@@ -87,7 +87,7 @@ describe("Crawler discovery", () => {
     expect(policy.sitemap).toBe(origin + "/sitemap.xml");
     for (const userAgent of ["*", "OAI-SearchBot", "ChatGPT-User"]) {
       expect(policy.rules).toContainEqual({
-        userAgent, allow: "/", disallow: ["/admin", "/account", "/api/", "/order/"],
+        userAgent, allow: "/", disallow: ["/admin", "/account", "/api/", "/order/", "/es/account", "/es/order/"],
       });
     }
     expect(privateMetadata("Shopping bag").robots).toMatchObject({ index: false, follow: false });
@@ -102,7 +102,14 @@ describe("Crawler discovery", () => {
       const url = new URL(entry.url);
       expect(url.origin).toBe(origin);
       expect(url.search + url.hash).toBe("");
-      expect(url.pathname).not.toMatch(/^\/(admin|account|api|order|cart|login|traveler\/passport)(\/|$)/);
+      expect(url.pathname.replace(/^\/es(?=\/|$)/, "")).not.toMatch(/^\/(admin|account|api|order|cart|login|traveler\/passport)(\/|$)/);
+    }
+    for (const en of entries.filter(entry => !entry.url.startsWith(origin + "/es"))) {
+      const es = origin + "/es" + (en.url.slice(origin.length) === "/" ? "" : en.url.slice(origin.length));
+      expect(urls).toContain(es);
+      const languages = { en: en.url, es, "x-default": en.url };
+      expect(en.alternates?.languages).toEqual(languages);
+      expect(entries.find(item => item.url === es)?.alternates?.languages).toEqual(languages);
     }
     const paths = [
       "/", "/shop", "/traveler", "/traveler/contribute", "/journal", "/story", "/mission", "/journey",

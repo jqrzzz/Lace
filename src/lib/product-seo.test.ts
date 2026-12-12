@@ -141,3 +141,35 @@ describe("Checkout-backed structured offers", () => {
     },
   );
 });
+
+describe("Localized product metadata", () => {
+  it("uses Spanish names, descriptions and language URLs without translating inventory keys", async () => {
+    const url = absoluteUrl("/es/product/grace-veil");
+    const meta = productMetadata(item, "es");
+    expect(meta.alternates).toMatchObject({
+      canonical: url, languages: { es: url, en: absoluteUrl("/product/grace-veil") },
+    });
+    expect(meta.openGraph).toMatchObject({
+      title: "Velo Grace · Encaje clásico | " + brandName, url, locale: "es_MX",
+      images: [{ url: url + "/opengraph-image" }],
+    });
+    expect(meta.description).toContain("borde festoneado");
+    expect(meta.description!.length).toBeLessThanOrEqual(160);
+    const data = await productSchema(item, "es");
+    expect(data).toMatchObject({
+      name: "Velo Grace", category: "De autor", color: ["Blanco", "Marfil"], url,
+      description: expect.stringContaining("borde festoneado"),
+      image: { caption: "Ilustración del Velo Grace" },
+      offers: { priceCurrency: "USD", price: "49.95", url, seller: { "@id": absoluteUrl("/#organization") } },
+    });
+    expect(checkout).toHaveBeenCalledWith(["grace-veil"]);
+    expect(item.variants.map(v => v.color)).toEqual(["White", "Ivory"]);
+  });
+
+  it("links each item to the Spanish product route", () => {
+    expect(shopSchema([PRODUCTS[1]], "es")).toMatchObject({
+      url: absoluteUrl("/es/shop"),
+      itemListElement: [{ name: "Velo Rosa", url: absoluteUrl("/es/product/rosa-veil") }],
+    });
+  });
+});

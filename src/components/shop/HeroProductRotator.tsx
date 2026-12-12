@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
+import { colorName, displayPrice, productCopy } from "@/lib/catalog-i18n";
 import { variantGradient, type Product } from "@/lib/products";
 
 interface HeroProductRotatorProps {
@@ -12,6 +14,8 @@ export default function HeroProductRotator({
   products,
   intervalMs = 4500,
 }: HeroProductRotatorProps) {
+  const lang = useLocale();
+  const es = lang === "es";
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -34,14 +38,15 @@ export default function HeroProductRotator({
   }, [products.length, intervalMs, isPaused, reduceMotion]);
 
   if (products.length === 0) return null;
+  const captions = products.map(product => productCopy(product, lang));
 
   return (
     <div
-      className="aspect-[3/4] rounded-[2rem] border border-white/60 shadow-[0_30px_80px_rgba(139,58,74,0.12)] overflow-hidden relative product-lace-trim"
+      className="aspect-[3/4] border border-white/60 shadow-[0_30px_80px_rgba(139,58,74,0.12)] overflow-hidden relative product-lace-trim"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      aria-roledescription="carousel"
-      aria-label="Featured veils"
+      aria-roledescription={es ? "carrusel" : "carousel"}
+      aria-label={es ? "Velos destacados" : "Featured veils"}
     >
       {products.map((p, i) => (
         <div
@@ -58,27 +63,27 @@ export default function HeroProductRotator({
           <div className="absolute inset-0 flex items-center justify-center px-10">
             <div className="text-center">
               <p className="text-[10px] tracking-[0.32em] uppercase text-gold-dark font-medium mb-4">
-                {p.collection} Collection
+                {captions[i].collection}{!es && " Collection"}
               </p>
               <h3 className="font-heading text-[2rem] leading-tight text-charcoal mb-3">
-                {p.name}
+                {captions[i].name}
               </h3>
               <p className="text-sm text-warm-gray italic mb-7 max-w-[16rem] mx-auto leading-relaxed">
-                {p.tagline}
+                {captions[i].tagline}
               </p>
               <div className="flex items-center justify-center gap-2 mb-6">
                 {p.variants.map((v) => (
                   <span
                     key={v.color}
-                    className="w-3 h-3 rounded-full border border-charcoal/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]"
+                    className="w-3 h-3 border border-charcoal/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]"
                     style={{ backgroundColor: v.colorHex }}
-                    title={v.color}
+                    title={colorName(v.color, lang)}
                   />
                 ))}
               </div>
               <div className="w-10 h-px bg-charcoal/25 mx-auto mb-4" />
               <p className="font-heading text-2xl text-burgundy">
-                ${p.price}
+                {displayPrice(p.price, lang)}
               </p>
             </div>
           </div>
@@ -91,12 +96,12 @@ export default function HeroProductRotator({
             key={p.id}
             type="button"
             onClick={() => setIndex(i)}
-            className={`h-1.5 rounded-full transition-all duration-500 ${
+            className={`h-1.5 transition-all duration-500 ${
               i === index
                 ? "w-8 bg-charcoal/55"
                 : "w-1.5 bg-charcoal/20 hover:bg-charcoal/35"
             }`}
-            aria-label={`Show ${p.name}`}
+            aria-label={(es ? "Mostrar " : "Show ") + captions[i].name}
             aria-current={i === index}
           />
         ))}

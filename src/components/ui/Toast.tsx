@@ -7,6 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useLocale } from "@/components/LocaleProvider";
 import { cn } from "@/lib/utils";
 
 type ToastKind = "success" | "info" | "error";
@@ -63,6 +64,7 @@ function ToastRow({
   item: ToastItem;
   onDismiss: () => void;
 }) {
+  const es = useLocale() === "es";
   const [enter, setEnter] = useState(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setEnter(true));
@@ -86,9 +88,9 @@ function ToastRow({
       <button
         onClick={onDismiss}
         className="min-h-11 text-xs text-burgundy underline underline-offset-4"
-        aria-label="Dismiss notification"
+        aria-label={es ? "Cerrar aviso" : "Dismiss notification"}
       >
-        Dismiss
+        {es ? "Cerrar" : "Dismiss"}
       </button>
     </div>
   );

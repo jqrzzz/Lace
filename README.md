@@ -2,7 +2,7 @@
 
 A Next.js storefront for lace veils, a matching gift program and a studio inbox. The **Traveler Collection** invites visitors to collect designs inspired by church communities and suggest the next destination.
 
-[View the six-page lookbook](public/brand/traveler-collection.pdf) · [Review the sample brief](TRAVELER.md) · [Browse the logo and label artwork](public/brand)
+[View the six-page lookbook](public/brand/traveler-collection.pdf) · [Catálogo en español](public/brand/coleccion-viajera.pdf) · [Review the sample brief](TRAVELER.md) · [Browse the logo and label artwork](public/brand)
 
 ## Run a preview
 
@@ -17,6 +17,7 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 
 | Route | What to try |
 | --- | --- |
+| [Español](http://localhost:3000/es) | Explore the four chapters of the family story. Switch languages on a product and check the selected shade, cart and passport. |
 | `/` and `/traveler` | Switch cities, open a design and compare the embroidery, drape and woven label. |
 | `/traveler/guadalajara` | Print a 4 × 6 inch keepsake, save the stamp or read the example giving story. |
 | `/traveler/passport` | Review or remove saved designs. Clearing browser storage removes them. |
@@ -30,6 +31,14 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 See the [search and sharing checklist](SEO.md) for canonical URLs, social cards, search engine access and launch checks. The [veil guide](http://localhost:3000/shop#veil-guide) matches available styles in the browser. Vela stays in the private studio.
 
 The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge** opens the embroidery, drape and label gallery.
+
+### Maintaining both languages
+
+English keeps the original URLs. Spanish starts at [`/es`](http://localhost:3000/es) and uses Mexican Spanish and USD prices. Both versions use the same [page files](src/app/%5Blang%5D). Use [StoreLink](src/components/StoreLink.tsx) inside the storefront and add new top-level public paths to the English rewrites in [next.config.ts](next.config.ts). Keep the admin and API paths unprefixed.
+
+- Add translations for new catalog text in [catalog-i18n.ts](src/lib/catalog-i18n.ts). Text without an exact match appears as entered by the merchant. Keep the original color names and SKUs for stock and orders.
+- Add portraits and detail images in [public/images/shop](public/images/shop). Match the product slug and catalog color in [veil-images.ts](src/lib/veil-images.ts) and write descriptions in both languages. Check the shop card, quick view, product gallery and cart.
+- The portraits, stitch details and [family scenes](public/images/story) are generated illustrations. Verify the colors and lace against finished samples before using them for sales. The [family archive photograph](public/images/founders.jpeg) is shown separately.
 
 ## A working day in the store
 

@@ -2,16 +2,21 @@
 // against lace.app_users via the Supabase auth cookie and redirects
 // when missing. Renders the client AdminShell only after.
 
+import SiteDocument, { metadata as siteMetadata } from "../SiteDocument";
 import { privateMetadata } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { getAdminActorFromCookies } from "@/lib/admin-auth";
 import { isLaceDbConfigured } from "@/lib/db";
 import AdminShell from "./AdminShell";
 
-export const metadata = privateMetadata("Studio");
+export const metadata = { ...siteMetadata, ...privateMetadata("Studio | Lace by La Luz") };
 export const dynamic = "force-dynamic";
 
-export default async function AdminLayout({
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <SiteDocument lang="en"><StudioGate>{children}</StudioGate></SiteDocument>;
+}
+
+async function StudioGate({
   children,
 }: {
   children: React.ReactNode;

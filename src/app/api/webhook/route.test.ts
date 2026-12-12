@@ -100,6 +100,18 @@ describe("paid checkout snapshots", () => {
     });
   });
 
+  it("keeps the original catalog name for orders placed in Spanish", async () => {
+    const { db, rpc } = mockDb();
+    const items = buildLineItems();
+    const product = items[0].price!.product as Stripe.Product;
+    product.name = "Velo Grace";
+    product.metadata.canonical_name = "Grace Veil";
+    await handleCheckoutCompleted(buildSession(), items, db);
+    expect(rpc.mock.calls[0][1].p_items[0]).toMatchObject({
+      name: "Grace Veil", variant_name: "Ivory", sku: "LL-GRACE-IVO",
+    });
+  });
+
   it("does not guess a SKU or address when Stripe cannot expand the product", async () => {
     const { db, rpc } = mockDb();
     const items = buildLineItems();

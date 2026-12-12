@@ -1,3 +1,5 @@
+import { colorName, productName } from "@/lib/catalog-i18n";
+import { localize } from "@/lib/i18n";
 import { deliveryCents } from "@/lib/lace/delivery";
 import { NextRequest, NextResponse } from "next/server";
 import { getCheckoutCatalog } from "@/lib/lace/queries";
@@ -24,12 +26,14 @@ export async function POST(req: NextRequest) {
 
   try {
     const stripe = getStripe();
-    const { items, email, isGift, giftMessage } = (await req.json()) as {
+    const { items, email, isGift, giftMessage, locale } = (await req.json()) as {
       items: CartItem[];
       email?: string;
       isGift?: boolean;
       giftMessage?: string;
+      locale?: unknown;
     };
+    const lang = locale === "es" ? "es" : "en";
     const gift = isGift === true;
     const giftNote = gift ? sanitizeGiftMessage(giftMessage) : "";
 
@@ -108,16 +112,18 @@ export async function POST(req: NextRequest) {
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      locale: lang,
       payment_intent_data: { metadata: { store: "lace" } },
       customer_email: email || undefined,
       line_items: resolved.map((r) => ({
         price_data: {
           currency: "usd",
           product_data: {
-            name: r.name,
-            description: `Color: ${r.color} · One Size`,
+            name: productName(r.name, lang),
+            description: `Color: ${colorName(r.color, lang)} · ${lang === "es" ? "Talla única" : "One Size"}`,
             metadata: {
               product_id: r.productId,
+              ...(lang === "es" ? { canonical_name: r.name } : {}),
               sku: r.sku,
               color: r.color,
             },
@@ -136,7 +142,9 @@ export async function POST(req: NextRequest) {
               currency: "usd",
             },
             display_name:
-              deliveryCents(subtotalCents) ? "Standard Shipping" : "Free Shipping",
+              deliveryCents(subtotalCents)
+                ? lang === "es" ? "Envío estándar" : "Standard Shipping"
+                : lang === "es" ? "Envío gratis" : "Free Shipping",
             delivery_estimate: {
               minimum: { unit: "business_day", value: 5 },
               maximum: { unit: "business_day", value: 7 },
@@ -151,8 +159,8 @@ export async function POST(req: NextRequest) {
         is_gift: gift ? "true" : "false",
         ...(giftNote ? { gift_message: giftNote } : {}),
       },
-      success_url: `${origin}/order/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart`,
+      success_url: `${origin}${localize("/order/success", lang)}?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: origin + localize("/cart", lang),
     });
 
     return NextResponse.json({ url: session.url, sessionId: session.id });
