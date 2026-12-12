@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { CalendarDays, Check, CircleCheck, ClipboardList, Inbox, Plus, RotateCcw, Search } from "lucide-react";
 import { adminFetchJSON } from "@/lib/admin-fetch";
-import { historyLimit, parseStudioDraft, topics, type Decision, type FollowUp, type StudioDraft, type Topic } from "@/lib/studio/follow-ups-shared";
+import { historyLimit, parseStudioDraft, starters, topics, type Decision, type FollowUp, type StudioDraft, type Topic } from "@/lib/studio/follow-ups-shared";
 import { applySample, parseSampleRows } from "@/lib/studio/follow-ups-demo";
+import { reminderPath } from "../customers/care";
+import { saveSample, snapshot, subscribe } from "./demoStore";
 import styles from "./FollowUps.module.css";
 
 const tabs = [
@@ -16,26 +18,7 @@ const tabs = [
 ] as const;
 type Tab = typeof tabs[number][0];
 
-const storageKey = "lace:follow-ups:demo:v1";
 const empty = () => null;
-let memory: string | undefined;
-function subscribe(refresh: () => void) {
-  window.addEventListener(storageKey, refresh);
-  return () => window.removeEventListener(storageKey, refresh);
-}
-function snapshot() {
-  if (memory !== undefined) return memory;
-  try { return sessionStorage.getItem(storageKey); } catch { return null; }
-}
-function saveSample(rows: FollowUp[] | null) {
-  memory = rows ? JSON.stringify(rows) : "";
-  try {
-    if (rows) sessionStorage.setItem(storageKey, memory);
-    else sessionStorage.removeItem(storageKey);
-  } catch { /* The example still works in memory. */ }
-  window.dispatchEvent(new Event(storageKey));
-}
-
 const byDueDate = (a: FollowUp, b: FollowUp) =>
   (a.due_on ?? "z").localeCompare(b.due_on ?? "z") || a.created_at.localeCompare(b.created_at);
 const format = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
@@ -55,6 +38,7 @@ export default function FollowUps({ demo, initial, today, start }: {
       .sort((a,b) => b.updated_at.localeCompare(a.updated_at)).slice(0, historyLimit),
   };
   const [tab, setTab] = useState<Tab>(start || !initial.some(r => r.status === "review") ? "todo" : "review");
+  const starter = start ? starters[start] : undefined;
   const [form, setForm] = useState(!!start);
   const [confirm, setConfirm] = useState("");
   const [filter, setFilter] = useState("");
@@ -142,8 +126,8 @@ export default function FollowUps({ demo, initial, today, start }: {
         <fieldset className={styles.fields} disabled={busy}>
           <label>Topic<select name="topic" defaultValue={start ?? "other"}>{topicOptions}</select></label>
           <label>Due date · UTC (optional)<input name="dueOn" type="date" min="1000-01-01" max="9999-12-31" /></label>
-          <label className={styles.full}>Task title<input name="title" required minLength={3} maxLength={100} /></label>
-          <label className={styles.full}>Details<textarea name="details" required rows={3} maxLength={1000} /></label>
+          <label className={styles.full}>Task title<input name="title" defaultValue={starter?.title} required minLength={3} maxLength={100} /></label>
+          <label className={styles.full}>Details<textarea name="details" defaultValue={starter?.details} required rows={3} maxLength={1000} /></label>
           <div className={styles.actions}>
             <button className={styles.primary}>{busy ? "Saving…" : "Save task"}</button>
             <button type="button" onClick={() => { setForm(false); setError(""); }}>Cancel</button>
@@ -179,6 +163,7 @@ export default function FollowUps({ demo, initial, today, start }: {
           {tab === "history" && "Showing up to " + historyLimit + " recently completed or dismissed tasks."}
         </p>
         {visible.map(row => {
+          const customer = reminderPath(row);
           const decide = (next: Decision["next"]) => change({ id: row.id, revision: row.revision, next });
           return (
             <article className={styles.task} key={row.id} aria-label={row.title}>
@@ -188,7 +173,7 @@ export default function FollowUps({ demo, initial, today, start }: {
                 <span>{dateLabel(row.created_at)}</span>
               </div>
               <h3>{row.title}</h3>
-              <p>{row.details}</p>
+              <p>{customer ? <Link href={customer} className="text-burgundy underline underline-offset-4">Open customer record</Link> : row.details}</p>
               <div className={styles.line}>
                 {tab === "history"
                   ? <span>{row.status === "done" ? "Completed" : "Dismissed"} · {dateLabel(row.updated_at)}</span>
