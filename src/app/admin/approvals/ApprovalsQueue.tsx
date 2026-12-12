@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import type { ApprovalRow, ApprovalRisk } from "@/lib/lace/types";
 import { cn } from "@/lib/utils";
-import { humanizePayload, timeLeft } from "@/lib/format";
+import { formatCentsExact, humanizePayload, timeLeft } from "@/lib/format";
+import { approvalIssue, isMoneyApproval } from "@/lib/agent/approval-policy";
 import { ApiClientError } from "@/lib/client";
 import { adminFetchJSON } from "@/lib/admin-fetch";
 import { useToast } from "@/components/ui/Toast";
@@ -58,6 +59,15 @@ const RISK_STYLE: Record<
   },
 };
 
+function summary(row: ApprovalRow) {
+  if (row.action_type !== "refund_order") return row.human_summary;
+  if (approvalIssue(row)) return "Invalid refund proposal";
+  const { order_number, amount_cents } = row.action_payload;
+  return typeof amount_cents === "number"
+    ? `Refund ${formatCentsExact(amount_cents)} on order ${order_number}`
+    : `Full refund on order ${order_number}`;
+}
+
 export default function ApprovalsQueue({
   initialPending,
   initialApproved,
@@ -75,7 +85,17 @@ export default function ApprovalsQueue({
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const { toast } = useToast();
-  const { refreshCounts } = useAdminActor();
+  const { actor, refreshCounts } = useAdminActor();
+  const readOnly = !actor || actor.id === "demo" || actor.role === "viewer";
+  const [saving, setSaving] = useState(0);
+  const [error, setError] = useState("");
+
+  function blocked(row: ApprovalRow) {
+    if (readOnly) return "Read-only";
+    if (row.status !== "pending" || row.executed_at || timeLeft(row.expires_at) === "expired") return "Expired";
+    if (actor?.role !== "owner" && isMoneyApproval(row)) return "Only an owner can approve a money action.";
+    return approvalIssue(row);
+  }
 
   // Timers for in-flight grace windows + a live mirror of `scheduled` so the
   // timer/unmount closures always read current items, not a stale snapshot.
@@ -105,30 +125,15 @@ export default function ApprovalsQueue({
     return () => clearInterval(iv);
   }, [scheduled.length]);
 
-  // On unmount, honor any decision still in its grace window by firing it —
-  // she tapped Approve/Deny, so leaving the page shouldn't silently drop it.
+  // Navigation cancels any remaining grace period. Never fire a payment
+  // in unmount cleanup or before the visible countdown finishes.
   useEffect(() => {
     const timers = timersRef.current;
     return () => {
-      for (const [id, t] of timers) {
-        clearTimeout(t);
-        const item = scheduledRef.current.find((s) => s.row.id === id);
-        if (!item) continue;
-        void adminFetchJSON("/api/agent/approvals/decide", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            id: item.row.id,
-            decision: item.decision,
-            note: item.note || undefined,
-          }),
-        }).then(refreshCounts).catch(() => {
-          /* best effort on the way out */
-        });
-      }
+      for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();
     };
-  }, [refreshCounts]);
+  }, []);
 
   // Actually send the decision to the server + reconcile the history tab.
   async function postDecision(
@@ -136,14 +141,7 @@ export default function ApprovalsQueue({
     decision: "approved" | "denied",
     savedNote: string,
   ) {
-    const optimistic: ApprovalRow = {
-      ...row,
-      status: decision,
-      executed_at: decision === "approved" ? new Date().toISOString() : null,
-    };
-    if (decision === "approved") setApproved((a) => [optimistic, ...a]);
-    else setDenied((d) => [optimistic, ...d]);
-
+    setSaving(n => n + 1);
     try {
       const { data } = await adminFetchJSON<{
         approval: ApprovalRow;
@@ -153,36 +151,33 @@ export default function ApprovalsQueue({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id: row.id, decision, note: savedNote || undefined }),
       });
-      void refreshCounts();
       if (decision === "approved") {
-        setApproved((a) => a.map((r) => (r.id === row.id ? data.approval : r)));
-        toast(
-          data.effects.length > 0 ? `Done — ${data.effects[0]}` : "Approved.",
-          "success",
-        );
+        setApproved(a => [data.approval, ...a]);
+        toast(data.effects[0] || "Action completed.", "success");
       } else {
-        setDenied((d) => d.map((r) => (r.id === row.id ? data.approval : r)));
+        setDenied(d => [data.approval, ...d]);
         toast("Denied.", "info");
       }
     } catch (err) {
-      if (decision === "approved") {
-        setApproved((a) => a.filter((r) => r.id !== row.id));
-      } else {
-        setDenied((d) => d.filter((r) => r.id !== row.id));
+      // A timeout can follow a successful charge reversal. Do not invite a
+      // second attempt or put the same request back into the pending queue.
+      if (err instanceof ApiClientError && err.code === "APPROVAL_UNCONFIRMED") {
+        setApproved(a => [{ ...row, status: "approved", executed_at: null }, ...a]);
       }
-      setPending((p) => (p.some((r) => r.id === row.id) ? p : [row, ...p]));
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : "Couldn't save that decision.";
-      toast(msg, "error");
+      const message = err instanceof ApiClientError && err.status
+        ? err.message : "Couldn’t verify the decision. Check the store before trying again.";
+      setError(summary(row) + " · " + message);
+    } finally {
+      setSaving(n => n - 1);
+      void refreshCounts();
     }
   }
 
   // Tap Approve/Deny → move the card into a 10s reversible window.
   function schedule(id: string, decision: "approved" | "denied") {
     const row = pending.find((r) => r.id === id);
-    if (!row || timersRef.current.has(id)) return;
+    if (!row || timersRef.current.has(id) || readOnly || timeLeft(row.expires_at) === "expired") return;
+    if (decision === "approved" && blocked(row)) return;
     const savedNote = noteFor === id ? note : "";
     setPending((p) => p.filter((r) => r.id !== id));
     setNoteFor(null);
@@ -199,11 +194,9 @@ export default function ApprovalsQueue({
   function commit(id: string) {
     const item = scheduledRef.current.find((s) => s.row.id === id);
     const t = timersRef.current.get(id);
-    if (t) {
-      clearTimeout(t);
-      timersRef.current.delete(id);
-    }
-    if (!item) return;
+    if (!item || !t) return;
+    clearTimeout(t);
+    timersRef.current.delete(id);
     setScheduled((s) => s.filter((x) => x.row.id !== id));
     void postDecision(item.row, item.decision, item.note);
   }
@@ -212,11 +205,9 @@ export default function ApprovalsQueue({
   function undoSchedule(id: string) {
     const item = scheduledRef.current.find((s) => s.row.id === id);
     const t = timersRef.current.get(id);
-    if (t) {
-      clearTimeout(t);
-      timersRef.current.delete(id);
-    }
-    if (!item) return;
+    if (!item || !t) return;
+    clearTimeout(t);
+    timersRef.current.delete(id);
     setScheduled((s) => s.filter((x) => x.row.id !== id));
     setPending((p) =>
       p.some((r) => r.id === item.row.id) ? p : [item.row, ...p],
@@ -252,6 +243,15 @@ export default function ApprovalsQueue({
         </button>
       </div>
 
+      {readOnly && <p className="text-sm text-warm-gray mb-5">Read-only preview. These requests can’t be decided here.</p>}
+      {saving > 0 && <p role="status" className="text-sm text-warm-gray mb-4">Checking the outcome…</p>}
+      {error && (
+        <div role="alert" className="rounded-xl bg-cream p-4 text-sm text-burgundy mb-5">
+          {error}{" "}
+          <button className="underline" onClick={() => window.location.reload()}>Reload the queue</button>
+        </div>
+      )}
+
       {tab === "pending" && (
         <>
           {/* Grace window — decisions you can still pull back before they run */}
@@ -267,11 +267,11 @@ export default function ApprovalsQueue({
                     <span className="w-2 h-2 rounded-full bg-gold animate-pulse flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-charcoal truncate">
-                        {item.row.human_summary}
+                        {summary(item.row)}
                       </p>
                       <p className="text-xs text-warm-gray">
                         {item.decision === "approved" ? "Approving" : "Denying"}{" "}
-                        in {secs}s — you can still undo
+                        in {secs}s · Leaving this page cancels the countdown
                       </p>
                     </div>
                     <button
@@ -293,7 +293,7 @@ export default function ApprovalsQueue({
             </div>
           )}
 
-          {pending.length === 0 && scheduled.length === 0 ? (
+          {pending.length === 0 && scheduled.length === 0 && !saving && !error ? (
             <EmptyState
               icon={Check}
               title="All caught up"
@@ -303,7 +303,10 @@ export default function ApprovalsQueue({
           ) : (
             <div className="space-y-4">
               {pending.map((row) => {
-                const style = RISK_STYLE[row.risk];
+                const risk = isMoneyApproval(row) ? "money" : row.risk;
+                const style = RISK_STYLE[risk] ?? RISK_STYLE.normal;
+                const expires = timeLeft(row.expires_at);
+                const issue = blocked(row);
                 const Icon = style.icon;
                 const showNote = noteFor === row.id;
                 return (
@@ -320,21 +323,21 @@ export default function ApprovalsQueue({
                         )}
                       >
                         <Icon className="w-3 h-3" />
-                        {row.risk}
+                        {risk}
                       </span>
                       <span className="text-xs text-warm-gray">
                         {row.action_type}
                       </span>
                       <span className="ml-auto inline-flex items-center gap-1 text-xs text-warm-gray">
                         <Clock className="w-3 h-3" />
-                        {timeLeft(row.expires_at)}
+                        {readOnly ? "Sample" : expires}
                       </span>
                     </div>
 
                     {/* Body */}
                     <div className="px-5 py-5">
                       <h3 className="font-heading text-lg text-charcoal mb-2">
-                        {row.human_summary}
+                        {summary(row)}
                       </h3>
                       <p className="text-xs text-warm-gray mb-4">
                         Requested by {row.requested_by_label}
@@ -374,10 +377,12 @@ export default function ApprovalsQueue({
                         />
                       )}
 
-                      <div className="flex gap-2">
+                      {!readOnly && issue && <p className="text-sm text-burgundy mb-3">{issue}</p>}
+                      {!readOnly && expires !== "expired" && <div className="flex flex-wrap gap-2">
                         <button
+                          disabled={!!issue}
                           onClick={() => schedule(row.id, "approved")}
-                          className="inline-flex items-center gap-2 bg-burgundy text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-burgundy/90 transition-colors"
+                          className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 bg-burgundy text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-burgundy/90 transition-colors"
                         >
                           <Check className="w-4 h-4" />
                           Approve
@@ -398,7 +403,7 @@ export default function ApprovalsQueue({
                         >
                           {showNote ? "Hide note" : "Add a note"}
                         </button>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 );
@@ -420,19 +425,21 @@ export default function ApprovalsQueue({
                 <span
                   className={cn(
                     "w-2 h-2 rounded-full",
-                    row.status === "approved" ? "bg-green-600" : "bg-red-600"
+                    row.status === "approved" ? row.executed_at ? "bg-green-600" : "bg-gold" : "bg-red-600"
                   )}
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-charcoal truncate">
-                    {row.human_summary}
+                    {summary(row)}
                   </p>
                   <p className="text-xs text-warm-gray">
-                    {row.status} · {row.requested_by_label}
+                    {row.status === "approved"
+                      ? row.executed_at ? "Approved and completed" : "Approved · Completion unconfirmed"
+                      : "Denied"} · {row.requested_by_label}
                   </p>
                 </div>
                 <span className="text-[10px] uppercase tracking-wide text-warm-gray">
-                  {row.risk}
+                  {isMoneyApproval(row) ? "money" : row.risk}
                 </span>
               </div>
             ))}

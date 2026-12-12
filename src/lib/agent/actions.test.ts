@@ -1,14 +1,21 @@
-// Tests for the shared state-mutation handlers. Each handler does
-// one DB write + one audit row; we assert the right calls fire with
-// the right shape. Stripe and Resend are not exercised here — the
-// refund test runs the no-key fallback path (audit only, simulated).
+// Tests for shared state mutations. Stripe and email use test doubles.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeMockDb, findCall, type MockCall } from "@/test/supabase-mock";
 import type { ActionContext } from "./actions";
 
 let calls: MockCall[];
 let dbInstance: unknown;
+
+const { createRefund, sendRefundEmail } = vi.hoisted(() => ({
+  createRefund: vi.fn(), sendRefundEmail: vi.fn(),
+}));
+vi.mock("stripe", () => ({
+  default: class MockStripe {
+    refunds = { create: createRefund };
+  },
+}));
+vi.mock("@/lib/email", () => ({ sendRefundEmail }));
 
 vi.mock("@/lib/db", () => ({
   getLaceDb: () => dbInstance,
@@ -33,10 +40,6 @@ const ctx: ActionContext = {
   actorType: "user",
   approvalId: null,
 };
-
-beforeEach(() => {
-  delete process.env.STRIPE_SECRET_KEY;
-});
 
 function setup(scenarioOverrides: Parameters<typeof makeMockDb>[0] = {}) {
   const handle = makeMockDb(scenarioOverrides);
@@ -156,111 +159,150 @@ describe("addTrackingNumber", () => {
   });
 });
 
-describe("refundOrder (no Stripe key — simulated path)", () => {
-  it("records the intent in audit_log when STRIPE_SECRET_KEY is missing", async () => {
-    setup({
-      selects: {
-        orders: {
-          data: {
-            id: "order-1",
-            order_number: "LL-2026-1042",
-            total_cents: 4900,
-            stripe_payment_intent: "pi_test",
-            status: "paid",
-          },
-        },
-      },
-      updates: { orders: { data: { id: "order-1" } } },
+describe("refundOrder", () => {
+  const requestId = "18ab0b0d-7dac-4607-b885-8c66afc1ecb6";
+  const order = {
+    id: "order-1", order_number: "LL-2026-1042", total_cents: 4900,
+    stripe_payment_intent: "pi_test", status: "paid", customer_email: "customer@example.test",
+    customer_name: "Luz Test",
+  };
+  const input = { order_number: order.order_number, request_id: requestId, reason: "Requested return" };
+  const refund = { currency: "usd", id: "re_test", amount: 4900, status: "succeeded", payment_intent: "pi_test" };
+  const result = { number: order.order_number, full: true, duplicate: false };
+  const rpc = vi.fn();
+
+  function prepare(
+    change: Record<string, unknown> = {},
+    audit: { data: unknown; error?: unknown } = { data: null },
+  ) {
+    const { db } = setup({ selects: { orders: { data: { ...order, ...change } }, audit_log: audit } });
+    return { ...(db as object), rpc } as never;
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "mock");
+    createRefund.mockResolvedValue(refund);
+    rpc.mockResolvedValue({ data: result, error: null });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetAllMocks();
+  });
+
+  it("refuses simulated refunds when Stripe is unavailable", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", " ");
+    expect((await refundOrder(prepare(), input, ctx)).ok).toBe(false);
+    expect(calls).toHaveLength(0);
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sendRefundEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { amount_cents: 0 }, { amount_cents: -1 }, { amount_cents: 0.5 }, { amount_cents: 5000 },
+    { amount_cents: undefined }, { amount_cents: null }, { amount_cents: "100" },
+    { amount_cents: Number.NaN }, { amount_cents: Number.POSITIVE_INFINITY },
+    { reason: "  " }, { reason: null }, { request_id: "" }, { request_id: undefined },
+  ])("rejects invalid request %# without creating a refund", async (change) => {
+    expect((await refundOrder(prepare(), { ...input, ...change } as never, ctx)).ok).toBe(false);
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { status: "pending" }, { status: "failed" }, { status: "cancelled" }, { status: "refunded" },
+    { stripe_payment_intent: null }, { stripe_payment_intent: "cs_test" }, { total_cents: 0 },
+  ])("blocks ineligible payment %#", async (change) => {
+    expect((await refundOrder(prepare(change), input, ctx)).ok).toBe(false);
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("checks durable receipts, requests the full amount and records one confirmed Stripe refund", async () => {
+    const response = await refundOrder(prepare(), input, ctx);
+    expect(response.ok).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toMatchObject({
+      table: "audit_log", op: "select",
+      filters: { action: "order.refund", entity_id: order.id, entity_type: "order", "metadata->>request_id": requestId },
     });
-
-    const r = await refundOrder(
-      dbInstance as never,
-      {
-        order_number: "LL-2026-1042",
-        amount_cents: 4900,
-        reason: "Customer complaint",
-      },
-      ctx,
-    );
-
-    expect(r.ok).toBe(true);
-    expect(r.effects[0]).toContain("audit only");
-
-    const audit = findCall(calls, { table: "audit_log", op: "insert" });
-    expect(audit?.payload).toMatchObject({
-      action: "order.refund",
-      entity_type: "order",
+    expect(createRefund).toHaveBeenCalledExactlyOnceWith({
+      amount: 4900, payment_intent: "pi_test", reason: "requested_by_customer",
+      metadata: { store: "lace", request_id: requestId, order_number: order.order_number, reason: input.reason },
+    }, { idempotencyKey: `lace:refund:${order.id}:${requestId}` });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("record_order_refund", {
+      p_intent: "pi_test", p_refund: "re_test", p_cents: 4900, p_currency: "usd",
+      p_actor: ctx.actorLabel, p_reason: input.reason, p_request_id: requestId,
     });
-    const meta = (audit?.payload as { metadata: Record<string, unknown> })
-      .metadata;
-    expect(meta).toMatchObject({
-      amount_cents: 4900,
-      full_refund: true,
-      simulated: true,
-      stripe_refund_id: null,
-      reason: "Customer complaint",
+    expect(sendRefundEmail).toHaveBeenCalledExactlyOnceWith({
+      to: order.customer_email, firstName: "Luz", orderNumber: order.order_number, amountCents: 4900, isFull: true,
     });
   });
 
-  it("rejects amount > total_cents", async () => {
-    setup({
-      selects: {
-        orders: {
-          data: {
-            id: "order-1",
-            order_number: "LL-2026-1042",
-            total_cents: 4900,
-            stripe_payment_intent: "pi_test",
-            status: "paid",
-          },
-        },
-      },
-    });
-    const r = await refundOrder(
-      dbInstance as never,
-      {
-        order_number: "LL-2026-1042",
-        amount_cents: 9999,
-        reason: "test",
-      },
-      ctx,
-    );
-    expect(r.ok).toBe(false);
-    expect(r.error).toContain("between $0.01");
+  it.each(["processing", "shipped", "delivered"])("uses confirmed cumulative status for %s", async (status) => {
+    createRefund.mockResolvedValueOnce({ ...refund, amount: 125 });
+    const response = await refundOrder(prepare({ status }), { ...input, amount_cents: 125 }, ctx);
+    expect(response.ok).toBe(true);
+    expect(sendRefundEmail).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 125, isFull: true }));
   });
 
-  it("rejects already-refunded orders", async () => {
-    setup({
-      selects: {
-        orders: {
-          data: {
-            id: "order-1",
-            order_number: "LL-2026-1042",
-            total_cents: 4900,
-            stripe_payment_intent: "pi_test",
-            status: "refunded",
-          },
-        },
-      },
-    });
-    const r = await refundOrder(
-      dbInstance as never,
-      { order_number: "LL-2026-1042", reason: "twice" },
-      ctx,
-    );
-    expect(r.ok).toBe(false);
-    expect(r.error).toContain("already been refunded");
+  it("prevents duplicate email on a Stripe replay and reuses the same key", async () => {
+    const db = prepare();
+    const partial = { ...input, amount_cents: 250 };
+    createRefund.mockResolvedValue({ ...refund, amount: 250 });
+    rpc.mockResolvedValueOnce({ data: { ...result, full: false } });
+    rpc.mockResolvedValueOnce({ data: { ...result, full: false, duplicate: true } });
+    expect((await refundOrder(db, partial, ctx)).ok).toBe(true);
+    expect((await refundOrder(db, partial, ctx)).ok).toBe(true);
+    expect(createRefund.mock.calls[0][1]).toEqual(createRefund.mock.calls[1][1]);
+    expect(sendRefundEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ isFull: false }));
   });
 
-  it("requires a reason", async () => {
-    setup();
-    const r = await refundOrder(
-      dbInstance as never,
-      { order_number: "LL-2026-1042", reason: "  " },
-      ctx,
-    );
-    expect(r.ok).toBe(false);
-    expect(r.error).toContain("required for refunds");
+  it("recognizes a recorded request even after Stripe's idempotency window expires", async () => {
+    const db = prepare({}, { data: { metadata: { simulated: false, stripe_refund_id: "re_test", amount_cents: 200 } } });
+    expect((await refundOrder(db, { ...input, amount_cents: 200 }, ctx)).ok).toBe(true);
+    expect((await refundOrder(db, input, ctx)).ok).toBe(false);
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sendRefundEmail).not.toHaveBeenCalled();
+  });
+
+  it("fails closed on a receipt read error", async () => {
+    const db = prepare({}, { data: null, error: { message: "private" } });
+    expect((await refundOrder(db, input, ctx)).ok).toBe(false);
+    expect(createRefund).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { status: "pending" }, { status: "failed" }, { status: "canceled" }, { status: "requires_action" },
+    { status: null }, { amount: 1 }, { id: "" }, { currency: null },
+    { payment_intent: "pi_other" }, { payment_intent: null },
+  ])("does not record an unconfirmed or mismatched result %#", async (change) => {
+    createRefund.mockResolvedValueOnce({ ...refund, ...change });
+    expect((await refundOrder(prepare(), input, ctx)).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sendRefundEmail).not.toHaveBeenCalled();
+  });
+
+  it("does not expose Stripe errors", async () => {
+    createRefund.mockRejectedValueOnce(new Error("private"));
+    const response = await refundOrder(prepare(), input, ctx);
+    expect(response.ok).toBe(false);
+    expect(response.error).not.toContain("private");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(sendRefundEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { data: null }, { data: { ...result, number: "OTHER" } }, { data: { ...result, full: null } },
+    { data: { ...result, duplicate: null } }, { data: result, error: { message: "private" } },
+  ])("warns when Stripe confirmed but the database didn't, case %#", async (reply) => {
+    rpc.mockResolvedValueOnce(reply);
+    const response = await refundOrder(prepare(), input, ctx);
+    expect(response.ok).toBe(false);
+    expect(response.error).toContain("Stripe confirmed");
+    expect(response.error).not.toContain("private");
+    expect(sendRefundEmail).not.toHaveBeenCalled();
   });
 });
 

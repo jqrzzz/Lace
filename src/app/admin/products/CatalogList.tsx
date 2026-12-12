@@ -7,6 +7,7 @@ import ProductPortrait from "@/components/shop/ProductPortrait";
 import type { CatalogProduct, CatalogVariant } from "@/lib/lace/catalog-data";
 import { colorHexFor } from "@/lib/product-colors";
 import { cn, formatPrice } from "@/lib/utils";
+import { useReceivedUnits } from "../useDemoReceipts";
 import { useAdminActor } from "../AdminContext";
 
 const stockLabels = {
@@ -65,7 +66,11 @@ function VariantRow({ variant }: { variant: CatalogVariant }) {
   );
 }
 
-export default function CatalogList({ products, demo }: { products: CatalogProduct[]; demo: boolean }) {
+export default function CatalogList({ products: initial, demo }: { products: CatalogProduct[]; demo: boolean }) {
+  const received = useReceivedUnits(demo);
+  const products = demo ? initial.map(p => ({
+    ...p, product_variants: p.product_variants.map(v => ({ ...v, stock: v.stock + received(v.sku) })),
+  })) : initial;
   const { actor } = useAdminActor();
   const canEdit = !demo && actor?.role === "owner" && actor.id !== "demo";
   const [search, setSearch] = useState("");

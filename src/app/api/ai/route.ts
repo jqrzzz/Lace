@@ -1,68 +1,61 @@
+import { looksLikeCredential } from "@/lib/agent/sensitive";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminActor } from "@/lib/admin-auth";
+import { BRAND_VOICE, BUSINESS_FACTS } from "@/lib/agent/knowledge";
+import { createModelTurn, ModelRequestError } from "@/lib/agent/model-client";
+import { getConsoleModel } from "@/lib/agent/model-config";
+
+// This legacy copywriting endpoint has no store access or publishing tools.
+const instructions = `
+Draft product descriptions, customer emails and social posts for ${BUSINESS_FACTS.name}.
+Return copy for human review. Never claim to have sent, published or changed anything.
+Use only the facts below for business claims. Never invent prices, discounts, stock,
+delivery promises, customer stories or church endorsements. Traveler designs are
+independent previews. If essential details are missing, ask the writer to verify them.
+
+Brand voice
+${BRAND_VOICE}
+
+Business facts
+${Object.values(BUSINESS_FACTS).join("\n")}
+`.trim();
 
 export async function POST(req: NextRequest) {
   try {
-    // Burns Anthropic tokens — admin-only.
     const actor = await getAdminActor(req);
-    if (!actor) {
+    if (!actor) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    if (actor.id === "demo" || (actor.role !== "owner" && actor.role !== "staff")) {
+      return NextResponse.json({ error: "Staff access required." }, { status: 403 });
+    }
+
+    const body = await req.json().catch(() => null);
+    const prompt = body?.prompt;
+    if (typeof prompt !== "string" || prompt.length > 4000 || !prompt.trim() || prompt.includes("\0")) {
       return NextResponse.json(
-        { error: "Not signed in." },
-        { status: 401 },
+        { error: "Enter a prompt of up to 4,000 characters." },
+        { status: 400 },
       );
     }
-    const { prompt } = await req.json();
 
-    if (!prompt) {
-      return NextResponse.json(
-        { error: "A prompt is required." },
-        { status: 400 }
-      );
+    if (looksLikeCredential(prompt)) return NextResponse.json({ error: "Remove the key from the draft." }, { status: 400 });
+    const config = getConsoleModel();
+    if (!config.ready) {
+      return NextResponse.json({ error: "Vela is not connected." }, { status: 503 });
     }
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({
-        response:
-          `[AI is not configured yet]\n\nTo enable the AI assistant, add your ANTHROPIC_API_KEY to your environment variables.\n\nYour prompt: "${prompt}"`,
-      });
-    }
-
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1024,
-        system:
-          "You are the AI assistant for Lace by La Luz, a luxury veil brand with a buy-one-give-one mission. You help write product descriptions, social media posts, customer emails, and marketing copy. Keep the tone warm, elegant, faith-inspired, and empowering. The brand voice is sacred femininity meets luxury — think Victoria's Secret elegance for church women who want to feel beautiful and purposeful. Products are handcrafted Bali lace veils priced around $49-58. Every purchase gifts a veil to a sister in need at a church community.",
-        messages: [{ role: "user", content: prompt }],
-      }),
+    const run = createModelTurn({
+      config,
+      instructions,
+      messages: [{ role: "user", content: prompt.trim() }],
+      tools: [],
+      signal: req.signal,
+      maxTokens: 1024,
     });
-
-    if (!res.ok) {
-      const errorData = await res.json();
-      console.error("Claude API error:", errorData);
-      return NextResponse.json(
-        { error: "AI request failed. Check your API key." },
-        { status: 500 }
-      );
-    }
-
-    const data = await res.json();
-    const text = data.content?.[0]?.text || "No response generated.";
-
+    const { text } = await run([], false);
     return NextResponse.json({ response: text });
   } catch (error) {
-    console.error("AI route error:", error);
     return NextResponse.json(
       { error: "AI assistant is temporarily unavailable." },
-      { status: 500 }
+      { status: error instanceof ModelRequestError ? error.status : 500 },
     );
   }
 }

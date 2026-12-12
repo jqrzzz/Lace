@@ -1,5 +1,6 @@
 "use server";
 
+import { getConsoleModel } from "@/lib/agent/model-config";
 import { actorLabel, getAdminActorFromCookies } from "@/lib/admin-auth";
 import { createSession, writeAudit } from "@/lib/agent/store";
 import { draftFor } from "./drafts";
@@ -8,7 +9,7 @@ import { draftFor } from "./drafts";
 // and leave the edited text for the normal, authenticated chat turn.
 export async function startPlaybookSession(id: string) {
   const play = draftFor(id);
-  if (!play || !process.env.ANTHROPIC_API_KEY) return null;
+  if (!play || !getConsoleModel().ready) return null;
   const actor = await getAdminActorFromCookies();
   if (!actor || (actor.role !== "owner" && actor.role !== "staff")) return null;
 
@@ -30,7 +31,7 @@ export async function startPlaybookSession(id: string) {
 }
 
 export async function startChatSession() {
-  if (!process.env.ANTHROPIC_API_KEY?.trim()) return null;
+  if (!getConsoleModel().ready) return null;
   const actor = await getAdminActorFromCookies();
   if (!actor || (actor.role !== "owner" && actor.role !== "staff")) return null;
   const session = await createSession({

@@ -6,7 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
-  BookOpen,
+  BookOpen, Boxes, Truck, ShoppingCart, Calculator, BookOpenCheck,
+  Cable, ChartNoAxesCombined, ListChecks,
   ClipboardList,
   Compass,
   Heart,
@@ -36,6 +37,7 @@ type NavItem = {
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
+  ownerOnly?: boolean;
   badgeKey?: keyof AdminCounts;
 };
 
@@ -43,24 +45,32 @@ const NAV: NavItem[][] = [
   [
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
     { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+    { href: "/admin/shipping", label: "Shipping", icon: Truck },
     { href: "/admin/inbox", label: "Inbox", icon: Inbox, badgeKey: "inbox_new" },
+    { href: "/admin/follow-ups", label: "Follow-ups", icon: ListChecks, ownerOnly: true },
     { href: "/admin/approvals", label: "Approvals", icon: ShieldCheck, badgeKey: "approvals_pending" },
   ],
   [
     { href: "/admin/products", label: "Products", icon: ShoppingBag },
+    { href: "/admin/inventory", label: "Inventory", icon: Boxes },
+    { href: "/admin/replenishment", label: "Restock planner", icon: ChartNoAxesCombined },
     { href: "/admin/customers", label: "Customers", icon: Users },
     { href: "/admin/mission", label: "Mission", icon: Heart, badgeKey: "mission_pending" },
     { href: "/admin/inbox?filter=traveler", label: "Traveler review", icon: Compass },
   ],
   [
+    { href: "/admin/purchasing", label: "Purchasing", icon: ShoppingCart, ownerOnly: true },
+    { href: "/admin/margins", label: "Margins", icon: Calculator, ownerOnly: true },
+    { href: "/admin/books", label: "Books", icon: BookOpenCheck, ownerOnly: true },
+  ],
+  [
     { href: "/admin/chat", label: "Ask Vela", icon: Sparkles },
     { href: "/admin/playbooks", label: "Playbooks", icon: BookOpen },
+    { href: "/admin/connections", label: "AI & connections", icon: Cable, ownerOnly: true },
     { href: "/admin/audit", label: "Activity", icon: ScrollText },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ],
 ];
-
-const destinations = NAV.flat();
 
 export default function AdminShell({
   initialActor,
@@ -93,6 +103,9 @@ function Chrome({
   const [signingOut, setSigningOut] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const palette = useRef<HTMLDialogElement>(null);
+  const nav = NAV.map(section => section.filter(item => !item.ownerOnly || actor?.role === "owner"))
+    .filter(section => section.length);
+  const destinations = nav.flat();
   const active = pathname === "/admin/inbox" && params.get("filter") === "traveler"
     ? "/admin/inbox?filter=traveler"
     : destinations.find(({ href }) =>
@@ -166,7 +179,7 @@ function Chrome({
         </button>
 
         <nav aria-label="Administration" className="my-3 min-h-28 flex-1 overflow-y-auto overscroll-contain px-4">
-          {NAV.map((section) => (
+          {nav.map((section) => (
             <div key={section[0].href} className="space-y-0.5 py-2 border-b border-white/15 last:border-none">
               {section.map(({ href, icon: Icon, label, badgeKey }) => {
                 const badge = badgeKey ? counts[badgeKey] : 0;
@@ -179,7 +192,7 @@ function Chrome({
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 px-3 rounded-lg transition-colors text-sm",
-                      mobile ? "min-h-11" : "min-h-9",
+                      mobile ? "min-h-11" : styles.navLink,
                       current ? "text-white font-medium bg-white/15" : "text-white/85 hover:bg-white/10 hover:text-white",
                     )}
                   >

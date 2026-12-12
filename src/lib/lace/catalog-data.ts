@@ -67,10 +67,10 @@ export async function readCatalog(slug?: string) {
   const db = getLaceDb();
   if (!db) return { demo: true, products: samples().filter((p) => !slug || p.slug === slug) };
 
-  let query = db.from("products").select(productColumns).order("sort");
+  let query = db.from("products").select(productColumns, { count: "exact" }).order("sort");
   if (slug) query = query.eq("slug", slug);
-  const { data, error } = await query;
-  if (error || !data) throw new Error("The live catalog could not be loaded.");
+  const { data, error, count } = await query;
+  if (error || !data || count !== data.length) throw new Error("The full live catalog could not be loaded.");
 
   const products = data as CatalogProduct[];
   for (const product of products) {

@@ -34,6 +34,7 @@ import {
   MOCK_SESSIONS,
 } from "@/lib/lace/mock";
 import { getLaceDb, type LaceServiceClient } from "@/lib/db";
+import { MONEY_ACTIONS, approvalIssue, isMoneyApproval } from "./approval-policy";
 import {
   addTrackingNumber,
   assignMissionGift,
@@ -42,7 +43,12 @@ import {
   refundOrder,
   tagCustomer,
   type ActionContext,
+  type ActionResult,
 } from "./actions";
+
+export type ApprovalReviewer = { id: string; label: string; role: "owner" | "staff" };
+
+export class OwnerRequired extends Error {}
 
 export type ActorType =
   | "user"
@@ -138,14 +144,18 @@ function createApprovalMemory(row: {
 function decideApprovalMemory(
   id: string,
   decision: "approved" | "denied",
+  reviewer: ApprovalReviewer,
 ): ApprovalRow | null {
   const s = ensure();
   const idx = s.approvals.findIndex((a) => a.id === id);
   if (idx < 0) return null;
+  const row = s.approvals[idx];
+  if (row.status !== "pending" || row.executed_at || !(Date.parse(row.expires_at) > Date.now())) return null;
+  if (decision === "approved" && reviewer.role !== "owner" && isMoneyApproval(row)) throw new OwnerRequired();
   const updated: ApprovalRow = {
-    ...s.approvals[idx],
+    ...row,
     status: decision,
-    executed_at: decision === "approved" ? new Date().toISOString() : null,
+    executed_at: null,
   };
   s.approvals[idx] = updated;
   return updated;
@@ -267,10 +277,7 @@ async function listApprovalsDb(
     .order("created_at", { ascending: false });
   if (status) q = q.eq("status", status);
   const { data, error } = await q;
-  if (error) {
-    console.error("[agent/store] listApprovals DB failed:", error);
-    return [];
-  }
+  if (error || !data) throw new Error("The approval queue could not be loaded.");
   return ((data ?? []) as ApprovalDbRow[]).map(toApprovalRow);
 }
 
@@ -309,29 +316,38 @@ async function decideApprovalDb(
   db: LaceServiceClient,
   id: string,
   decision: "approved" | "denied",
-  reviewerLabel: string,
+  reviewer: ApprovalReviewer,
   comment?: string,
 ): Promise<ApprovalRow | null> {
-  const { data, error } = await db
+  const now = new Date().toISOString();
+  const restricted = decision === "approved" && reviewer.role !== "owner";
+  // Only one reviewer can change the pending row. Check eligibility and the
+  // role policy in this same UPDATE, even when two clients race each other.
+  let claim = db
     .from("agent_approvals")
     .update({
       status: decision,
-      reviewed_at: new Date().toISOString(),
+      reviewed_at: now,
+      reviewed_by: reviewer.id,
       review_comment: comment ?? null,
-      executed_at: decision === "approved" ? new Date().toISOString() : null,
     })
     .eq("id", id)
-    .select(APPROVAL_COLS)
-    .maybeSingle();
-  if (error) {
-    console.error("[agent/store] decideApproval DB failed:", error);
-    return null;
+    .eq("status", "pending")
+    .gt("expires_at", now)
+    .is("executed_at", null)
+    .is("execution_result", null);
+  if (restricted) {
+    claim = claim.neq("risk", "money").not("action_type", "in", "(" + MONEY_ACTIONS.join(",") + ")");
   }
-  if (!data) return null;
-  // reviewer label moves into the audit row that decideApproval's
-  // public dispatcher writes below; the column on the table is uuid.
-  void reviewerLabel;
-  return toApprovalRow(data as ApprovalDbRow);
+  const { data, error } = await claim.select(APPROVAL_COLS).maybeSingle();
+  if (error) throw error;
+  if (!data && restricted) {
+    // An unsuccessful claim can be classified for the reviewer. This query
+    // never returns a payload and cannot authorize any execution.
+    const result = await db.from("agent_approvals").select("risk,action_type").eq("id", id).maybeSingle();
+    if (result.data && isMoneyApproval(result.data)) throw new OwnerRequired();
+  }
+  return data ? toApprovalRow(data as ApprovalDbRow) : null;
 }
 
 interface SessionDbRow {
@@ -634,17 +650,18 @@ export async function createApproval(row: {
 export async function decideApproval(
   id: string,
   decision: "approved" | "denied",
-  reviewerLabel: string,
+  reviewer: ApprovalReviewer,
   comment?: string,
 ): Promise<ApprovalRow | null> {
+  if (reviewer.role !== "owner" && reviewer.role !== "staff") return null;
   const db = getLaceDb();
   const updated = db
-    ? await decideApprovalDb(db, id, decision, reviewerLabel, comment)
-    : decideApprovalMemory(id, decision);
+    ? await decideApprovalDb(db, id, decision, reviewer, comment)
+    : decideApprovalMemory(id, decision, reviewer);
   if (!updated) return null;
   await writeAudit({
     actor_type: "user",
-    actor_label: reviewerLabel,
+    actor_label: reviewer.label,
     action: `approval.${decision}`,
     entity_type: "approval",
     entity_id: id,
@@ -804,35 +821,21 @@ export async function updateInboxMessage(
 }
 
 // ─────────────────────────────────────────────────────────────
-// Approval execution
-//
-// Order, mission, and customer mutations route through real DB +
-// Stripe handlers in ./actions.ts (see tryRealExecution above).
-// Broadcasts and journal posts stay simulated for now — broadcasts
-// need the audience-evaluation worker; journal needs the editor UI.
-// Anything that falls into the switch below is recorded but doesn't
-// touch external state.
+// Approval execution. Decisions and effects are recorded separately. A
+// failed or uncertain effect must never make the proposal runnable again.
 // ─────────────────────────────────────────────────────────────
 
-export interface ExecutionResult {
-  effects: string[];
+function unsuccessful(message: string): ActionResult {
+  return { ok: false, error: message, effects: [], sessionNote: message };
 }
 
-/**
- * Real execution for state mutations that have a shared handler in
- * ./actions.ts. Returns null when the action type isn't handled here
- * or DB is not configured — caller falls through to the simulator.
- *
- * Each branch delegates to ./actions.ts so the admin API routes and
- * the approval flow run identical code (and write the same audit row
- * shape).
- */
-async function tryRealExecution(
+async function runEffect(
+  db: LaceServiceClient,
   approval: ApprovalRow,
   reviewerLabel: string,
-): Promise<{ effects: string[]; sessionNote: string } | null> {
-  const db = getLaceDb();
-  if (!db) return null;
+): Promise<ActionResult> {
+  const issue = approvalIssue(approval);
+  if (issue) return unsuccessful(issue);
   const ctx: ActionContext = {
     actorLabel: reviewerLabel,
     actorType: "user",
@@ -842,7 +845,7 @@ async function tryRealExecution(
 
   switch (approval.action_type) {
     case "mark_order_shipped": {
-      const r = await markOrderShipped(
+      return markOrderShipped(
         db,
         {
           order_number: String(p.order_number ?? ""),
@@ -854,10 +857,9 @@ async function tryRealExecution(
         },
         ctx,
       );
-      return { effects: r.effects, sessionNote: r.sessionNote };
     }
     case "add_tracking_number": {
-      const r = await addTrackingNumber(
+      return addTrackingNumber(
         db,
         {
           order_number: String(p.order_number ?? ""),
@@ -866,10 +868,9 @@ async function tryRealExecution(
         },
         ctx,
       );
-      return { effects: r.effects, sessionNote: r.sessionNote };
     }
     case "assign_mission_gift": {
-      const r = await assignMissionGift(
+      return assignMissionGift(
         db,
         {
           gift_id: String(p.gift_id ?? ""),
@@ -877,10 +878,9 @@ async function tryRealExecution(
         },
         ctx,
       );
-      return { effects: r.effects, sessionNote: r.sessionNote };
     }
     case "mark_gift_delivered": {
-      const r = await markGiftDelivered(
+      return markGiftDelivered(
         db,
         {
           gift_id: String(p.gift_id ?? ""),
@@ -888,10 +888,9 @@ async function tryRealExecution(
         },
         ctx,
       );
-      return { effects: r.effects, sessionNote: r.sessionNote };
     }
     case "tag_customer": {
-      const r = await tagCustomer(
+      return tagCustomer(
         db,
         {
           customer_id: String(p.customer_id ?? ""),
@@ -899,158 +898,102 @@ async function tryRealExecution(
         },
         ctx,
       );
-      return { effects: r.effects, sessionNote: r.sessionNote };
     }
-    case "refund_order": {
-      const r = await refundOrder(
+    case "refund_order":
+      return refundOrder(
         db,
         {
-          order_number: String(p.order_number ?? ""),
-          amount_cents:
-            typeof p.amount_cents === "number" ? p.amount_cents : undefined,
-          reason: String(p.reason ?? ""),
+          order_number: String(p.order_number).trim(),
+          reason: String(p.reason).trim(),
+          request_id: approval.id,
+          // Only a genuinely absent amount requests a full refund. Invalid
+          // explicit values were rejected by approvalIssue above.
+          ...(Object.hasOwn(p, "amount_cents") ? { amount_cents: p.amount_cents as number } : {}),
         },
         ctx,
       );
-      return { effects: r.effects, sessionNote: r.sessionNote };
+    case "draft_inbox_reply": {
+      if (typeof p.message_id !== "string" || !p.message_id || typeof p.reply !== "string" || !p.reply.trim()) {
+        return unsuccessful("The reply needs a message and draft text.");
+      }
+      const { data, error } = await db.from("contact_messages")
+        .update({ status: "drafted", reply_draft: p.reply })
+        .eq("id", p.message_id)
+        .not("tags", "cs", "{traveler}")
+        .select("id")
+        .maybeSingle();
+      if (error || !data) return unsuccessful("The inbox draft could not be saved.");
+      const message = "Draft reply saved to the inbox for review.";
+      return { ok: true, effects: [message], sessionNote: message };
     }
+    default:
+      return unsuccessful("This action is unavailable in the console.");
   }
-  return null;
 }
 
 export async function executeApproval(
   approval: ApprovalRow,
-  reviewerLabel: string,
-): Promise<ExecutionResult> {
-  const effects: string[] = [];
-  const payload = approval.action_payload;
+  reviewer: ApprovalReviewer,
+): Promise<ActionResult> {
+  if (reviewer.role !== "owner" && (reviewer.role !== "staff" || isMoneyApproval(approval))) {
+    throw new OwnerRequired();
+  }
+  if (approval.status !== "approved" || approval.executed_at) {
+    return unsuccessful("This approval is unavailable.");
+  }
+  const db = getLaceDb();
+  if (!db) return unsuccessful("The store is disconnected.");
 
-  const appendToSession = async (content: string) => {
-    if (!approval.session_id) return;
-    const prior = await listMessagesStore(approval.session_id);
-    const turn = (prior.at(-1)?.turn ?? 0) + 1;
-    await appendMessage({
-      session_id: approval.session_id,
-      turn,
-      role: "system",
-      content,
-      tool_name: approval.action_type,
-      tool_input: payload,
-      tool_output: null,
-      approval_id: approval.id,
-    });
-  };
-
-  // Try the real DB-only execution path first. If handled, skip the
-  // simulator switch entirely.
-  const real = await tryRealExecution(approval, reviewerLabel);
-  if (real) {
-    effects.push(...real.effects);
-    await appendToSession(real.sessionNote);
-    await writeAudit({
-      actor_type: "user",
-      actor_label: reviewerLabel,
-      action: "approval.executed",
-      entity_type: "approval",
-      entity_id: approval.id,
-      metadata: {
-        action_type: approval.action_type,
-        effects,
-        executed: "real",
-      },
-    });
-    return { effects };
+  // Never retry an uncertain effect. For instance, Stripe may have received
+  // the request even if the server lost its connection before confirmation.
+  let result: ActionResult;
+  try {
+    result = await runEffect(db, approval, reviewer.label);
+  } catch {
+    result = unsuccessful("The action could not be confirmed. Check the store before trying again.");
   }
 
-  switch (approval.action_type) {
-    case "draft_inbox_reply": {
-      const messageId = String(payload.message_id ?? "");
-      const reply = String(payload.reply ?? "");
-      const updated = await updateInboxMessage(messageId, {
-        status: "drafted",
-        reply_draft: reply,
-      });
-      if (updated) {
-        effects.push(`Draft saved to ${updated.name}'s message.`);
-      } else {
-        effects.push("Draft noted (message not found in demo data).");
-      }
-      await appendToSession(
-        `Draft reply saved to the inbox for review${
-          updated ? ` (${updated.name})` : ""
-        }.`,
-      );
-      break;
-    }
-    case "send_broadcast": {
-      const audience = payload.audience ?? "audience";
-      effects.push(`Broadcast queued to ${audience}.`);
-      await appendToSession(
-        `Broadcast "${payload.subject ?? "(no subject)"}" scheduled for ${audience} (demo).`,
-      );
-      break;
-    }
-    case "mark_gift_delivered": {
-      effects.push("Gift marked delivered.");
-      await appendToSession(
-        `Gift ${payload.gift_id ?? ""} marked delivered (demo).`,
-      );
-      break;
-    }
-    case "tag_customer": {
-      effects.push(`Tagged customer with "${payload.tag ?? ""}".`);
-      await appendToSession(
-        `Added tag "${payload.tag ?? ""}" to customer ${payload.customer_id ?? ""} (demo).`,
-      );
-      break;
-    }
-    case "update_product_price": {
-      const price = payload.price_cents
-        ? `$${(Number(payload.price_cents) / 100).toFixed(2)}`
-        : "";
-      effects.push(`Price updated on ${payload.slug ?? ""} to ${price}.`);
-      await appendToSession(
-        `Changed ${payload.slug ?? ""} price to ${price} (demo).`,
-      );
-      break;
-    }
-    case "archive_product": {
-      effects.push(`Archived product ${payload.slug ?? ""}.`);
-      await appendToSession(`Archived ${payload.slug ?? ""} (demo).`);
-      break;
-    }
-    case "unsubscribe_customer": {
-      effects.push(`Unsubscribed ${payload.email ?? ""}.`);
-      await appendToSession(
-        `Unsubscribed ${payload.email ?? ""} from the newsletter (demo).`,
-      );
-      break;
-    }
-    case "draft_journal_post": {
-      effects.push(`Journal draft "${payload.title ?? ""}" saved.`);
-      await appendToSession(
-        `Journal post draft "${payload.title ?? ""}" saved (demo).`,
-      );
-      break;
-    }
-    default: {
-      effects.push("Action recorded.");
-      await appendToSession(`${approval.action_type} executed (demo).`);
-    }
-  }
+  const executedAt = result.ok ? new Date().toISOString() : null;
+  const { data, error } = await db.from("agent_approvals")
+    .update({ executed_at: executedAt, execution_result: { ok: result.ok } })
+    .eq("id", approval.id)
+    .eq("status", "approved")
+    .eq("reviewed_by", reviewer.id)
+    .is("execution_result", null)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error("Could not verify execution history.");
+  approval.executed_at = executedAt;
 
   await writeAudit({
     actor_type: "user",
-    actor_label: reviewerLabel,
-    action: "approval.executed",
+    actor_label: reviewer.label,
+    action: result.ok ? "approval.executed" : "approval.execution_failed",
     entity_type: "approval",
     entity_id: approval.id,
     metadata: {
       action_type: approval.action_type,
-      effects,
-      executed: "simulated",
+      ...(result.ok ? { executed: "real", effects: result.effects } : {}),
     },
   });
 
-  return { effects };
+  if (approval.session_id) {
+    try {
+      const prior = await listMessagesStore(approval.session_id);
+      await appendMessage({
+        session_id: approval.session_id,
+        turn: (prior.at(-1)?.turn ?? 0) + 1,
+        role: "system",
+        content: result.ok ? result.sessionNote : "Approved, but completion could not be confirmed. Check the store.",
+        tool_name: approval.action_type,
+        tool_input: approval.action_payload,
+        tool_output: null,
+        approval_id: approval.id,
+      });
+    } catch {
+      // A concurrent chat turn must not trigger a repeat of the effect.
+      console.error("[agent/store] Could not add the approval outcome to the conversation.");
+    }
+  }
+  return result;
 }

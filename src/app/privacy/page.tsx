@@ -139,8 +139,12 @@ export default function PrivacyPolicyPage() {
               <p className="text-warm-gray leading-[1.8]">
                 Your personal information is never sold, rented, or traded to
                 third parties. Period. We use service providers for site hosting, storage, email delivery,
-                payments and shipping. Please avoid sharing sensitive information
-                with the automated concierge.
+                payments and shipping. When AI assistance is enabled, OpenAI or Anthropic
+                may process your question and recent chat messages to answer you. Our
+                team can also use AI to review order details or draft replies to general
+                support requests. We exclude Traveler submissions from the assistant’s inbox tools.
+                Please keep personal details and private stories out of chat. Use the
+                contributor form to suggest a church or share a memory.
               </p>
             </div>
 
@@ -215,7 +219,7 @@ export default function PrivacyPolicyPage() {
 
             <div className="pt-4 border-t border-border-light/50">
               <p className="text-sm text-warm-gray/60">
-                Last updated: April 2026
+                Last updated December 2026
               </p>
             </div>
           </div>

@@ -1,17 +1,45 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowLeft, BookOpen, Cable } from "lucide-react";
+import VelaAvatar from "@/components/ui/VelaAvatar";
+import { getAdminActorFromCookies } from "@/lib/admin-auth";
+import { getConsoleModel } from "@/lib/agent/model-config";
+import { getLaceDb } from "@/lib/db";
+import { getOperationsBrief } from "@/lib/lace/operations-brief";
+import { getRestockPlan, getRestockSnapshot } from "@/lib/lace/replenishment-data";
+import { getSalesReport } from "@/lib/lace/overview";
 import { isLiveData, listMessages, listSessions } from "@/lib/lace/queries";
 import { draftFor } from "../playbooks/drafts";
 import AgentChat, { PlaybookDraft } from "./AgentChat";
+import OperationsPanel from "./OperationsBrief";
+import { composerLimit, proposalLabel, transcriptMessage } from "./session-view";
 
 export const dynamic = "force-dynamic";
+
+async function proposalLabels(sessionId: string): Promise<Record<string, string>> {
+  const db = getLaceDb();
+  if (!db) return {};
+  const { data, error } = await db.from("agent_approvals")
+    .select("id,status,expires_at,executed_at,execution_result").eq("session_id", sessionId);
+  if (error || !data) return {};
+  const now = Date.now();
+  return Object.fromEntries(data.map(row => [row.id, proposalLabel(row, now)]));
+}
 
 export default async function ChatPage({
   searchParams,
 }: {
-  searchParams: Promise<{ playbook?: string | string[]; session?: string; fresh?: string }>;
+  searchParams: Promise<{ playbook?: string | string[]; session?: string; fresh?: string; quick?: string; prefill?: string | string[] }>;
 }) {
   const params = await searchParams;
+  const live = isLiveData();
+  // The layout can render concurrently. Check staff access before requesting
+  // private data, including when the model is disconnected.
+  const actor = live ? await getAdminActorFromCookies() : null;
+  if (live && !actor) redirect("/login?next=/admin/chat");
+  if (live && actor?.role !== "owner" && actor?.role !== "staff") redirect("/?notice=admin-access-needed");
+  const model = getConsoleModel();
+  const enabled = live && model.ready;
   if (params.playbook !== undefined) {
     const draft = draftFor(params.playbook);
     return (
@@ -20,11 +48,7 @@ export default async function ChatPage({
           <ArrowLeft size={16} /> Playbooks
         </Link>
         {draft ? (
-          <PlaybookDraft
-            key={draft.id}
-            draft={draft}
-            enabled={isLiveData() && !!process.env.ANTHROPIC_API_KEY}
-          />
+          <PlaybookDraft key={draft.id} draft={draft} enabled={enabled} />
         ) : (
           <p>That playbook is unavailable. Choose another from the playbooks list.</p>
         )}
@@ -32,30 +56,84 @@ export default async function ChatPage({
     );
   }
 
-  const sessions = await listSessions();
-  const active = params.fresh === "1" ? undefined : params.session
+  const [history, brief, report, restock, sample] = await Promise.all([
+    live ? listSessions() : [],
+    getOperationsBrief({ allowDemo: !live }),
+    getSalesReport().catch(() => null),
+    live ? getRestockPlan().catch(() => null) : null,
+    live ? null : getRestockSnapshot({ allowDemo: true }).catch(() => null),
+  ]);
+  if (brief.demo === live) throw new Error("Could not verify the source of the studio records.");
+  const sessions = history.filter(session => session.channel === "console");
+  // URL drafts always start a new conversation. Never append to an existing
+  // session solely because an inbox link was followed.
+  const prefill = typeof params.prefill === "string" && params.prefill.length <= composerLimit
+    ? params.prefill.trim() : "";
+  const active = params.fresh === "1" || prefill ? undefined : params.session
     ? sessions.find((s) => s.id === params.session)
-    : sessions[0];
-  if (params.session && !active) {
+    : enabled ? sessions[0] : undefined;
+  if ((params.session && !active) || (params.prefill !== undefined && !prefill)) {
     return (
-      <p>This chat is unavailable. <Link href="/admin/chat" className="text-burgundy underline">Open recent sessions</Link></p>
+      <p>This chat or draft is unavailable. <Link href="/admin/chat" className="text-burgundy underline">Open Vela</Link></p>
     );
   }
-  const initialMessages = active ? await listMessages(active.id) : [];
+  const [initialMessages, proposals] = active ? await Promise.all([
+    listMessages(active.id), proposalLabels(active.id).catch(() => ({})),
+  ]) : [[], {}];
+  const showChat = Boolean(enabled || active || prefill);
+  const salesFirst = params.quick === "sales";
+  const quick = <OperationsPanel key={salesFirst ? "sales" : "shipping"} brief={brief} sales={report}
+    salesFirst={salesFirst} restock={restock?.demo === false ? restock : null} sample={sample?.demo ? sample : null} />;
 
   return (
-    <div className="h-full">
-      <div className="mb-6">
-        <h1 className="font-heading text-3xl text-charcoal mb-1">
-          Agent Chat
-        </h1>
-        <p className="text-sm text-warm-gray">
-          Ask Vela about a customer or order, or ask her to draft a reply.
-          You can review proposed changes in Approvals.
-        </p>
-      </div>
-
-      <AgentChat enabled={isLiveData() && !!process.env.ANTHROPIC_API_KEY?.trim()} key={active?.id ?? "new"} activeId={active?.id ?? ""} sessions={sessions} initialMessages={initialMessages} />
+    <div className="mx-auto max-w-6xl space-y-5 wrap-anywhere text-ink">
+      <header className="flex flex-wrap gap-3 items-center justify-between">
+        <div className="flex gap-3 items-center">
+          <VelaAvatar size={52} alt="" />
+          <div>
+            <h1 className="font-heading text-4xl text-charcoal">Ask Vela</h1>
+            <p className="text-sm text-warm-gray mt-1">
+              {enabled ? <>AI chat · {model.provider === "openai" ? "OpenAI" : "Anthropic"} · {model.model}</>
+                : "Quick answers work here without an AI connection."}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-4 items-center text-sm text-burgundy">
+          {(!live || actor?.role === "owner") && (
+            <Link href="/admin/connections" className="inline-flex gap-2 items-center hover:underline py-2">
+              <Cable size={16} aria-hidden /> Connections
+            </Link>
+          )}
+          <Link href="/admin/playbooks" className="inline-flex gap-2 items-center hover:underline py-2">
+            <BookOpen size={16} aria-hidden /> Playbooks
+          </Link>
+        </div>
+      </header>
+      {showChat ? (
+        <details className="group" open={salesFirst}>
+          <summary className="cursor-pointer text-sm text-burgundy py-1 group-open:mb-3">
+            Quick answers · Shipping, inventory, giving and sales
+          </summary>
+          {quick}
+        </details>
+      ) : quick}
+      {showChat ? (
+        <AgentChat enabled={enabled} key={active?.id ?? prefill} activeId={active?.id ?? ""} sessions={sessions}
+          initialMessages={initialMessages.map(transcriptMessage)} proposals={proposals} prefill={prefill} />
+      ) : sessions.length > 0 ? (
+        <details>
+          <summary className="text-burgundy cursor-pointer text-sm py-3">Previous conversations · Read-only</summary>
+          <ul className="divide-y divide-border-light">
+            {sessions.map(session => (
+              <li key={session.id}>
+                <Link href={`/admin/chat?session=${encodeURIComponent(session.id)}`} className="block py-2 text-sm text-burgundy hover:underline">
+                  {session.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

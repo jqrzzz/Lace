@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Inbox as InboxIcon, Sparkles, ArrowUpRight } from "lucide-react";
 import { getInboxPage, INBOX_PAGE_SIZE } from "@/lib/lace/queries";
+import { getAdminActorFromCookies } from "@/lib/admin-auth";
 import { timeAgo } from "@/lib/format";
 import { INBOX_STATUS_DOT } from "@/lib/status-styles";
 import EmptyState from "@/components/ui/EmptyState";
@@ -27,6 +28,7 @@ export default async function InboxPage({
   const travelerOnly = params.filter === "traveler";
   const page = /^[1-9]\d{0,6}$/.test(params.page ?? "") ? Number(params.page) : 1;
   const { messages, total, travelerCount, demo } = await getInboxPage(travelerOnly, page);
+  const owner = travelerOnly && (demo || (await getAdminActorFromCookies())?.role === "owner");
   const pages = Math.ceil(total / INBOX_PAGE_SIZE);
   const pageHref = (n: number) => `/admin/inbox?${travelerOnly ? "filter=traveler&" : ""}page=${n}`;
   const tab = "px-1 py-3 border-b-2 border-transparent text-sm text-warm-gray hover:text-burgundy aria-[current=page]:border-burgundy aria-[current=page]:text-burgundy aria-[current=page]:font-medium";
@@ -48,6 +50,12 @@ export default async function InboxPage({
         </p>
       </div>
 
+      {travelerOnly && (
+        <div className="flex gap-x-5 flex-wrap items-center mb-3 text-sm text-burgundy">
+          <Link className="py-2 hover:underline" href="/admin/chat?playbook=traveler_partnership">Draft a church invitation ↗</Link>
+          {owner && <Link className="py-2 hover:underline" href="/admin/follow-ups?topic=traveler">Add a Traveler reminder ↗</Link>}
+        </div>
+      )}
       <nav aria-label="Inbox filters" className="flex gap-5 mb-5 border-b border-border">
         <Link href="/admin/inbox" className={tab} aria-current={!travelerOnly ? "page" : undefined}>
           All messages

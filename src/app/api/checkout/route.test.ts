@@ -68,10 +68,10 @@ function submit(items = [item]) {
   }));
 }
 
-function catalog(stock: number) {
+function catalog(stock: number, sku = "LL-IVO") {
   const product = {
     slug: "grace-veil", name: "Grace Veil", price_cents: 4900,
-    product_variants: [{ sku: "LL-IVO", variant_name: "Ivory", stock }],
+    product_variants: [{ sku, variant_name: "Ivory", stock }],
   };
   const mock = makeMockDb({ selects: { products: { data: [product] } } });
   getLaceDb.mockReturnValue(mock.db);
@@ -86,6 +86,7 @@ describe("checkout", () => {
     expect(await response.json()).toEqual({ sessionId: id, url: "https://checkout.example/" });
     expect(calls[0].filters).toEqual({ active: true, slug: ["grace-veil"] });
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      payment_intent_data: { metadata: { store: "lace" } },
       line_items: [{
         price_data: expect.objectContaining({
           unit_amount: 4900,
@@ -115,6 +116,8 @@ describe("checkout", () => {
   });
 
   it("rejects unavailable, excessive, duplicate and fractional lines", async () => {
+    catalog(2, " ");
+    expect((await submit()).status).toBe(409);
     catalog(0);
     expect((await submit()).status).toBe(409);
     catalog(1);

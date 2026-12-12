@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { composerLimit, transcriptMessage } from "./session-view";
 import { useRouter } from "next/navigation";
 import { startChatSession, startPlaybookSession } from "../playbooks/start";
 import { useAdminActor } from "../AdminContext";
@@ -13,11 +14,12 @@ import { adminFetchJSON } from "@/lib/admin-fetch";
 import VelaAvatar from "@/components/ui/VelaAvatar";
 
 const SUGGESTED_PROMPTS = [
-  "How are we doing today?",
-  "Who bought the Esperanza veil this week?",
-  "Draft a reply to Patricia about the quinceañera.",
-  "Write a centennial Instagram caption.",
-  "How many veils have we gifted to Nairobi?",
+  "Give me a read-only operations review.",
+  "Compare sales over the last two weeks.",
+  "What should we reorder and why?",
+  "Which SKUs are low or out of stock?",
+  "Which orders need packing checks?",
+  "How many gifted veils need a community?",
 ];
 
 const sessionHref = (id: string) => `/admin/chat?session=${encodeURIComponent(id)}`;
@@ -25,12 +27,13 @@ const sessionHref = (id: string) => `/admin/chat?session=${encodeURIComponent(id
 // A playbook opens an unsent, editable composer. Nothing is written until
 // the reviewer explicitly submits, even on refresh or link prefetch.
 export function PlaybookDraft({ draft, enabled }: {
-  draft: { id: string; name: string; prompt: string };
+  draft: { id: string; name: string; prompt: string; operationsReview: boolean };
   enabled: boolean;
 }) {
   const router = useRouter();
   const { refreshCounts } = useAdminActor();
   const [input, setInput] = useState(draft.prompt);
+  const [copyStatus, setCopyStatus] = useState("");
   const [sending, setSending] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [error, setError] = useState("");
@@ -51,7 +54,7 @@ export function PlaybookDraft({ draft, enabled }: {
       await adminFetchJSON("/api/agent/turn", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ sessionId: id, userText: text }),
+        body: JSON.stringify({ sessionId: id, userText: text, playbookId: draft.id, operationsReview: draft.operationsReview }),
       });
       void refreshCounts();
       router.replace(sessionHref(id));
@@ -67,14 +70,16 @@ export function PlaybookDraft({ draft, enabled }: {
       <h1 className="font-heading text-3xl text-charcoal mb-3">{draft.name}</h1>
       <label htmlFor="playbook-prompt" className="block text-sm text-warm-gray mb-4">
         Review the prompt and make any changes before sending it in a new chat.
+        {draft.operationsReview && " This first request can only read the operations brief."}
       </label>
       <textarea
         id="playbook-prompt"
         aria-label="Playbook prompt"
         rows={12}
+        maxLength={composerLimit}
         value={input}
         readOnly={sending}
-        onChange={(e) => setInput(e.target.value)}
+        onChange={(e) => { setInput(e.target.value); setCopyStatus(""); }}
         className="w-full p-4 bg-paper border border-border rounded-xl text-base leading-relaxed text-ink focus:outline-burgundy"
       />
       {error && (
@@ -90,7 +95,18 @@ export function PlaybookDraft({ draft, enabled }: {
         >
           <Send size={16} /> {sending ? "Sending…" : "Send to Vela"}
         </button>
-        {!enabled && <p className="text-sm text-warm-gray">Preview only. Connect Supabase and Vela to send.</p>}
+        <button type="button" disabled={!input.trim() || sending} className="text-sm text-burgundy hover:underline py-3"
+          onClick={async () => {
+            try { await navigator.clipboard.writeText(input); setCopyStatus("Prompt copied."); }
+            catch { setCopyStatus("Clipboard blocked. Select the prompt to copy it manually."); }
+          }}>Copy prompt</button>
+        {copyStatus && <span role="status" className="text-sm text-warm-gray">{copyStatus}</span>}
+        {!enabled && (
+          <p className="text-sm text-warm-gray">
+            Preview only. Connect the store and AI chat to send.{" "}
+            <Link href="/admin/chat" className="text-burgundy underline">Use quick answers</Link>
+          </p>
+        )}
       </div>
     </form>
   );
@@ -101,19 +117,29 @@ export default function AgentChat({
   enabled,
   sessions,
   initialMessages,
+  proposals,
+  prefill,
 }: {
   activeId: string;
   enabled: boolean;
   sessions: AgentSession[];
   initialMessages: AgentMessage[];
+  proposals: Record<string, string>;
+  prefill: string;
 }) {
   const [messages, setMessages] = useState<AgentMessage[]>(initialMessages);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(prefill);
+  const transcript = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [session, setSession] = useState(activeId);
   const { refreshCounts } = useAdminActor();
   const router = useRouter();
+
+  useEffect(() => {
+    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+  }, [messages, sending]);
 
   async function send() {
     const text = input.trim();
@@ -142,7 +168,7 @@ export default function AgentChat({
         role: "user",
         content: text,
         created_at: new Date().toISOString(),
-      }, ...data.messages]);
+      }, ...data.messages.map(transcriptMessage)]);
       setInput("");
       void refreshCounts();
       if (!activeId) router.replace(sessionHref(id));
@@ -154,14 +180,14 @@ export default function AgentChat({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 lg:h-[calc(100vh-220px)] min-h-[520px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] gap-4 lg:h-[calc(100dvh-255px)] min-h-[520px]">
       {/* Session list */}
-      <aside className="bg-white border border-border-light rounded-2xl p-3 overflow-y-auto max-h-36 lg:max-h-none">
+      <aside className="bg-paper border border-border rounded-2xl p-3 overflow-y-auto max-h-36 lg:max-h-none min-w-0">
         <p className="text-[10px] uppercase tracking-[0.18em] text-warm-gray px-3 py-2">
           Recent sessions
         </p>
-        <Link href="/admin/chat?fresh=1" className="block text-sm font-medium text-burgundy px-3 py-2 hover:underline">
-          New conversation
+        <Link href={enabled ? "/admin/chat?fresh=1" : "/admin/chat"} className="block text-sm font-medium text-burgundy px-3 py-2 hover:underline">
+          {enabled ? "New conversation" : "Back to quick answers"}
         </Link>
         {sessions.map((s) => (
           <Link
@@ -192,13 +218,20 @@ export default function AgentChat({
       </aside>
 
       {/* Chat panel */}
-      <div className="bg-white border border-border-light rounded-2xl flex flex-col overflow-hidden min-h-96 max-h-[80dvh] lg:max-h-none wrap-anywhere">
+      <div className="bg-paper border border-border rounded-2xl flex flex-col overflow-hidden min-h-96 max-h-[80dvh] lg:max-h-none wrap-anywhere">
         {/* Transcript */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
+        <div ref={transcript} role="log" aria-label="Conversation" aria-busy={sending}
+          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {messages.length === 0 ? (
-            <EmptyState onPick={(p) => setInput(p)} />
+            prefill ? (
+              <div className="space-y-2 text-sm text-warm-gray">
+                <h2 className="text-2xl text-ink">Review the draft</h2>
+                <p>This text came from a link. Check the request and remove private details before sending it to Vela. Nothing has been sent.</p>
+                {!enabled && <p>Connect the store and AI provider to send. You can still edit or copy this draft.</p>}
+              </div>
+            ) : enabled ? <EmptyState onPick={text => { setInput(text); composer.current?.focus(); }} /> : <p className="text-sm text-warm-gray">No messages to display.</p>
           ) : (
-            messages.map((m) => <MessageBubble key={m.id} message={m} />)
+            messages.map((m) => <MessageBubble key={m.id} message={m} proposal={m.approval_id ? proposals[m.approval_id] : undefined} />)
           )}
           {sending && (
             <div className="flex items-center gap-2 text-sm text-warm-gray">
@@ -209,20 +242,7 @@ export default function AgentChat({
         </div>
 
         {/* Composer */}
-        <div className="border-t border-border-light px-4 py-3 bg-cream">
-          {messages.length === 0 && (
-            <div className="flex flex-wrap gap-2 mb-3">
-              {SUGGESTED_PROMPTS.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setInput(p)}
-                  className="px-3 py-1.5 text-xs bg-white border border-border rounded-full text-warm-gray hover:text-charcoal hover:border-gold transition-colors"
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          )}
+        {enabled || prefill ? <div className="border-t border-border-light p-3 bg-cream">
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -230,18 +250,27 @@ export default function AgentChat({
               send();
             }}
           >
-            <input
+            <textarea
+              ref={composer}
+              rows={prefill ? 4 : 2}
+              maxLength={composerLimit}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && enabled) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder="Ask Vela…"
               aria-label="Ask Vela"
               readOnly={sending}
-              className="flex-1 min-w-0 px-4 py-3 border border-border rounded-xl text-sm text-charcoal focus:outline-none focus:border-gold bg-white"
+              className="flex-1 min-w-0 px-3 py-2 border border-border rounded-xl text-base text-ink focus:outline-burgundy bg-paper"
             />
             <button
               type="submit"
               disabled={!enabled || !input.trim() || sending}
-              className="px-5 py-3 bg-burgundy text-white rounded-xl text-sm font-medium hover:bg-burgundy/90 transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+              className="self-end px-3 py-3 bg-burgundy text-white rounded-xl text-sm font-medium hover:bg-burgundy/90 transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
               <Send className="w-4 h-4" />
               Send
@@ -252,11 +281,14 @@ export default function AgentChat({
               <a href={sessionHref(session)} className="underline">Check chat</a>
             )}</p>
           ) : (
-            <p className="text-xs text-warm-gray mt-2 text-center">
-              {enabled ? "Review proposed changes in Approvals." : "Preview only. Connect Supabase and Vela to send."}
+            <p className="text-xs text-warm-gray mt-2 leading-relaxed">
+              {prefill ? "Editable draft · " : "Shift + Enter adds a line. "}
+              <Link href="/admin/approvals" className="text-burgundy underline">Review proposals in Approvals</Link>
             </p>
           )}
-        </div>
+        </div> : (
+          <p className="p-4 bg-cream text-sm text-warm-gray">This conversation is read-only while AI chat is disconnected.</p>
+        )}
       </div>
     </div>
   );
@@ -264,15 +296,14 @@ export default function AgentChat({
 
 function EmptyState({ onPick }: { onPick: (p: string) => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-full text-center py-8">
+    <div className="flex flex-col items-center justify-center min-h-full text-center py-4">
       <VelaAvatar size={80} whole ring={false} className="mb-4" />
       <h3 className="font-heading text-xl text-charcoal mb-1">
         Hola, soy Vela. How can I help?
       </h3>
       <p className="text-sm text-warm-gray max-w-md mb-6">
-        I can look up orders and customers, draft replies and journal posts,
-        and propose actions for your approval. Pick a starter below or ask me
-        something in your own words.
+        I can check your queues, compare sales and suggest restocks.
+        Choose a prompt to edit before sending. Store changes need a review.
       </p>
       <div className="flex flex-wrap gap-2 justify-center max-w-md">
         {SUGGESTED_PROMPTS.map((p) => (
@@ -289,7 +320,19 @@ function EmptyState({ onPick }: { onPick: (p: string) => void }) {
   );
 }
 
-function MessageBubble({ message }: { message: AgentMessage }) {
+const sources: Record<string, [string, string][]> = {
+  operations_brief: [["Shipping", "/admin/shipping"], ["Inventory", "/admin/inventory"], ["Giving", "/admin/mission"]],
+  list_orders: [["Order list", "/admin/orders"]],
+  get_order: [["Order record", "/admin/orders"]],
+  list_customers: [["Customers", "/admin/customers"]],
+  list_inbox: [["Inbox", "/admin/inbox"]],
+  list_mission_recipients: [["Mission", "/admin/mission"]],
+  briefing_today: [["Store overview", "/admin"]],
+  sales_snapshot: [["Sales overview", "/admin"]],
+  restock_plan: [["Restock planner", "/admin/replenishment"]],
+};
+
+function MessageBubble({ message, proposal }: { message: AgentMessage; proposal?: string }) {
   if (message.role === "user") {
     return (
       <div className="flex gap-3 justify-end">
@@ -314,7 +357,7 @@ function MessageBubble({ message }: { message: AgentMessage }) {
             </p>
           </div>
           {message.tool_name && (
-            <div className="mt-2 inline-flex items-center gap-2 text-xs bg-white border border-border rounded-full px-3 py-1.5">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs bg-paper border border-border rounded-xl px-3 py-2">
               <Wrench className="w-3 h-3 text-gold" />
               <span className="text-charcoal">
                 {humanizeToolName(message.tool_name)}
@@ -324,7 +367,7 @@ function MessageBubble({ message }: { message: AgentMessage }) {
                   href="/admin/approvals"
                   className="ml-1 text-burgundy hover:underline"
                 >
-                  · awaiting approval →
+                  {proposal ?? "Check proposal status"} →
                 </Link>
               )}
             </div>
@@ -334,11 +377,17 @@ function MessageBubble({ message }: { message: AgentMessage }) {
     );
   }
 
-  // system / tool roles — compact
-  return (
-    <div className="text-xs text-warm-gray italic text-center py-1">
-      {message.content}
-    </div>
-  );
-}
+  if (message.role === "tool") {
+    const links = message.tool_name && Object.hasOwn(sources, message.tool_name) ? sources[message.tool_name] : [];
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-warm-gray">
+        <Wrench size={14} aria-hidden /> {links.length ? "Check current records" : "Store lookup"}
+        {links.map(([label, href]) => (
+          <Link key={href} prefetch={false} href={href} className="text-burgundy underline underline-offset-2">{label}</Link>
+        ))}
+      </div>
+    );
+  }
 
+  return <p className="text-xs text-warm-gray text-center py-1">{message.content}</p>;
+}

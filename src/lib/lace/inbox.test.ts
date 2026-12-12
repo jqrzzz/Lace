@@ -9,6 +9,7 @@ vi.mock("@/lib/admin-auth", () => ({
   actorLabel: () => "Reviewer",
 }));
 vi.mock("@/lib/agent/store", () => ({
+  getSession: async () => ({ channel: "console" }),
   appendMessage: async (message: unknown) => message,
   listMessagesStore: async () => [],
   createApproval: vi.fn(),
@@ -86,6 +87,14 @@ describe("Traveler inbox", () => {
     expect(calls).toHaveLength(1);
     expect(await listInbox("new")).toEqual([ordinary]);
     expect(calls[1].get("status")).toBe("eq.new");
+  });
+
+  it("filters a selected message by ID in the database and still excludes Traveler notes", async () => {
+    expect(await listInbox(undefined, "general", 8)).toEqual([ordinary]);
+    expect(calls[0].get("id")).toBe("eq.general");
+    expect(calls[0].has("status")).toBe(false);
+    expect(calls[0].get("limit")).toBe("8");
+    expect(await listInbox(undefined, "private", 8)).toEqual([]);
   });
 
   it("sends only ordinary messages to Vela and denies an explicit private draft by id", async () => {

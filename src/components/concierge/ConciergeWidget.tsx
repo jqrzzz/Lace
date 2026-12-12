@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { X, Send, MessageCircle } from "lucide-react";
-import { fetchJSON } from "@/lib/client";
+import { looksLikeCredential } from "@/lib/agent/sensitive";
+import { ApiClientError, fetchJSON } from "@/lib/client";
 import { pickFollowups } from "@/lib/concierge-followups";
 import VelaAvatar from "@/components/ui/VelaAvatar";
 
@@ -20,6 +21,7 @@ import VelaAvatar from "@/components/ui/VelaAvatar";
 interface Msg {
   role: "user" | "assistant";
   content: string;
+  source?: "live" | "demo" | "notice";
 }
 
 const STARTERS = [
@@ -48,6 +50,11 @@ export default function ConciergeWidget() {
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
+    if (looksLikeCredential(trimmed)) {
+      setInput("");
+      setMessages(m => [...m, { role: "assistant", source: "notice", content: "That looks like a private key. I cleared it from this chat. Please leave account details out of your question." }]);
+      return;
+    }
     const nextHistory: Msg[] = [
       ...messages,
       { role: "user", content: trimmed },
@@ -56,13 +63,14 @@ export default function ConciergeWidget() {
     setInput("");
     setSending(true);
     try {
-      const { data } = await fetchJSON<{ reply: string }>(
+      const { data, mode } = await fetchJSON<{ reply: string }>(
         "/api/concierge/turn",
         {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            history: nextHistory.slice(0, -1),
+            history: nextHistory.slice(0, -1).filter(m => m.source !== "notice").slice(-8)
+              .map(({ role, content }) => ({ role, content: content.slice(0, 2000) })),
             userText: trimmed,
           }),
         }
@@ -71,18 +79,21 @@ export default function ConciergeWidget() {
         ...m,
         {
           role: "assistant",
+          source: mode,
           content:
             data.reply ??
             "I'm taking a quiet moment — could you try that again in a bit?",
         },
       ]);
-    } catch {
+    } catch (error) {
       setMessages((m) => [
         ...m,
         {
           role: "assistant",
-          content:
-            "My connection blinked. Give me a moment and try again — or email hello@lacebylaluz.com.",
+          source: "notice",
+          content: error instanceof ApiClientError && error.status === 429
+            ? "Please wait before asking another question. For personal help, visit /contact."
+            : "I couldn’t answer that. Try again in a moment or visit /contact.",
         },
       ]);
     }
@@ -123,12 +134,13 @@ export default function ConciergeWidget() {
           {/* Transcript */}
           <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-cream/40"
+            role="log" aria-label="Chat messages" aria-busy={sending}
+            className="flex-1 overflow-y-auto wrap-anywhere px-4 py-4 space-y-3 bg-cream/40"
           >
             {messages.length === 0 ? (
               <div className="space-y-2">
                 <p className="text-xs text-warm-gray mb-2">
-                  Try one of these:
+                  Choose a question or write your own.
                 </p>
                 {STARTERS.map((s) => (
                   <button
@@ -152,6 +164,9 @@ export default function ConciergeWidget() {
                   <div key={i} className="flex justify-start items-end gap-2">
                     <VelaAvatar size={28} />
                     <div className="max-w-[80%] bg-white border border-border-light text-charcoal rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm whitespace-pre-wrap">
+                      {m.source && m.source !== "notice" && <span className="block mb-1 text-[11px] font-medium text-burgundy">
+                        {m.source === "demo" ? "From our FAQ" : "AI response"}
+                      </span>}
                       {m.content.split(/(\/(?:traveler(?:\/(?:contribute|passport))?|contact|mission|shop|returns|journey|cart|centennial|story))\b/g).map((part, i) =>
                         i % 2 ? <Link className="underline underline-offset-4 text-burgundy" key={i} href={part} onClick={() => dialog.current?.close()}>{part}</Link> : part
                       )}
@@ -170,7 +185,7 @@ export default function ConciergeWidget() {
             {/* Contextual follow-ups after the assistant speaks. */}
             {!sending &&
               messages.length > 0 &&
-              messages[messages.length - 1].role === "assistant" &&
+              messages[messages.length - 1].source !== "notice" && messages[messages.length - 1].role === "assistant" &&
               (() => {
                 const lastUser =
                   [...messages].reverse().find((m) => m.role === "user")
@@ -204,6 +219,7 @@ export default function ConciergeWidget() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              maxLength={2000}
               placeholder="Ask about veils, shipping, or the mission…"
               aria-label="Ask Vela a question"
               className="min-w-0 flex-1 px-3 py-2 text-base border border-border rounded-xl focus:outline-none focus:border-gold"
@@ -217,9 +233,15 @@ export default function ConciergeWidget() {
               <Send className="w-4 h-4" />
             </button>
           </form>
-          <p className="text-[10px] text-warm-gray text-center pb-2">
-            Concierge is an AI — for humans, email hello@lacebylaluz.com.
-          </p>
+          <div className="text-[11px] text-warm-gray text-center pb-2 px-3">
+            <p>Chat may use AI. Leave out personal details.</p>
+            <div className="flex gap-4 justify-center items-center underline underline-offset-2">
+              <Link href="/contact" onClick={() => dialog.current?.close()}>Contact us</Link>
+              <Link href="/privacy" onClick={() => dialog.current?.close()}>Privacy</Link>
+              {messages.length > 0 && <button className="py-1 underline" disabled={sending}
+                onClick={() => { setMessages([]); setInput(""); }}>Clear chat</button>}
+            </div>
+          </div>
         </div>
       </dialog>
     </>

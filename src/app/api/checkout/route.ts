@@ -1,3 +1,4 @@
+import { deliveryCents } from "@/lib/lace/delivery";
 import { NextRequest, NextResponse } from "next/server";
 import { getCheckoutCatalog } from "@/lib/lace/queries";
 import { MAX_UNITS_PER_COLOR } from "@/lib/storefront-catalog";
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
       if (
         !product ||
         !variant ||
+        !variant.sku?.trim() ||
         !Number.isInteger(variant.stock) ||
         variant.stock < item.quantity ||
         seen.has(variant.sku)
@@ -106,6 +108,7 @@ export async function POST(req: NextRequest) {
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      payment_intent_data: { metadata: { store: "lace" } },
       customer_email: email || undefined,
       line_items: resolved.map((r) => ({
         price_data: {
@@ -129,11 +132,11 @@ export async function POST(req: NextRequest) {
           shipping_rate_data: {
             type: "fixed_amount",
             fixed_amount: {
-              amount: subtotalCents >= 7500 ? 0 : 599,
+              amount: deliveryCents(subtotalCents),
               currency: "usd",
             },
             display_name:
-              subtotalCents >= 7500 ? "Free Shipping" : "Standard Shipping",
+              deliveryCents(subtotalCents) ? "Standard Shipping" : "Free Shipping",
             delivery_estimate: {
               minimum: { unit: "business_day", value: 5 },
               maximum: { unit: "business_day", value: 7 },

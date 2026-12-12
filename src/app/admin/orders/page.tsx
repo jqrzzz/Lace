@@ -155,6 +155,9 @@ export default async function AdminOrdersPage({
                     </span>
                     <div className="row-start-1 col-start-2 md:row-auto md:col-auto justify-self-end md:justify-self-start">
                       <StatusBadge kind="order" status={order.status} />
+                      {order.inventory_hold && ["paid", "processing"].includes(order.status) && (
+                        <span className="block text-xs font-medium text-burgundy mt-1">Stock hold</span>
+                      )}
                     </div>
                     <span className="text-right font-medium tabular-nums">{formatCentsExact(order.total_cents)}</span>
                     <ChevronRight size={15} aria-hidden className="hidden md:block text-warm-gray group-hover:text-burgundy" />

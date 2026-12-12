@@ -18,3 +18,13 @@
   background: rgb(32 15 22 / 48%);
   backdrop-filter: blur(3px);
 }
+
+.navLink { min-height: clamp(26px, calc((100dvh - 355px) / 20), 40px); }
+.rail nav { scrollbar-width: thin; scrollbar-color: #be869d transparent; }
+@media (min-width: 64rem) and (max-height: 940px) {
+  .rail > div:first-child { padding-block: 10px; }
+  .rail > nav { margin-block: 6px; }
+  .rail > nav > div { padding-block: 4px; }
+  .rail > a { padding-block: 6px; }
+  .rail > div:last-child { padding-block: 8px; }
+}
