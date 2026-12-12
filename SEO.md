@@ -18,11 +18,13 @@ English URLs have no language prefix. Spanish pages use `/es` with the same rout
 | [Page identity](src/lib/seo.ts) | Absolute canonical links, page titles, share images, breadcrumbs, and linked store and website identities. |
 | [Sitemap](src/app/sitemap.ts) | Lists public pages, active products, Traveler designs and journal entries. The catalog can refresh after five minutes. Failed live reads throw so a failed regeneration can retain the last good result. |
 | [Product data](src/lib/product-seo.ts) | An offer requires live Stripe configuration and matching live checkout prices and stock. Without these, product results may lack rich shopping features. Sample reviews and ratings stay out of public pages. |
+| [Craft](src/app/%5Blang%5D/craft) and [lookbook](src/app/%5Blang%5D/lookbook) | Share the illustrated campaign in both languages. The selected shade and view use the main lookbook canonical URL. Only the catalog carries sale offers. |
+| [Giving report](src/app/%5Blang%5D/impact) | Only approved public deliveries enter the live report. Demo numbers carry an explicit sample label and a data-nosnippet attribute. |
 | [Traveler designs](src/app/%5Blang%5D/traveler) | The design previews are creative works. Passport selections stay in the browser. The giving map illustrates possible routes and makes no claim of confirmed deliveries. |
 | Customer questions in [English](src/lib/agent/knowledge.ts) and [Spanish](src/app/%5Blang%5D/faq/questions.es.ts) | Visible FAQ answers and structured data share the same text. Edit the matching entry in each language. |
 | [Sharing artwork](src/lib/og.tsx) | Local illustration and font assets generate 1200 × 630 PNGs. Test the URL in the page’s Open Graph image tag after deploying. |
 | [Crawler rules](src/app/robots.ts) | General crawlers, OAI-SearchBot and ChatGPT-User have the same public access rules. There is no separate override for GPTBot. Review the [OpenAI crawler documentation](https://platform.openai.com/docs/bots) if changing crawler access. |
-| [Public guide](src/app/llms.txt/route.ts) | An optional plain-text list of public sources in English and Spanish. Its use by search engines is not guaranteed. Keep customer records, submissions, reports, private connections and account URLs out of it. |
+| [Public guide](src/app/llms.txt/route.ts) | An optional plain-text list of public sources in English and Spanish. Its use by search engines is not guaranteed. Keep customer records, submissions, private reports, private connections and account URLs out of it. |
 
 Admin, API, account and order routes have crawler restrictions. Those routes, sign-in, cart and passport responses carry a noindex header and stay out of the sitemap. Crawlers can only see the header on pages they fetch. Keep authentication and authorization in place regardless of robots rules.
 

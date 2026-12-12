@@ -8,24 +8,24 @@ import s from "./AtelierStory.module.css";
 
 const chapters = [
   {
-    image: "lace", href: "/journal/bali-to-guadalajara",
-    en: ["The fabric", "Lace laid out beside spools of thread", "A length of Bali lace lies open on the table. Follow the curve of a single flower and you’ll see where one scallop ends and the next begins.", "Follow the lace"],
-    es: ["El encaje", "Encaje extendido junto a varios carretes de hilo", "Extendemos el encaje de Bali sobre la mesa. Si sigues con la mirada el contorno de una flor, verás dónde termina una onda y empieza la siguiente.", "Sigue el recorrido del encaje"],
+    image: "craft/thread", href: "/craft",
+    en: ["The craft", "Champagne thread beside lace at the worktable", "Bring the lace to a window. The open mesh catches the light first, then the ridges along the petals. Come into the workroom and follow one veil from the first cut to the last stitch.", "Step inside the workroom"],
+    es: ["El oficio", "Hilo color champaña junto al encaje en la mesa del taller", "Acerca el encaje a la ventana. La luz pasa primero por el tul y luego ilumina el relieve de los pétalos. Entra al taller para seguir un velo desde el primer corte hasta la última puntada.", "Visita el taller"],
   },
   {
-    image: "stitching", href: "/story",
-    en: ["The stitches", "Hands guiding a needle through the lace", "At the edge that will frame a face, a few small stitches can change how the lace falls. This is the part we finish by hand in Guadalajara.", "Meet the family"],
-    es: ["Las puntadas", "Manos que pasan una aguja por el encaje", "En el borde que enmarca el rostro, unas cuantas puntadas pueden cambiar la caída del encaje. Ese acabado lo hacemos a mano en Guadalajara.", "Conoce a la familia"],
+    image: "traveler/bogota", href: "/design",
+    en: ["The place", "An embroidered mountain motif on lace", "Think of the city where you first wore a veil. Try its name along the hem of a chalina, choose a small motif and see how the thread catches the light.", "Sketch a Traveler veil"],
+    es: ["El lugar", "Montañas bordadas en el encaje", "Piensa en la ciudad donde usaste un velo por primera vez. Prueba su nombre en la orilla de una chalina, elige un pequeño símbolo y mira cómo brilla el hilo.", "Diseña una chalina viajera"],
   },
   {
-    image: "giving", href: "/mission",
-    en: ["The gift", "Two folded veils side by side, one tied with ribbon", "There’s a reason to picture two veils on the table. When one is purchased, we set another aside for a sister in a church community.", "How giving works"],
-    es: ["El regalo", "Dos velos doblados, uno con un listón vino", "Hay una razón para imaginar dos velos sobre la mesa. Cuando alguien compra uno, apartamos otro para una hermana de la iglesia.", "Cómo regalamos los velos"],
+    image: "craft/parcel", href: "/gift",
+    en: ["The note", "An envelope and a veil wrapped for giving", "If the veil is for someone else, tell her what you remember. A Sunday together, a hymn she loves, the way she helped you pin your first veil.", "Write a keepsake card"],
+    es: ["La carta", "Un sobre y un velo envuelto para regalo", "Si el velo es para alguien más, cuéntale lo que recuerdas. Un domingo juntas, su himno favorito, el día que te ayudó a sujetar tu primer velo.", "Escribe una tarjeta"],
   },
   {
-    image: "generations", href: "/journal/language-of-lace",
-    en: ["The tradition", "Two generations in lace veils together in church", "A familiar hand smooths the lace at your temple. Years later, you find yourself doing the same for someone sitting beside you.", "Read The Language of Lace"],
-    es: ["La tradición", "Dos generaciones con velos de encaje en la iglesia", "Una mano querida te acomoda el encaje junto a la sien. Años después, sin pensarlo, haces lo mismo por quien se sienta a tu lado.", "Lee El lenguaje del encaje"],
+    image: "story/giving", href: "/impact",
+    en: ["The gift", "Two folded veils side by side, one tied with ribbon", "There’s a reason to picture two veils on the table. When you choose one, we set another aside for a sister. See how we follow that gift to her city.", "Read the giving report"],
+    es: ["El regalo", "Dos velos doblados, uno con un listón vino", "Hay una razón para imaginar dos velos sobre la mesa. Cuando eliges uno, apartamos otro para una hermana. Conoce cómo seguimos el recorrido de ese regalo hasta su ciudad.", "Ver el informe de entregas"],
   },
 ];
 
@@ -38,7 +38,10 @@ export default function AtelierStory() {
   return (
     <section className={s.spread} aria-labelledby="making-heading">
       <div className={s.photo}>
-        <Image key={chapter.image} src={`/images/story/${chapter.image}.webp`} fill unoptimized alt={alt} />
+        {chapters.map((item, i) => (
+          <Image key={item.image} src={`/images/${item.image}.webp`} fill unoptimized
+            data-active={i === active} alt={i === active ? alt : ""} />
+        ))}
         <span>0{active + 1} &nbsp; / &nbsp; 0{chapters.length}</span>
       </div>
       <div className={s.copy}>

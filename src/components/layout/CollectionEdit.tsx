@@ -62,7 +62,8 @@ export function Signature({ lang }: { lang: Locale }) {
           <p>{es
             ? "En las chalinas viajeras, un bordado aparte reúne el nombre de la ciudad y su símbolo. Ambos acabados están en fase de diseño."
             : "On Traveler chalinas, a separate line of embroidery pairs a city name with its symbol. Both finishes are design previews."}</p>
-          <Link className="studio-link" href="/traveler#stitch">{es ? "Probar un bordado de tu ciudad" : "Try a city embroidery"}</Link>
+          <Link className="studio-link mr-6" href="/craft#rosette">{es ? "Ver la roseta en movimiento" : "See the rosette in motion"}</Link>
+          <Link className="studio-link" href="/design">{es ? "Probar un bordado de tu ciudad" : "Try a city embroidery"}</Link>
         </div>
         <HemStudy lang={lang} />
       </div>

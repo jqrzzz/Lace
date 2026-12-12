@@ -1,7 +1,8 @@
 .spread { display: grid; grid-template-columns: 1fr 1fr; background: var(--color-cream); }
-.photo { position: relative; min-height: 37vw; }
-.photo img { object-fit: cover; }
-.photo span { position: absolute; left: 5.6vw; bottom: 8%; color: #fff; text-shadow: 0 1px 4px #200e06; font-size: 13px; letter-spacing: .12em; }
+.photo { position: relative; min-height: 37vw; overflow:hidden; background:#39191b; }
+.photo img { object-fit: cover; opacity:0; }
+.photo img[data-active=true] {opacity:1;}
+.photo span { position: absolute; left: 5.6vw; bottom: 8%; color: #fff; padding:6px 8px; background:#200e06c4; font-size: 13px; letter-spacing: .12em; }
 .copy { width: min(100%, 810px); padding: clamp(50px,6vw,108px) clamp(30px,5.6vw,110px); align-self: center; }
 .copy h2 { font: 500 clamp(2.5rem,4.1vw,5rem)/1.1 var(--font-heading); letter-spacing: -.04em; margin: 18px 0 28px; }
 .copy em { color: var(--color-burgundy); }
@@ -24,6 +25,8 @@
   .chapters button { font-size: 13px; text-align: left; }
 }
 @media(prefers-reduced-motion: no-preference) {
-  .passage, .photo img { animation: turn .45s ease-out; }
+  .passage { animation: turn .45s ease-out; }
+  .photo img { transition:opacity .55s ease, transform 1.25s ease; transform:scale(1.065); }
+  .photo img[data-active=true] {transform:scale(1);}
 }
 @keyframes turn { from { opacity: .6; } }

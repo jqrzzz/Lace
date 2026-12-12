@@ -15,6 +15,11 @@ import CartDrawer from "./CartDrawer";
 const links = [
   ["/shop", "Shop Veils", "Velos"], ["/traveler", "Traveler Collection", "Colección Viajera"],
   ["/story", "Our Story", "Nuestra historia"], ["/mission", "Our Mission", "Nuestra misión"],
+  ["/lookbook", "Lookbook", "Catálogo"],
+];
+const discover = [
+  ["/craft", "Our craft", "Nuestro oficio"], ["/design", "Design studio", "Diseña tu velo"],
+  ["/gift", "Gift dedications", "Dedicatorias"], ["/impact", "Giving report", "Informe de entregas"],
   ["/journal", "Journal", "Diario"],
 ];
 const more = [
@@ -53,6 +58,9 @@ export default function Header() {
             {links.map(([href, label, spanish]) => (
               <Link key={href} href={href} aria-current={active(href)}>{es ? spanish : label}</Link>
             ))}
+            <button className="discover-menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+              {es ? "Explorar" : "Explore"}
+            </button>
           </nav>
           <div className="header-actions">
             <Link href={account[0]}>{account[es ? 2 : 1]}</Link>
@@ -73,7 +81,7 @@ export default function Header() {
               <span className="studio-logo"><Brand /></span>
               <button className="py-3 text-sm" aria-label={es ? "Cerrar menú" : "Close menu"} onClick={() => menu.current?.close()}>{es ? "Cerrar" : "Close"}</button>
             </div>
-            {[...links, ["/traveler/passport", "My Passport" + count, "Mi pasaporte" + count], ...more, account].map(([href, label, spanish]) => (
+            {[...discover, ...links, ["/traveler/passport", "My Passport" + count, "Mi pasaporte" + count], ...more, account].map(([href, label, spanish]) => (
               <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => menu.current?.close()}>{es ? spanish : label}</Link>
             ))}
             <LanguageLink />

@@ -13,12 +13,14 @@ import styles from "./Footer.module.css";
 
 const sections = [
   ["Collections", "Colecciones", [
+    ["Lookbook", "Catálogo", "/lookbook"], ["Gift dedications", "Dedicatorias", "/gift"],
     ["Shop all veils", "Todos los velos", "/shop"], ["Our collections", "Colecciones", "/#collections"],
-    ["Design a chalina", "Diseña una chalina", "/traveler#stitch"], ["Find your veil", "Elige tu velo", "/shop#veil-guide"],
+    ["Design a chalina", "Diseña una chalina", "/design"], ["Find your veil", "Elige tu velo", "/shop#veil-guide"],
     ["Traveler Collection", "Colección Viajera", "/traveler"], ["My passport", "Mi pasaporte", "/traveler/passport"],
     ["Suggest a church", "Sugiere una iglesia", "/traveler/contribute"], ["Centennial", "Centenario", "/centennial"],
   ]],
   ["Our studio", "Nuestro taller", [
+    ["Our craft", "Nuestro oficio", "/craft"], ["Giving report", "Informe de entregas", "/impact"],
     ["Our story", "Nuestra historia", "/story"], ["Founder’s letter", "Carta de la fundadora", "/founder"],
     ["Buy one, give one", "Compra uno, regala otro", "/mission"], ["Giving journey", "El viaje de un velo", "/journey"],
     ["Journal", "Diario", "/journal"], ["Press", "Prensa", "/press"],
