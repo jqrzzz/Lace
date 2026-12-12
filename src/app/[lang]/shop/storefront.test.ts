@@ -69,7 +69,7 @@ describe("Storefront in English and Spanish", () => {
       const shop = await ShopPage({ params: Promise.resolve({ lang: "es" }) });
       const html = render("es", shop);
       const path = productPortraitPath(product.slug, variant.color)!;
-      expect(html).toContain(encodeURIComponent(path));
+      expect(html).toContain('src="' + path + '"');
       expect(html).toContain("Agregar al carrito · " + productName(product.name, "es") + " en " + colorName(variant.color, "es"));
     }
   });
@@ -126,9 +126,26 @@ describe("Collection browsing", () => {
     const html = render("en", await ProductPage({ params, searchParams: Promise.resolve({}) }));
     expect(html).toContain('href="/shop?collection=' + item.collection + '"');
     expect(html).toContain('href="/#signature"');
-    expect(html).toContain("champagne-gold metallic thread on a reinforced fabric tab");
+    expect(html).toContain("19 mm pendant");
+    expect(html).toContain("engraved rosette flat against the reinforced edge");
+    expect(html).not.toMatch(/reinforced fabric tab|cathedral-length|mantilla-style/i);
     expect(html).toContain("proposed detail isn’t included");
     expect(html).not.toContain("Ask the studio about materials");
+  });
+
+  it.each([
+    ["grace-veil", "Champagne", "gold", "Oro"],
+    ["grace-veil", "Pearl White", "silver", "Plata"],
+    ["rosa-veil", "Dusty Rose", "rose", "Oro rosa"],
+    ["hermosa-veil", "Blush Floral", "rose", "Oro rosa"],
+  ])("shows the proposed pendant for %s in %s", async (slug, color, finish, label) => {
+    const product = PRODUCTS.find(item => item.slug === slug)!;
+    vi.mocked(getProductBySlug).mockResolvedValueOnce(product);
+    const params = Promise.resolve({ lang: "es", slug });
+    const html = render("es", await ProductPage({ params, searchParams: Promise.resolve({ color }) }));
+    expect(html).toContain('data-finish="' + finish + '"');
+    expect(html).toContain("Dije de roseta · " + label);
+    expect(html).toContain("El dije no está incluido");
   });
 
   it("keeps a changed product's material claims with the merchant", async () => {

@@ -20,10 +20,16 @@ export function Cover({ post, lead = false }: { post: JournalPost; lead?: boolea
 }
 
 export function Byline({ post, lang }: { post: JournalPost; lang: Locale }) {
+  const words = post.body.reduce((total, section) =>
+    total + (section.type === "paragraph" ? section.text.split(/\s+/).length : 0), 0);
+  const minutes = Math.max(1, Math.ceil(words / 200));
   return (
     <p className={styles.byline}>
       <span>{lang === "es" ? "Por" : "By"} {post.author}, {post.authorRole}</span>
-      <time dateTime={post.date}>{formatJournalDate(post.date, lang)}</time>
+      <span>
+        <time dateTime={post.date}>{formatJournalDate(post.date, lang)}</time>
+        {" · "}{minutes} {lang === "es" ? "min de lectura" : "min read"}
+      </span>
     </p>
   );
 }

@@ -9,7 +9,7 @@ import { costFields, hundredths, keys, readCosts, type CostCard, type CostKey, t
 import { latestCosts, type StockRow } from "@/lib/lace/studio-stock";
 import { colorHexFor } from "@/lib/product-colors";
 import { useDemoReceipts } from "../useDemoReceipts";
-import { collections, projectRun } from "@/lib/lace/sourcing";
+import { collections, pendantFinishes, projectRun } from "@/lib/lace/sourcing";
 import { useDraft } from "../sourcing/useDraft";
 import Projection, { money } from "./Projection";
 
@@ -153,7 +153,8 @@ export default function Planner({ rows, demo, cards, receipts, sku, requestedCol
       {quote && (
         <div className="flex justify-between flex-wrap gap-3 items-center rounded-xl bg-burgundy/5 p-4 text-sm">
           <p><span className="capitalize">{group}</span> trial · {quote.v.units} veils at {money(quote.v.price)} retail.
-            {" "}Check the color above before saving any costs.</p>
+            {draft?.pendant && " " + pendantFinishes[draft.pendant] + " pendant."}
+            {" "}Check the color and quoted rates before saving costs.</p>
           <button className="text-burgundy py-1 font-medium underline underline-offset-4" type="button"
             disabled={busy} onClick={() => {
               if (edit && !window.confirm("Replace unsaved cost changes with this sourcing trial?")) return;

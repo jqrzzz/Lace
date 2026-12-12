@@ -5,12 +5,14 @@ import { collections, examples, fabrics, fields, labels, projectRun, trialIssue,
 import { money } from "../margins/Projection";
 import { useDraft } from "../sourcing/useDraft";
 import { Estimate } from "./Estimate";
+import PendantChoice from "../sourcing/PendantChoice";
 import { Review } from "./Quality";
 import type { Submit } from "./Production";
 import s from "./Production.module.css";
 
 const primaryFields: Field[] = ["units", "price", "gift", "width", "across", "length"];
-const otherFields = fields.filter(key => !primaryFields.includes(key));
+const pendantFields: Field[] = ["lot", "tab", "tooling"];
+const otherFields = fields.filter(key => !primaryFields.includes(key) && !pendantFields.includes(key));
 const descriptions = {
   lace: "Lace per unit ($)", minimum: "Minimum units", inbound: "Freight + duty ($)", days: "Lead days",
 };
@@ -91,8 +93,9 @@ export default function Sample({ batch, submit, suppliers, onEdit }: { batch?: B
     change({ collection: next, trial: { ...(saved && draft ? draft : examples[next]) }, quotes: [], selected: null });
   }
   function rates(keys: Field[]) {
+    const captions = trial.pendant ? labels : { ...labels, lot: "Trims per lot", tab: "Price per trim lot" };
     return keys.map(k => (
-      <label key={k}>{labels[k]} {unit(k, trial.fabric) && "(" + unit(k, trial.fabric) + ")"}
+      <label key={k}>{captions[k]} {unit(k, trial.fabric) && "(" + unit(k, trial.fabric) + ")"}
         <input inputMode="decimal" maxLength={9} value={trial[k]} required
           onChange={e => change({ trial: { ...trial, [k]: e.target.value } })} />
       </label>
@@ -120,9 +123,9 @@ export default function Sample({ batch, submit, suppliers, onEdit }: { batch?: B
             </select></label>
             <label>Style, city or color<input value={spec.title} required maxLength={100} placeholder="Manila · Dusty rose" onChange={e => change({ title: e.target.value })} /></label>
           </div>
-          <label>Fabric and finish<input value={spec.material} required maxLength={250} placeholder="Lace, trim, tab and thread" onChange={e => change({ material: e.target.value })} /></label>
+          <label>Fabric and finish<input value={spec.material} required maxLength={250} placeholder="Lace, thread, base metal and plating" onChange={e => change({ material: e.target.value })} /></label>
           <label>Pattern or embroidery file reference<input value={spec.artwork} maxLength={160} placeholder="Private file name and revision" onChange={e => change({ artwork: e.target.value })} /></label>
-          <label>Development notes<textarea rows={3} maxLength={1200} value={spec.notes} placeholder="Fit, swatches, wash test, changes and approvals" onChange={e => change({ notes: e.target.value })} /></label>
+          <label>Development notes<textarea rows={3} maxLength={1200} value={spec.notes} placeholder="Short fit, pendant weight, attachment, testing and approvals" onChange={e => change({ notes: e.target.value })} /></label>
         </section>
         <section className={s.box}>
           <h2>Cut and cost assumptions</h2>
@@ -137,6 +140,12 @@ export default function Sample({ batch, submit, suppliers, onEdit }: { batch?: B
           </select></label>
           {spec.quotes.length > 0 && <p>To change units, remove quotes for the previous fabric.</p>}
           <div className={s.three}>{rates(primaryFields)}</div>
+          <PendantChoice finish={trial.pendant} choose={pendant => {
+            // Do not silently carry the price of a legacy trim into a pendant order.
+            change({ trial: { ...trial, pendant, ...(!trial.pendant ? { lot: "", tab: "" } : {}) } });
+          }} />
+          {trial.pendant && <p>The $125 example for 50 pendants is a budget allowance. Use a written price for this finish and charge tooling once per run.</p>}
+          <div className={s.three}>{rates(trial.pendant ? pendantFields : ["lot", "tab"])}</div>
           <details>
             <summary>Labor, trims, shipping and fees</summary>
             <div className={s.three}>{rates(otherFields.filter(key => collection === "traveler" || !["setup", "motif"].includes(key)))}</div>

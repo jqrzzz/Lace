@@ -1,5 +1,5 @@
 import { forecast, pricedTrial, type Spec } from "@/lib/lace/production";
-import { fabrics, projectRun } from "@/lib/lace/sourcing";
+import { fabrics, pendantFinishes, projectRun } from "@/lib/lace/sourcing";
 import { money } from "../margins/Projection";
 import s from "./Production.module.css";
 
@@ -44,7 +44,8 @@ export function Estimate({ spec, locked = false }: { spec: Spec; locked?: boolea
           <div><dt>Cut · across × along</dt><dd>{run.v.across} × {run.v.length} in</dd></div>
           <div><dt>Cut allowance</dt><dd>{run.needed} × {fabrics[spec.trial.fabric].unit}</dd></div>
           <div><dt>Lace · {run.laceCount} × {fabrics[spec.trial.fabric].unit}</dt><dd>{money(run.fabric)}</dd></div>
-          <div><dt>Tabs · {run.tabCount}</dt><dd>{money(run.tabs)}</dd></div>
+          <div><dt>{spec.trial.pendant ? pendantFinishes[spec.trial.pendant] + " pendants" : "Original trims"} · {run.tabCount}</dt><dd>{money(run.tabs)}</dd></div>
+          {run.v.tooling > 0 && <div><dt>Pendant tooling</dt><dd>{money(run.v.tooling)}</dd></div>}
           <div><dt>Freight and duty</dt><dd>{money(run.v.inbound)}</dd></div>
           {run.stitching > 0 && <div><dt>Embroidery + setup</dt><dd>{money(run.stitching)}</dd></div>}
           <div><dt>Labor</dt><dd>{money(run.labor)}</dd></div>
@@ -56,6 +57,7 @@ export function Estimate({ spec, locked = false }: { spec: Spec; locked?: boolea
           <div><dt>Postage + card fees</dt><dd>{money(run.v.units * (run.v.postage + run.sale.fee))}</dd></div>
           <div><dt>Cash after direct costs</dt><dd>{money(run.sellout)}</dd></div>
         </dl>
+        {spec.trial.pendant && <p>Confirm the pendant rate and any tooling separately from the lace quote.</p>}
         <p>Assumes a single veil per US order, {money(run.sale.shipping)} shipping collected and {money(run.v.gift)} for the matched gift. Excludes tax, returns, discounts and overhead.</p>
       </> : <p role="status">Check fabric dimensions, rates and quantities to see the forecast.</p>}
     </aside>

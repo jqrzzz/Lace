@@ -1,24 +1,43 @@
-.pair {
+.cover {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(.75rem, 1.75vw, 1.5rem);
-  margin-top: clamp(2rem, 4vw, 3.25rem);
-  text-align: left;
+  grid-template-columns: minmax(0,1fr) minmax(20rem,1.18fr) minmax(0,1fr);
+  align-items: center;
+  gap: clamp(1.5rem,4.2vw,5rem);
+  margin: auto;
+  max-width: 116rem;
+  padding-block: clamp(3.5rem,6.5vw,7rem);
+  color: var(--color-ink);
 }
+.cover > div { text-align:center; }
+.cover h1 {
+  font-size:clamp(3rem, 5.25vw, 6.3rem);
+  letter-spacing:-.045em;
+  font-weight:440;
+  line-height:.96;
+  text-wrap:balance;
+}
+.cover h1 em { color:var(--color-burgundy); display:block; }
+.cover h1+p { margin-inline:auto; max-width:39ch; }
+.cover a { display:inline-block; margin-top:1rem; }
+.cover figure { margin:0; width:100%; max-width:none; }
+.cover img { aspect-ratio: .84; object-fit:cover; }
+.cover figure:first-of-type { grid-area:1/1; padding-bottom:4.5vw; text-align:right; }
+.cover figure:last-of-type { padding-top:4.5vw; }
+.links { margin-top:.55rem; display:flex; flex-wrap:wrap; gap:0 1.2rem; }
 
 .intro {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
   align-items: center;
-  padding-block: 2.5rem;
+  padding-block: clamp(2.25rem,4vw,4rem);
 }
 
 .stories {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: clamp(1.5rem, 4vw, 3.5rem);
-  padding-top: 2rem;
+  padding-block: 3rem;
 }
 
 .stories article {
@@ -57,9 +76,16 @@
   }
 }
 
-@media (max-width: 34rem) {
-  .pair {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-  }
+@media (max-width: 60rem) {
+  .cover { grid-template-columns:1fr 1fr; padding-block:2rem; gap:1.75rem 3vw; }
+  .cover>div { grid-column:1/-1; padding-inline:var(--studio-gutter); }
+  .cover h1 { font-size:clamp(3rem,8vw,4.8rem); }
+  .cover figure:first-of-type { grid-area:auto; }
+  .cover figcaption { font-size:.74rem; }
+  .cover img { aspect-ratio:1.25; }
 }
+@media (prefers-reduced-motion:no-preference) {
+  .cover img { animation:open 1.05s both; }
+  .cover figure:last-of-type img { animation-delay:.12s; }
+}
+@keyframes open { from { opacity:.7; clip-path:inset(0 0 8%); } to { clip-path:inset(0); } }

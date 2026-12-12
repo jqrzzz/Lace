@@ -40,11 +40,11 @@ export default function ThreadFilm({ lang }: { lang: Locale }) {
   return (
     <figure className={s.film}>
       <video ref={video} width={1152} height={648} muted playsInline loop preload="none"
-        aria-label={es ? "Animación de la roseta dorada sobre tela color vino, sin sonido" : "Silent animation of the gold rosette on wine-colored fabric"}
+        aria-label={es ? "Animación de un dije dorado con una roseta grabada sobre tela color vino, sin sonido" : "Silent animation of an engraved gold-tone pendant on wine-colored fabric"}
         poster="/images/craft/rosette.webp" src="/images/craft/rosette.mp4"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)} />
       <figcaption>
-        <span>{es ? "Estudio del hilo · Animación" : "Thread study · Animation"}</span>
+        <span>{es ? "El dije · Animación" : "The pendant · Animation"}</span>
         {!failed && <button onClick={() => {
           const el = video.current;
           if (!el) return;

@@ -1,8 +1,10 @@
 import Link from "@/components/StoreLink";
 import { getLocale, type LocaleParams } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
+import Image from "next/image";
 import Artwork from "../story/Artwork";
 import s from "../story/Editorial.module.css";
+import a from "../story/Album.module.css";
 
 type Props = { params: LocaleParams };
 
@@ -22,27 +24,33 @@ export async function generateMetadata({ params }: Props) {
 export default async function FounderPage({ params }: Props) {
   const es = (await getLocale(params)) === "es";
   return (
-    <article className={s.page}>
-      <header className={s.centered}>
-        <p className={s.eyebrow}>Lace by La Luz</p>
-        <h1>{es ? <>Carta de <em>nuestra fundadora</em></> : <>A letter from <em>our founder</em></>}</h1>
-        <p className={s.dateline}>
-          {es ? "Escrita en el año del centenario, " : "Written in the centennial year, "}
-          <time dateTime="2026">2026</time>
-        </p>
+    <article className={a.correspondence}>
+      <header className={a.letterCover}>
+        <div>
+          <p className={a.overline}>Guadalajara, México</p>
+          <h1>{es ? <>Carta de <em>nuestra fundadora</em></> : <>A letter from <em>our founder</em></>}</h1>
+          <p className={a.dateline}>
+            {es ? "Escrita en el año del centenario, " : "Written in the centennial year, "}
+            <time dateTime="2026">2026</time>
+          </p>
+          <a href="#letter" className={a.lineLink}>{es ? "Leer la carta" : "Read the letter"}</a>
+        </div>
+        <Image fill unoptimized preload className={a.backdrop} src="/images/story/hymn.webp"
+          alt={es ? "Un himnario y una chalina sobre una banca de madera" : "A hymnal and lace chalina on a wooden pew"}/>
       </header>
 
-      <div className={s.letterLayout + " " + s.ruled}>
-        <div className={s.letterArt}>
-          <Artwork name="hymn" es={es} preload caption={es ? "Entre himnos y encaje" : "Hymns and lace"} />
-        </div>
-        <div className={s.letter}>
+      <div className={a.letterLayout} id="letter">
+        <aside className={a.letterArt}>
+          <Artwork name="generations" es={es} caption={es ? "De madre a hija" : "From mother to daughter"} />
+          <Link href="/story" className={s.link}>{es ? "Nuestra historia familiar" : "Our family story"}</Link>
+        </aside>
+        <div className={a.letter}>
           {es ? <Carta /> : <Letter />}
-          <p className={s.signature}>La Luz</p>
+          <p className={a.signature}>La Luz</p>
           <p className={s.eyebrow}>{es ? "Fundadora" : "Founder"} · Lace by La Luz</p>
           <nav aria-label={es ? "Más historias de nuestra familia" : "More family stories"} className={s.actions}>
-            <Link href="/story" className={s.link}>{es ? "Nuestra historia familiar" : "Our family story"}</Link>
             <Link href="/centennial" className={s.link}>{es ? "El año del centenario" : "The centennial year"}</Link>
+            <Link href="/gift" className={s.link}>{es ? "Escribe una dedicatoria" : "Write a dedication"}</Link>
           </nav>
         </div>
       </div>
@@ -53,7 +61,7 @@ export default async function FounderPage({ params }: Props) {
 function Carta() {
   return (
     <>
-      <p className={s.salutation}>Querida hermana,</p>
+      <p className={a.salutation}>Querida hermana,</p>
       <p>
         Crecí viendo a las mujeres de mi familia prepararse para ir a la
         iglesia. A mi abuela doblando su velo. A mi mamá acomodándose el
@@ -93,7 +101,7 @@ function Carta() {
 function Letter() {
   return (
     <>
-      <p className={s.salutation}>Dear sister,</p>
+      <p className={a.salutation}>Dear sister,</p>
       <p>
         I grew up watching the women in my family prepare for worship.
         My grandmother folding her veil. My mother smoothing hers over her

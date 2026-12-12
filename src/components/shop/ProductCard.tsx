@@ -68,14 +68,14 @@ export default function ProductCard({
         slug={product.slug}
         color={variant?.color}
         gradient={product.placeholder.gradient}
-        className="aspect-[3/4]"
+        className="aspect-[4/5]"
       />
-      <div className="mt-4 flex items-center justify-between gap-x-2 text-[11px] tracking-[0.12em] uppercase text-burgundy">
+      <div className="mt-5 flex items-center justify-between gap-x-2 text-[11px] tracking-[0.12em] uppercase text-burgundy">
         <p>{!es && product.collection === "Limited" ? "Limited edition" : collectionName(product.collection, lang)}</p>
         <p>{!variant ? (es ? "Agotado" : "Sold out") : product.preOrder ? (es ? "Preventa" : "Pre-order") : styleName(product.style, lang)}</p>
       </div>
       <div className="mt-1 flex items-baseline justify-between gap-x-3">
-        <h3 className="text-[clamp(1.75rem,2.2vw,2.25rem)] leading-tight text-ink group-hover:text-burgundy transition-colors">
+        <h3 className="text-[clamp(2rem,2.8vw,3.25rem)] font-normal tracking-tight leading-tight text-ink group-hover:text-burgundy transition-colors">
           <Link href={href} className="after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
             {name}
           </Link>

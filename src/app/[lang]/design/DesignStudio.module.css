@@ -1,9 +1,9 @@
 .studio {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(385px, 1fr);
-  gap: 25px clamp(38px, 5vw, 100px);
+  gap: 30px clamp(40px, 5.6vw, 105px);
   align-items: start;
-  padding-block: clamp(32px, 4vw, 76px) clamp(49px, 7vw, 114px);
+  padding-block: clamp(30px, 3.25vw, 65px) clamp(49px, 7vw, 114px);
   color: var(--color-ink);
 }
 .heading, .choices { grid-column: 2; min-width: 0; }
@@ -31,7 +31,7 @@
   background: var(--color-cream);
 }
 .scene { height: 100%; }
-.portrait { width: 100%; height: 100%; object-fit: cover; object-position: 79% 50%; }
+.portrait { width: 100%; height: 100%; object-fit: cover; }
 .reference {
   position: absolute;
   inset: auto 0 0;
@@ -41,14 +41,24 @@
   font-size: 13px;
 }
 .views, .inspiration { display: flex; align-items: center; justify-content: space-between; }
-.views { padding-top: 6px; border-bottom: 1px solid var(--color-border); }
+.views {
+  padding: 0 4.8%;
+  background: linear-gradient(100deg, #2c111a, #4a1c27 68%, #371420);
+}
 .views button {
-  min-height: 46px;
+  min-height: 54px;
   font-size: 14px;
-  color: var(--color-warm-gray);
+  color: #fff6eb;
   border-bottom: 2px solid transparent;
 }
-.views button[aria-pressed=true], .swatches [aria-pressed=true] {
+.views button[aria-pressed=true] {
+  color: #ffdaa1;
+  border-color: currentColor;
+  font-weight: 500;
+}
+
+.views button:focus-visible { outline: 2px solid #ffdaa1; outline-offset: -3px; }
+.swatches [aria-pressed=true] {
   color: var(--color-burgundy);
   border-color: currentColor;
   font-weight: 600;
@@ -61,19 +71,39 @@
 .inspiration span { font: 500 11px/1 var(--font-body); letter-spacing: .16em; }
 .inspiration a { padding-block: 5px; }
 .inspiration a:hover em { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-.choices { display: grid; gap: 20px; }
+.choices { display: grid; gap: 24px; }
+.choices legend span {
+  color: var(--color-burgundy);
+  display: inline-block;
+  font: 500 11px/1 var(--font-body);
+  margin-right: 12px;
+  letter-spacing: .13em;
+  vertical-align: .27em;
+}
+.jewels button { align-items: center; text-align: center; }
+.jewels button svg {
+  width: min(100%, 68px);
+  margin: 0 auto 3px;
+  transform: rotate(-12deg);
+}
+.pairing {
+  color: var(--color-warm-gray);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 9px;
+}
+
 .choices fieldset { min-width: 0; }
 .choices legend { margin-bottom: 10px; font: 560 24px/1.05 var(--font-heading); }
 .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.swatches:not(.jewels) button { align-items: flex-start; text-align: left; }
 .swatches button {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   color: var(--color-ink);
   padding-bottom: 7px;
   border-bottom: 2px solid transparent;
   font-size: 13px;
-  text-align: left;
   line-height: 1.35;
   text-wrap: balance;
 }
@@ -136,7 +166,7 @@
   .inspiration { display: none; }
 }
 @media (max-width: 560px) and (min-height: 670px) {
-  .preview { position: sticky; top: 64px; }
+  .preview { position: sticky; top: 74px; }
   .choices :is(button, a, input) { scroll-margin-top: calc(60vw + 128px); }
 }
 @media (max-width: 460px) {
@@ -147,7 +177,7 @@
   .actions button:first-child { padding-inline: 12px; }
 }
 @media (max-width: 359px) {
-  .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .swatches:not(.jewels) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .fields { grid-template-columns: 1fr; }
   .views button { font-size: 12px; }
 }
@@ -164,6 +194,10 @@
     background: linear-gradient(114deg, transparent 30%, #fff7dc50 48%, transparent 62%);
     mix-blend-mode: soft-light;
     animation: gleam 1.3s ease-in-out both;
+  }
+  .jewels svg { transition: transform .45s cubic-bezier(.2,.63,.28,1); }
+  .jewels button:is(:hover,:focus-visible,[aria-pressed=true]) svg {
+    transform: translateY(-3px) rotate(0) scale(1.06);
   }
   .swatches img, .spool { transition: transform .4s ease, box-shadow .4s ease; }
 }

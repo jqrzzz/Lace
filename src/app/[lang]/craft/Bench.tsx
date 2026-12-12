@@ -14,8 +14,8 @@ const chapters = [
   },
   {
     image: "story/lace", href: "/lookbook",
-    en: ["The cut", "Where the flowers fall", "A scallop is one curve along the edge. Follow the repeated curves across the cloth. Where a cut starts changes how the flowers frame a face, and a longer drape calls for more lace.", "Compare the silhouettes", "Scalloped lace, scissors and thread on a wooden worktable"],
-    es: ["El corte", "La caída de las flores", "Cada curva de la orilla forma parte del festón. Sigue las ondas a lo largo de la tela. El punto de inicio del corte cambia la forma en que las flores enmarcan el rostro. Una caída más larga requiere más encaje.", "Compara las siluetas", "Encaje, tijeras e hilo sobre una mesa de madera"],
+    en: ["The cut", "Where the flowers fall", "A scallop is one curve along the edge. Follow the repeated curves across the cloth. We place the first curve near the temple, then shape a short point at the nape. The lace falls clear of the collar.", "Compare the lace", "Scalloped lace, scissors and thread on a wooden worktable"],
+    es: ["El corte", "La caída de las flores", "Cada curva de la orilla forma parte del festón. Sigue las ondas a lo largo de la tela. Colocamos la primera onda cerca de la sien y recortamos una punta corta en la nuca. El encaje queda por encima del cuello de la blusa.", "Compara los encajes", "Encaje, tijeras e hilo sobre una mesa de madera"],
   },
   {
     image: "story/stitching", href: "/story",
@@ -23,9 +23,9 @@ const chapters = [
     es: ["El acabado a mano", "Un borde suave en la sien", "En Guadalajara terminamos la orilla a mano. Si apretamos demasiado una puntada, el tul se frunce. En la parte del velo que descansa sobre la sien, la orilla debe quedar suave.", "Conoce a la familia", "Manos que guían una aguja por la orilla de un encaje marfil"],
   },
   {
-    image: "craft/thread", href: "/design",
-    en: ["A signature in progress", "A little light at the hem", "Our proposed mark has twelve petals worked in champagne-gold thread. The idea is to sew a reinforced tab into the edge so its weight stays off the open lace. The Traveler sketches also pair a place name with a small symbol.", "Try a thread color", "Spools of gold, ivory and burgundy thread beside lace"],
-    es: ["Un sello en desarrollo", "Un destello en el dobladillo", "Nuestra propuesta lleva doce pétalos en hilo de tono oro champaña. Queremos coser una etiqueta reforzada en la orilla para que el peso no recaiga sobre el tul. En las chalinas viajeras añadimos el nombre de un lugar y un pequeño símbolo.", "Prueba un color de hilo", "Carretes de hilo dorado, marfil y vino junto al encaje"],
+    image: "pendant/rose", href: "/#signature",
+    en: ["The final detail", "A rosette at the edge", "In our design, a pair of fine stitches holds a 19 mm pendant flat against the reinforced edge. Before the first release, we’ll check the weight, test the eyelets and see how the lace falls after washing.", "Compare the four finishes", "A rose gold tone pendant on pink lace, fastened through two small eyelets"],
+    es: ["El último detalle", "Una roseta en la orilla", "En nuestro diseño, dos puntadas sujetan un dije de 19 mm a ras de la orilla reforzada. Antes del lanzamiento revisaremos el peso, probaremos los ojillos y veremos cómo cae el encaje después del lavado.", "Compara los cuatro acabados", "Dije en tono oro rosa sobre encaje rosa, sujeto por dos ojillos"],
   },
 ];
 

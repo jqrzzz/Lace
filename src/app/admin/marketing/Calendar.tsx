@@ -227,7 +227,7 @@ function Workspace({ initial, demo, today }: Props) {
             <label>{email ? "Email copy" : "Text"}<textarea lang={lang} value={item[body]} maxLength={3000} rows={7}
               onChange={e=>change({[body]:e.target.value})}/></label>
             <p><Link href={destination(item.collection,lang)} target="_blank" rel="noreferrer">Preview storefront link</Link> · Added to the handoff automatically.</p>
-            <p>Use general copy. Omit names, contact details and private stories.</p>
+            <p>Show a short chalina without devotional portraits or statues. Omit names, contact details and private stories.</p>
             <div className={s.actions}>
               {(dirty || !item.revision) ? <button className={s.primary} onClick={()=>save("draft")}>Save draft</button> :
                 <button className={s.primary} onClick={()=>save("review")}>Start review</button>}
@@ -246,7 +246,7 @@ function Workspace({ initial, demo, today }: Props) {
             </div>
             {item.stage === "review" &&
               <label className={s.check}><input type="checkbox" checked={reviewed} disabled={saving} onChange={e=>setReviewed(e.target.checked)} />
-              I reviewed both versions, the links and any availability or permission claims.</label>}
+              I checked both versions, links, permissions and availability. Any pendant previews are labeled as concepts.</label>}
             {approved && <p>Ready for manual handoff. {email && "Verify the audience’s current consent and add an unsubscribe link in your email provider."}</p>}
             <div className={s.actions}>
               {item.stage === "review" && <button className={s.primary} disabled={saving||!reviewed} onClick={()=>save("approved")}>Approve both versions</button>}

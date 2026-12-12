@@ -11,6 +11,6 @@ export default async function Image({ params }: { params: Promise<{ lang: string
     label: "Lace by La Luz",
     title: es ? "El arte de hacer un velo" : "The making of a veil",
     caption: es ? "Cuatro etapas en nuestro taller de Guadalajara" : "Four chapters in our Guadalajara workshop",
-    image: "/images/craft/thread.webp",
+    image: "/images/pendant/gold.webp",
   });
 }

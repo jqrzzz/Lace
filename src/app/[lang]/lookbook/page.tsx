@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
   return pageMetadata("/lookbook", lang === "es" ? "Catálogo de velos de encaje" : "Lace Veil Lookbook",
     lang === "es" ? "Recorre los velos de Lace by La Luz. Compara la caída y el bordado, cambia de tono y elige el velo que más te guste."
-      : "Browse the Lace by La Luz lookbook. Compare the full drape and close-up embroidery, try a shade and shop each illustrated church veil.",
+      : "Browse the Lace by La Luz lookbook. Compare short chalinas and close-up embroidery, try a shade and shop each illustrated church veil.",
     "/lookbook/opengraph-image", lang);
 }
 
@@ -30,6 +30,7 @@ export default async function Lookbook({ params, searchParams }: Props) {
       <JsonLd data={breadcrumbs([[es ? "Catálogo" : "Lookbook", "/lookbook"]], lang)} />
       <header>
         <h1>{es ? <>El <em>catálogo</em></> : <>The <em>lookbook</em></>}</h1>
+        <p>{es ? "Chalinas cortas de encaje" : "Short lace chalinas"}</p>
         <Link className="studio-link" href="/shop">{es ? "Ver la tienda" : "Shop all veils"}</Link>
       </header>
       {products.length > 0 ? (
@@ -37,11 +38,11 @@ export default async function Lookbook({ params, searchParams }: Props) {
       ) : (
         <p>{es ? "Por ahora no hay modelos disponibles en el catálogo ilustrado." : "No illustrated styles are available at the moment."}</p>
       )}
-      <div className={s.end}>
-        <Link href="/craft">{es ? "Cómo se hace un velo" : "The making of a veil"}</Link>
-        <Link href="/design">{es ? "Diseña tu chalina" : "Design your chalina"}</Link>
-        <Link href="/gift">{es ? "Crea una dedicatoria" : "Make a dedication"}</Link>
-      </div>
+      <nav className={s.end} aria-label={es ? "Explora el taller" : "Explore the studio"}>
+        <Link href="/craft"><span>{es ? "El oficio" : "Craft"}</span>{es ? "Cómo se hace un velo" : "The making of a veil"}</Link>
+        <Link href="/design"><span>{es ? "Colección Viajera" : "Traveler Collection"}</span>{es ? "Diseña tu chalina" : "Design your chalina"}</Link>
+        <Link href="/gift"><span>{es ? "Papelería" : "Stationery"}</span>{es ? "Crea una dedicatoria" : "Make a dedication"}</Link>
+      </nav>
     </div>
   );
 }

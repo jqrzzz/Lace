@@ -140,7 +140,7 @@ export default function OwnerReview({ margins, stages, demo }: Review & { demo: 
       <div>
         <h2 className="font-heading text-2xl">What remains after a gift?</h2>
         <p className="mb-3 text-xs leading-relaxed text-warm-gray">
-          {demo ? "Based on starting Sourcing examples. The Margins demo uses its own sample card. Browser edits are excluded. " : "Based on saved cost cards. "}
+          {demo ? "Based on starting Sourcing examples, including an unquoted pendant allowance. The Margins demo uses its own sample card. Browser edits are excluded. " : "Based on saved cost cards. "}
           One US order includes shipping collected, less materials, labor, packaging, postage, a matched gift and payment fees.
           Excludes overhead, tax, discounts and returns. Trial prices stay in this tab.
         </p>

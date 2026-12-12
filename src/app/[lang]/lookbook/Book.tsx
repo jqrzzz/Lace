@@ -10,6 +10,7 @@ import type { Locale } from "@/lib/i18n";
 import { track } from "@/lib/analytics";
 import { studyFor } from "@/lib/veil-images";
 import { remainingUnits } from "@/lib/storefront-catalog";
+import FinishStudy from "@/components/shop/FinishStudy";
 import s from "./Lookbook.module.css";
 
 export default function Book({ products, initial, color, lang }: {
@@ -84,12 +85,19 @@ export default function Book({ products, initial, color, lang }: {
       <section className={s.info} aria-labelledby="veil-name">
         <div className={s.turn}>
           <button disabled={products.length === 1} onClick={() => change(index - 1)}>{es ? "Anterior" : "Previous"}</button>
-          <span>{label(index + 1)} / {label(products.length)}</span>
+          <span>
+            {label(index + 1)}
+            <span className={s.progress} aria-hidden="true">
+              <span style={{ transform: "scaleX(" + (index + 1) / products.length + ")" }} />
+            </span>
+            <span className="sr-only"> / </span>
+            {label(products.length)}
+          </span>
           <button disabled={products.length === 1} onClick={() => change(index + 1)}>{es ? "Siguiente" : "Next"}</button>
         </div>
         <p className="studio-kicker">{collectionName(product.collection, lang)} &nbsp; / &nbsp; {copy.style}</p>
         <div aria-live="polite" aria-atomic="true">
-          <h2 id="veil-name">{copy.name}</h2>
+          <h2 key={product.slug} id="veil-name">{copy.name}</h2>
           <p className={s.observation}>{art.caption[lang]}</p>
           <p className={s.price}>{displayPrice(product.price, lang)} · {colorName(variant.color, lang)}</p>
         </div>
@@ -98,6 +106,7 @@ export default function Book({ products, initial, color, lang }: {
             <span style={{backgroundColor:v.colorHex}} />{colorName(v.color, lang)}
           </button>)}
         </div>
+        <FinishStudy slug={product.slug} color={variant.color} />
         <div className={s.shopping}>
           <button className="studio-button" onClick={add}>
             {!remainingUnits(variant, count) ? es ? "Ver carrito" : "View cart" : product.preOrder ? es ? "Preventa" : "Pre-order" : es ? "Agregar al carrito" : "Add to cart"}

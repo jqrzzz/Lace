@@ -5,36 +5,42 @@ import { useId, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { EDITIONS, localizeEdition, type Edition } from "@/lib/traveler";
 import { MetalThread, threads, type Thread } from "./MetalThread";
+import Pendant, { finishes, type Finish } from "./Pendant";
 import s from "./HemStudy.module.css";
 
-type Study = { slug?: string; lang: Locale; city?: string };
+// Keep both the face and short scalloped edge in a portrait crop.
+export const drapePosition: Record<Edition["slug"], string> = {
+  guadalajara: "88% center", manila: "92% center", nairobi: "75% center", bogota: "79% center",
+};
+
+type Study = { slug?: string; lang: Locale; city?: string; finish?: Finish };
 type Detail = "hem" | "city" | "rosette";
 type Embroidery = { thread: Thread; name: string; note: string };
 type Placement = {
   path: string;
   maxWidth: number;
   center: [number, number];
-  tab: [number, number, number];
+  jewel: [number, number, number];
 };
 
 // Coordinates are on the original 758 × 502 textile illustrations. Each
-// baseline follows a different fold. The tab's seam sits on the scallop.
+// baseline follows a different fold. The pendant lies on dense scallops.
 const placements: Record<Edition["slug"], Placement> = {
   guadalajara: {
     path: "M199 204 C221 414 526 410 552 195", maxWidth: 282,
-    center: [377, 326], tab: [571, 398, -43],
+    center: [377, 326], jewel: [544, 377, -35],
   },
   manila: {
     path: "M241 155 Q365 62 531 77", maxWidth: 225,
-    center: [374, 121], tab: [570, 391, -36],
+    center: [374, 121], jewel: [537, 367, -38],
   },
   nairobi: {
     path: "M229 316 Q378 342 523 315", maxWidth: 238,
-    center: [382, 298], tab: [537, 401, -34],
+    center: [382, 298], jewel: [528, 386, -34],
   },
   bogota: {
     path: "M204 274 Q286 324 381 293 T556 262", maxWidth: 274,
-    center: [377, 260], tab: [537, 395, -46],
+    center: [377, 260], jewel: [520, 360, -32],
   },
 };
 
@@ -58,11 +64,11 @@ function lettering(name: string) {
   return [...result, letters.join("")];
 }
 
-function Textile({ edition, name, embroidery }: { edition?: Edition; name?: string; embroidery?: Embroidery }) {
+function Textile({ edition, name, embroidery, finish }: { finish: Finish; edition?: Edition; name?: string; embroidery?: Embroidery }) {
   const id = useId();
   const paint = (part: string) => `url(#${id}-${part})`;
   const place = edition && placements[edition.slug];
-  const [x, y, angle] = place?.tab ?? [345, 275, 36];
+  const [x, y, angle] = place?.jewel ?? [345, 275, 36];
   const lines = name ? lettering(name) : [];
   const note = embroidery?.note.trim();
   const thread = embroidery?.thread ?? "gold";
@@ -105,26 +111,10 @@ function Textile({ edition, name, embroidery }: { edition?: Edition; name?: stri
           <stop offset=".74" stopColor="#fff5bc" />
           <stop offset="1" stopColor="#a16321" />
         </linearGradient>
-        <linearGradient id={`${id}-silk`} x1="0" y1=".4" x2="1" y2=".54">
-          <stop stopColor="#b59371" />
-          <stop offset=".06" stopColor="#e1c6a5" />
-          <stop offset=".36" stopColor="#fff4db" />
-          <stop offset=".72" stopColor="#edd6b7" />
-          <stop offset=".94" stopColor="#f6e8c7" />
-          <stop offset="1" stopColor="#c09e72" />
-        </linearGradient>
-        <pattern id={`${id}-weave`} width="2.5" height="2.5" patternUnits="userSpaceOnUse">
-          <path d="M0 1.25H2.5 M1.25 0V2.5" stroke="#572a12" strokeOpacity=".13" strokeWidth=".6" />
-          <path d="M0 0H2.5" stroke="#fffdf1" strokeOpacity=".8" />
-        </pattern>
         <pattern id={`${id}-thread`} width="3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
           <path d="M.5 0V4" stroke="#7f4516" strokeOpacity=".48" />
           <path d="M2 0V4" stroke="#fff5c3" strokeOpacity=".7" />
         </pattern>
-        <path id={`${id}-ribbon`} d="M-50 -63 Q-8 -59 50 -63 Q47 -12 50 56 Q-1 61 -49 56 Q-53 8 -50 -63Z" />
-        <mask id={`${id}-mark`} style={{ maskType: "alpha" }} maskUnits="userSpaceOnUse" x="-45" y="-43" width="90" height="90">
-          <image href="/brand/rosette.svg" x="-42" y="-40" width="84" height="84" />
-        </mask>
         {place && (
           <>
             <path id={`${id}-fold`} d={place.path} />
@@ -158,77 +148,82 @@ function Textile({ edition, name, embroidery }: { edition?: Edition; name?: stri
           <use href={`#${id}-letters`} fill={paint(gold ? "thread" : "fiber")} stroke={gold ? "#fff0ba" : high} strokeWidth=".6" transform="translate(0 -.55)" />
         </g>
       )}
-      <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${place ? .69 : 1.54})`}>
-        <use href={`#${id}-ribbon`} className={s.tab} fill={paint("silk")} />
-        <use href={`#${id}-ribbon`} fill={paint("weave")} />
-        <path d="M-49 -56 Q0 -51 49 -56 M-48 50 Q-1 54 49 50" fill="none" stroke="#7b4218" strokeOpacity=".6" strokeWidth="2" strokeDasharray="5 2" />
-        <path d="M-49 -57 Q0 -52 49 -57 M-48 49 Q-1 53 49 49" fill="none" stroke="#fffae3" strokeWidth="1.5" strokeDasharray="5 2" />
-        <g mask={paint("mark")} transform="translate(0 .95)">
-          <rect x="-45" y="-43" width="90" height="90" fill="#743700" />
-        </g>
-        <g mask={paint("mark")}>
-          <rect x="-45" y="-43" width="90" height="90" fill={paint("gold")} />
-          <rect x="-45" y="-43" width="90" height="90" fill={paint("thread")} />
-          <path className={s.glint} d="M-22 54L18 -54" stroke="#fffbe6" strokeWidth="24" />
-        </g>
+      <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${place ? ".99 .92" : "1.66 1.55"})`}>
+        <svg x="-55" y="-55" width="110" height="110">
+          <Pendant finish={finish} />
+        </svg>
       </g>
     </svg>
   );
 }
 
-export function HemArt({ slug, lang, city, detail = "hem", embroidery }: Study & { detail?: Detail; embroidery?: Embroidery }) {
+export function HemArt({ slug, lang, city, detail = "hem", embroidery, finish }: Study & { detail?: Detail; embroidery?: Embroidery }) {
   const source = EDITIONS.find(item => item.slug === slug);
   const edition = source && localizeEdition(source, lang);
   const name = edition && (embroidery?.name.trim() ?? (city?.trim() || edition.city));
   const note = embroidery?.note.trim();
   const es = lang === "es";
   const place = edition && placements[edition.slug];
-  const tab = es ? "Roseta dorada de Lace by La Luz sobre una pequeña etiqueta de tela" : "Gold Lace by La Luz rosette on a small fabric tab";
-  let alt = es ? `Vista previa. ${tab}.` : `Design preview. ${tab}.`;
+  const metal = finish ?? edition?.finish ?? "gold";
+  const jewel = es
+    ? `Dije de 19 mm con la roseta de Lace by La Luz, acabado en tono ${finishes[metal].es.toLowerCase()}`
+    : `19 mm Lace by La Luz rosette pendant with a ${finishes[metal].en.toLowerCase()} finish`;
+  let alt = es ? `Vista previa. ${jewel}.` : `Design preview. ${jewel}.`;
   if (edition && detail !== "rosette") {
     alt = es
-      ? `Vista previa de la chalina. ${name} junto al bordado de ${edition.motif.toLowerCase()}. ${tab}.`
-      : `Veil preview. ${name} sewn beside the ${edition.motif.toLowerCase()} embroidery. ${tab}.`;
+      ? `Vista previa de la chalina. ${name} junto al bordado de ${edition.motif.toLowerCase()}. ${jewel}.`
+      : `Veil preview. ${name} sewn beside the ${edition.motif.toLowerCase()} embroidery. ${jewel}.`;
     if (embroidery) {
-      alt = [edition.color, edition.motif, threads[embroidery.thread][lang], name, note, tab].filter(Boolean).join(" · ");
+      alt = [edition.color, edition.motif, threads[embroidery.thread][lang], name, note, jewel].filter(Boolean).join(" · ");
     }
   }
-  const scale = detail === "rosette" ? place ? 3 : 1.9 : detail === "city" ? 2 : 1;
-  const [x, y] = detail === "rosette" ? place?.tab ?? [345, 275] : place?.center ?? [379, 251];
+  const scale = detail === "rosette" ? place ? 3.5 : 2.05 : detail === "city" ? 2 : 1;
+  const [x, y] = detail === "rosette" ? place?.jewel ?? [345, 275] : place?.center ?? [379, 251];
   // Keep the lens within the original photograph even near the edge.
   const offset = (point: number, size: number) => {
     const bound = (scale - 1) * 50;
     return Math.max(-bound, Math.min(bound, (0.5 - point / size) * scale * 100));
   };
   return (
-    <div className={s.photo} role="img" aria-label={alt}>
+    <div className={s.photo} role="img" aria-label={alt}
+      onPointerMove={event => {
+        if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.style.setProperty("--pendant-glide", String(2 * (event.clientX - rect.left) / rect.width - 1));
+      }}
+      onPointerLeave={event => event.currentTarget.style.removeProperty("--pendant-glide")}>
       <div className={s.lens} style={{ transform: `translate(${offset(x, 758)}%, ${offset(y, 502)}%) scale(${scale})` }}>
         <Image width={758} height={502} alt="" src={edition?.detail ?? "/images/shop/grace-detail.webp"} unoptimized />
-        <Textile edition={edition} name={name} embroidery={embroidery} />
+        <Textile finish={metal} edition={edition} name={name} embroidery={embroidery} />
       </div>
+      {detail === "rosette" && (
+        <span key={metal} className={s.measure} aria-hidden="true">
+          {finishes[metal][lang]} · 19 mm
+        </span>
+      )}
     </div>
   );
 }
 
 export default function HemStudy(props: Study) {
   // A new destination should start at the full hem even if the previous
-  // design was left at a close-up of its tab.
+  // design was left at a close-up of its pendant.
   return <DetailViewer {...props} key={`${props.slug}-${props.city}`} />;
 }
 
-function DetailViewer({ lang, slug, city }: Study) {
+function DetailViewer({ lang, slug, city, finish }: Study) {
   const [detail, setDetail] = useState<Detail>("hem");
   const id = useId();
   const es = lang === "es";
   const hasCity = EDITIONS.some(item => item.slug === slug);
   const labels = es
-    ? { hem: "Dobladillo", city: "Nombre", rosette: "Roseta" }
-    : { hem: "Full hem", city: "City name", rosette: "Rosette" };
+    ? { hem: "Dobladillo", city: "Nombre", rosette: "Dije" }
+    : { hem: "Full hem", city: "City name", rosette: "Pendant" };
   const options: Detail[] = hasCity ? ["hem", "city", "rosette"] : ["hem", "rosette"];
   return (
     <figure className={s.study}>
       <div id={id}>
-        <HemArt slug={slug} lang={lang} city={city} detail={detail} />
+        <HemArt finish={finish} slug={slug} lang={lang} city={city} detail={detail} />
       </div>
       <div className={s.controls} role="group" aria-label={es ? "Ampliar detalles del velo" : "Inspect the veil details"}>
         {options.map(option => (

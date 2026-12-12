@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .reflection {
+    transform: translateX(calc(var(--pendant-glide, 0) * 44px));
+    transition: transform .36s ease-out;
+  }
+  svg[data-finish]:hover .glint { animation: flicker 1.05s ease-in-out; }
+}
+@keyframes flicker {
+  from { transform: translateX(-20px); }
+  38%, 51% { opacity: .38; }
+  to { transform: translateX(135px); }
+}

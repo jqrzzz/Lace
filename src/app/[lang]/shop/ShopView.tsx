@@ -21,35 +21,20 @@ const link = "text-sm text-burgundy underline underline-offset-[6px] decoration-
 const select = "block min-w-0 w-full py-3 text-sm bg-ivory text-ink cursor-pointer";
 
 export default function ShopView({ products }: ShopViewProps) {
-  const lang = useLocale();
-  const es = lang === "es";
   const guideItems = products.filter(available);
   const catalog = catalogResults(products, useSearchParams());
   return (
-    <div className="studio-width py-8 sm:py-10 text-ink wrap-anywhere">
-      <div className="flex flex-wrap gap-x-8 gap-y-4 items-end justify-between">
-        <div>
-          <h1 className="text-[clamp(3rem,5vw,5rem)] tracking-tight leading-none">{es ? "Velos de" : "Lace"} <em className="text-burgundy">{es ? "encaje" : "veils"}</em></h1>
-          <p className="mt-3 text-sm text-warm-gray leading-relaxed max-w-lg">
-            {es ? "Velos para la iglesia con acabados a mano en Guadalajara. Por cada velo que compras, destinamos otro para una hermana."
-              : "Church veils finished by hand in Guadalajara. For every veil you buy, we set aside another for a sister."}
-          </p>
-        </div>
-        {guideItems.length > 0 && (
-          <div className="flex flex-wrap">
-            <Link href="/lookbook" className={link + " py-2 mr-6 inline-block"}>{es ? "Explora el catálogo" : "Open the lookbook"}</Link>
-            <a className={link + " py-2"} href="#veil-guide">{es ? "Encuentra tu estilo con la guía de velos" : "Find a style with the veil guide"}</a>
-          </div>
-        )}
-      </div>
+    <div className="text-ink wrap-anywhere">
       <CollectionIndex products={products} selected={catalog.collection} />
-      <Catalog catalog={catalog} hasProducts={products.length > 0} />
-      {guideItems.length > 0 && <VeilGuide products={guideItems} />}
+      <div className="studio-width pb-16">
+        <Catalog catalog={catalog} hasProducts={products.length > 0} withGuide={guideItems.length > 0} />
+        {guideItems.length > 0 && <VeilGuide products={guideItems} />}
+      </div>
     </div>
   );
 }
 
-function Catalog({ catalog, hasProducts }: { catalog: ReturnType<typeof catalogResults>; hasProducts: boolean }) {
+function Catalog({ catalog, hasProducts, withGuide }: { catalog: ReturnType<typeof catalogResults>; hasProducts: boolean; withGuide: boolean }) {
   const lang = useLocale();
   const es = lang === "es";
   const { options, selected, collection, style, color, sort, q, results } = catalog;
@@ -76,17 +61,16 @@ function Catalog({ catalog, hasProducts }: { catalog: ReturnType<typeof catalogR
   return (
     <section className="scroll-mt-24" id="shop-results" aria-label={es ? "Catálogo de velos" : "Shop catalog"}>
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 mb-4">
-        <h2 className="text-4xl tracking-tight">{title}</h2>
+        <h2 className="text-[clamp(2.35rem,3.8vw,4rem)] leading-none tracking-tight">{title}</h2>
         {filtered && (
           <button className="underline underline-offset-4 py-1 text-sm text-burgundy" onClick={() => change("all")}>
             {es ? "Quitar filtros" : "Clear filters"}
           </button>
         )}
-        <p className="sm:ml-auto text-[13px] leading-relaxed text-warm-gray">
-          {es ? "El precio varía según la cantidad de encaje, los acabados a mano y el bordado."
-            : "Prices vary with the amount of lace, hand finishing and embroidery."}
-        </p>
-        {collection && <p className="w-full text-sm text-warm-gray min-[961px]:hidden">{collectionStory(collection, lang)}</p>}
+        {withGuide && <a className={link + " sm:ml-auto py-2"} href="#veil-guide">
+          {es ? "Encuentra tu estilo con la guía de velos" : "Find a style with the veil guide"}
+        </a>}
+        {collection && <p className="w-full text-sm text-warm-gray">{collectionStory(collection, lang)}</p>}
       </div>
       <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-4 sm:gap-x-8 lg:grid-cols-6 lg:gap-x-12 items-center border-y border-border py-1">
         <form role="search" action={localize("/shop", lang)} method="get"
@@ -128,8 +112,8 @@ function Catalog({ catalog, hasProducts }: { catalog: ReturnType<typeof catalogR
       </div>
 
       <div className="my-4 flex items-center flex-wrap gap-x-5 gap-y-2 text-xs text-warm-gray">
-        <p role="status">{results.length} {es ? "velo" : "veil"}{results.length !== 1 && "s"}{color && (es ? " en " : " in ") + colorName(color, lang)}</p>
-        <p className="sm:ml-auto">{es ? "Las ilustraciones muestran la caída del velo. El encaje y los colores pueden variar." : "Illustrations show the drape. Lace and colors may vary."}</p>
+        <p role="status">{results.length} {es ? (results.length === 1 ? "velo" : "velos") : (results.length === 1 ? "veil" : "veils")}{color && (es ? " en " : " in ") + colorName(color, lang)}</p>
+        <p className="sm:ml-auto">{es ? "Imágenes ilustrativas. Los tonos pueden variar. El dije es una propuesta y no está incluido." : "Illustrations only. Colors may vary. The proposed pendant is not included."}</p>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
         {results.map(product => {
@@ -137,6 +121,13 @@ function Catalog({ catalog, hasProducts }: { catalog: ReturnType<typeof catalogR
           return <ProductCard key={JSON.stringify([product.id, shade])} product={product} color={shade} />;
         })}
       </div>
+
+      {results.length > 0 && (
+        <p className="mt-8 text-center text-[13px] text-warm-gray">
+          {es ? "El precio varía según la cantidad de encaje, los acabados a mano y el bordado."
+            : "Prices vary with the amount of lace, hand finishing and embroidery."}
+        </p>
+      )}
 
       {!results.length && (
         <div className="py-16 text-center">

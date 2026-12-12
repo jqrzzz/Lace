@@ -17,7 +17,7 @@ const start = { type: "start", id, revision: 2 } as const;
 const cutting = updateSample([approved], start)!;
 const inspect = {
   type: "inspect", id, revision: 3, inspection: {
-    used: 14, tabs: 50, passed: 47, rejected: 3, notes: "Three loose seams", checked: true,
+    used: 11, tabs: 50, passed: 47, rejected: 3, notes: "Three loose seams", checked: true,
   },
 } as const;
 
@@ -25,9 +25,9 @@ describe("Production register", () => {
   it("estimates quotes against whole packs and accounts for every matched gift", () => {
     const first = forecast(spec)!;
     const second = forecast({ ...spec, selected: 1 })!;
-    expect(first).toMatchObject({ laceCount: 13, upfront: 121487, sellout: 153713 });
+    expect(first).toMatchObject({ laceCount: 10, upfront: 120240, sellout: 154960 });
     expect(second.laceCount).toBe(20);
-    expect(second.landed - first.landed).toBe(20 * 1320 + 4200 - 13 * 1499 - 6500);
+    expect(second.landed - first.landed).toBe(20 * 1320 + 4200 - 10 * 1499 - 6500);
     const largerGift = forecast({ ...spec, trial: { ...spec.trial, gift: "14" } })!;
     expect(largerGift.sellout).toBe(first.sellout - first.v.units * 200);
   });
@@ -44,6 +44,21 @@ describe("Production register", () => {
     expect(productionAction.safeParse({ ...save, owner: "other" }).success).toBe(false);
     expect(productionAction.safeParse({ ...approve, design: false }).success).toBe(false);
     expect(productionAction.safeParse({ ...approve, wash: undefined }).success).toBe(false);
+  });
+
+  it("preserves historic trim rates without inventing a finish or tooling charge", () => {
+    const trial = { ...spec.trial, pendant: undefined, tooling: undefined, tab: "92.50", lot: "100", across: "25", length: "50" };
+    const original = batchRecord.parse({ ...sample, spec: { ...spec, trial } });
+    expect(original.spec.trial.pendant).toBeUndefined();
+    expect(forecast(original.spec)).toMatchObject({ laceCount: 13, upfront: 121487, sellout: 153713 });
+  });
+
+  it("keeps the pendant finish and tooling rate separate from a selected fabric quote", () => {
+    const trial = { ...spec.trial, pendant: "copper", tooling: "27.50" };
+    const next = batchRecord.parse({ ...sample, spec: { ...spec, trial } });
+    expect(next.spec.trial.pendant).toBe("copper");
+    expect(forecast(next.spec)?.landed).toBe(forecast(spec)!.landed + 2750);
+    expect(batchRecord.safeParse({ ...sample, spec: { ...spec, trial: { ...trial, pendant: "unknown" } } }).success).toBe(false);
   });
 
   it("allows drafts without an embroidery file or quote, but blocks approval", () => {
@@ -69,13 +84,13 @@ describe("Production register", () => {
   it("charges overage at quoted rates and covers gifts only with actual sales", () => {
     const run = forecast(spec)!;
     const totals = inspectionTotals(run, { ...inspect.inspection, tabs: 101 });
-    expect(totals.extra).toBe(1499 + 9250);
+    expect(totals.extra).toBe(1499 + 2 * 12500);
     expect(totals.saleableCash).toBe(run.sellout - 3 * run.perSale - totals.extra);
     expect(inspectionTotals(run, { ...inspect.inspection, passed: 0, rejected: 50, used: 1 }))
       .toEqual({ extra: 0, saleableCash: -run.upfront });
   });
 
-  it("checks the final count and tab use, allowing zero accepted pieces", () => {
+  it("checks the final count and pendant use, allowing zero accepted pieces", () => {
     for (const update of [{ passed: 48 }, { used: 0 }, { notes: "" }, { tabs: 12 }, { checked: false }]) {
       const action = { ...inspect, inspection: { ...inspect.inspection, ...update } } as Action;
       expect(updateSample([cutting], action)).toBeNull();

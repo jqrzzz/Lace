@@ -1,7 +1,10 @@
+import Image from "next/image";
+import Pendant from "@/components/traveler/Pendant";
 import Link from "@/components/StoreLink";
 import { getLocale, type LocaleParams } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import Artwork from "../story/Artwork";
+import a from "../story/Album.module.css";
 import s from "../story/Editorial.module.css";
 
 type Props = { params: LocaleParams };
@@ -60,11 +63,12 @@ export default async function CentennialPage({ params }: Props) {
   ];
 
   return (
-    <>
-      <header className={s.century}>
-        <div className={s.page}>
-          <p className={s.eyebrow}>Guadalajara, México</p>
-          <p className={s.years}>1926–2026</p>
+    <article className={a.album}>
+      <header className={a.century}>
+        <Image src="/images/story/courtyard.webp" fill unoptimized preload className={a.backdrop} alt="" />
+        <div>
+          <p className={a.overline}>Guadalajara, México</p>
+          <p className={a.years}>1926–2026</p>
           <h1>{es ? "Un siglo de " : "A century of "}<em>La Luz del Mundo</em></h1>
           <div className={s.actions}>
             <a href="#timeline" className={s.link}>{es ? "Nuestra historia familiar" : "Our family timeline"}</a>
@@ -75,7 +79,7 @@ export default async function CentennialPage({ params }: Props) {
 
       <div className={s.page}>
         <section className={s.columns} id="timeline">
-          <div className={s.timelineAside}>
+          <div className={a.timelineAside}>
             <p className={s.eyebrow}>{es ? "Nuestra historia familiar" : "Our family timeline"}</p>
             <h2>{es ? <>Tres generaciones <em>en oración</em></> : <>Three generations <em>in worship</em></>}</h2>
             <Artwork name="generations" es={es} caption={es ? "De madre a hija" : "From mother to daughter"} />
@@ -83,10 +87,10 @@ export default async function CentennialPage({ params }: Props) {
               <Link href="/story" className={s.link}>{es ? "Conoce a nuestra familia" : "Meet our family"}</Link>
             </div>
           </div>
-          <ol className={s.list + " " + s.timeline}>
+          <ol className={a.timeline}>
             {milestones.map(({ year, title, text }) => (
               <li key={year}>
-                <span className={s.year}>{year}</span>
+                <span className={a.year}>{year}</span>
                 <div>
                   <h3>{title}</h3>
                   <p className={s.copy}>{text}</p>
@@ -96,13 +100,11 @@ export default async function CentennialPage({ params }: Props) {
           </ol>
         </section>
 
-        <section id="commemorative" className={s.columns + " " + s.ruled}>
+        <section id="commemorative" className={a.commemorative}>
           <div>
             <p className={s.eyebrow}>{es ? "Avance del diseño" : "Design preview"}</p>
             <h2>{es ? <>El velo del <em>Centenario</em></> : <>The <em>Centennial</em> veil</>}</h2>
-          </div>
-          <div>
-            <div className={s.copy}>
+            <div className={s.copy + " " + s.afterHeading}>
               <p>
                 {es
                   ? <>El detalle más pequeño son dos fechas. En el encaje se lee <em>1926–2026</em>, bordado en hilo dorado.</>
@@ -113,7 +115,9 @@ export default async function CentennialPage({ params }: Props) {
                   ? "El diseño contempla cien velos numerados a mano, del 1/100 al 100/100. Elegimos una bolsita de seda para guardar cada pieza junto con una carta de nuestra familia."
                   : "Our design calls for one hundred veils, numbered by hand from 1/100 to 100/100. We’ve chosen a silk pouch to hold each piece and a letter from our family to go beside it."}
               </p>
-              <p>{es ? "Consulta la disponibilidad en la tienda." : "For current availability, see the shop."}</p>
+              <p>{es
+                ? "En la orilla reforzada de la chalina corta imaginamos un dije redondo de 19 mm, con la roseta grabada y acabado en tono oro."
+                : "At the reinforced edge of the short chalina, we’re exploring a round 19 mm pendant with our rosette engraved in a gold-tone finish."}</p>
             </div>
             <div className={s.actions}>
               <Link href="/shop" className="studio-button">{es ? "Ir a la tienda" : "Browse the shop"}</Link>
@@ -122,8 +126,16 @@ export default async function CentennialPage({ params }: Props) {
               </Link>
             </div>
           </div>
+          <figure>
+            <div className={a.medallion}>
+              <Image src="/images/craft/arch.webp" alt="" fill unoptimized />
+              <span aria-hidden="true">1926–2026</span>
+              <Pendant finish="gold" className={a.disc} />
+            </div>
+            <figcaption>{es ? "Estudio de color · Hilo dorado y roseta en tono oro" : "Color study · Gold thread and a gold-tone rosette"}</figcaption>
+          </figure>
         </section>
       </div>
-    </>
+    </article>
   );
 }

@@ -11,11 +11,11 @@ type Props = { params: Promise<{ lang: string }>; searchParams?: Promise<Record<
 const copy = {
   en: {
     title: "The Traveler Collection",
-    description: "Find your church on the globe and preview a city name and motif on a lace chalina. Explore four editions, collect stamps and suggest a destination.",
+    description: "Find your church and preview its city name embroidered on a short lace chalina. Discover four pendant finishes and collect a stamp for each destination.",
   },
   es: {
     title: "Colección Viajera",
-    description: "Encuentra tu iglesia en el mapa y prueba el nombre de tu ciudad junto a un bordado en una chalina. Conoce cuatro diseños y reúne tus sellos.",
+    description: "Encuentra tu iglesia en el mapa y prueba el nombre de tu ciudad bordado en una chalina corta. Conoce los cuatro acabados del dije y reúne tus sellos.",
   },
 };
 
@@ -48,8 +48,8 @@ export default async function TravelerPage({ params, searchParams }: Props) {
           <p className="studio-kicker">{es ? "Avance de diseños · Serie 01" : "Design preview · Series 01"}</p>
           <h2 className="studio-title">{es ? <>Cuatro ciudades, <em>cuatro símbolos</em></> : <>Four cities, <em>four symbols</em></>}</h2>
           <p>{es
-            ? "Las comunidades de Guadalajara, Manila, Nairobi y Bogotá inspiraron estos cuatro diseños de velos de encaje. Mira de cerca cada bordado y guarda un sello en tu pasaporte."
-            : "Explore four lace veil concepts inspired by church communities in Guadalajara, Manila, Nairobi and Bogotá. See the embroidery up close and collect a stamp for your passport."}</p>
+            ? "El sol de Guadalajara, una flor de Manila, la acacia de Nairobi y los cerros de Bogotá. Descubre el bordado de cada lugar y guarda su sello en tu pasaporte."
+            : "The morning sun in Guadalajara, a blossom in Manila, a Nairobi acacia and the peaks of Bogotá. See each place in stitches and keep a stamp in your passport."}</p>
           <div className="flex flex-wrap justify-center gap-x-7">
             <PassportLink lang={lang} />
             <a className="studio-link" href={es ? "/brand/coleccion-viajera.pdf" : "/brand/traveler-collection.pdf"} hrefLang={lang} download>

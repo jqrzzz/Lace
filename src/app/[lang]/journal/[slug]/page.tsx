@@ -85,29 +85,39 @@ export default async function JournalPostPage({ params }: PageProps) {
             <figcaption>{post.coverCaption}</figcaption>
           </figure>
         </header>
-        <div className={styles.prose}>
-          {post.body.map((section, index) => {
-            if (section.type === "illustration") {
-              return (
-                <figure key={index} className={styles.spread}>
-                  <Image src={post.spread} alt={section.alt} fill unoptimized />
-                </figure>
-              );
-            }
-            return section.type === "heading"
-              ? <h2 key={index}>{section.text}</h2>
-              : <p key={index}>{section.text}</p>;
-          })}
-          <div className={styles.actions}>
-            <Link className={styles.link} href={post.relatedHref}>{post.relatedLabel}</Link>
-            <a
-              href={`https://twitter.com/intent/tweet?${share}`}
-              className={styles.link}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {es ? "Compartir en X" : "Share on X"}
-            </a>
+        <div className={styles.reading}>
+          <nav className={styles.contents} aria-label={es ? "En este artículo" : "In this article"}>
+            <p>{es ? "En estas páginas" : "In these pages"}</p>
+            <a href="#begin">{es ? "Inicio" : "Opening"}</a>
+            {post.body.map((section, index) => section.type === "heading" &&
+              <a key={index} href={"#part-" + index}>{section.text}</a>
+            )}
+            <a href="#more-stories">{es ? "Más historias" : "More stories"}</a>
+          </nav>
+          <div className={styles.prose} id="begin">
+            {post.body.map((section, index) => {
+              if (section.type === "illustration") {
+                return (
+                  <figure key={index} className={styles.spread}>
+                    <Image src={post.spread} alt={section.alt} fill unoptimized />
+                  </figure>
+                );
+              }
+              return section.type === "heading"
+                ? <h2 id={"part-" + index} key={index}>{section.text}</h2>
+                : <p key={index}>{section.text}</p>;
+            })}
+            <div className={styles.actions}>
+              <Link className={styles.link} href={post.relatedHref}>{post.relatedLabel}</Link>
+              <a
+                href={`https://twitter.com/intent/tweet?${share}`}
+                className={styles.link}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {es ? "Compartir en X" : "Share on X"}
+              </a>
+            </div>
           </div>
         </div>
       </article>

@@ -11,18 +11,29 @@ export const fabrics = {
   pack: { unit: "3 m pack", name: "Separate 3 m lace packs", price: "14.99" },
 };
 
+export const pendantFinishes = {
+  silver: "Silver tone", rose: "Rose gold tone", gold: "Gold tone", copper: "Copper tone",
+};
+export type PendantFinish = keyof typeof pendantFinishes;
+export const pendantPairings: Record<PendantFinish, string> = {
+  silver: "White, snow or lavender", rose: "Blush, pink or dusty rose",
+  gold: "Ivory, cream or warm gold", copper: "Olive",
+};
+
+// Keep the original tab / lot / tabs fields in production snapshots.
+// Only newer runs carry a pendant finish. Historical trim stays unassigned.
 export const labels = {
   units: "Veils for sale", price: "Trial retail",
   width: "Usable roll width", across: "Cut across roll", length: "Cut along roll",
   loss: "Length lost", lace: "Lace price", minimum: "Minimum order",
-  tab: "Price per tab lot", lot: "Tabs per lot",
+  tab: "Price per pendant lot", lot: "Pendants per lot", tooling: "Pendant tooling per run",
   setup: "City setup per run", motif: "Name + motif each",
   inbound: "Freight + duty per run", minutes: "Finishing per veil", wage: "Loaded hourly rate",
   pack: "Pouch + mailer", postage: "US postage", gift: "One gift delivered",
   fee: "Card rate", fixed: "Fixed fee", goal: "Margin goal",
 };
 export type Field = keyof typeof labels;
-export type Trial = Record<Field, string> & { fabric: keyof typeof fabrics };
+export type Trial = Record<Field, string> & { fabric: keyof typeof fabrics; pendant?: PendantFinish };
 export const fields = Object.keys(labels) as Field[];
 
 const whole: Partial<Record<Field, [number, number]>> = {
@@ -50,21 +61,24 @@ export function fieldValue(name: Field, raw: string) {
   return value;
 }
 
+// Illustrative budgets, not supplier quotes. A 20 × 30 inch test cut
+// includes the finishing allowance. Each proposed trim lot costs $125
+// for 50 pieces for planning only, regardless of the selected finish.
 const base: Trial = {
-  units: "50", price: "49", width: "58", across: "24", length: "45", loss: "8",
-  fabric: "yard", lace: fabrics.yard.price, minimum: "1", tab: "92.50", lot: "100",
+  units: "50", price: "49", width: "58", across: "20", length: "30", loss: "8",
+  fabric: "yard", lace: fabrics.yard.price, minimum: "1", pendant: "silver", tab: "125", lot: "50", tooling: "0",
   setup: "0", motif: "0", inbound: "65", minutes: "18", wage: "16", pack: "1.75",
   postage: "8.40", gift: "12", fee: "2.9", fixed: "0.30", goal: "30",
 };
 const floral: Trial = {
   ...base, fabric: "pack", lace: fabrics.pack.price, price: "54",
-  across: "25", length: "50", minutes: "24",
+  pendant: "rose", minutes: "24",
 };
 export const examples: Record<Collection, Trial> = {
   essentials: base,
   signature: floral,
-  limited: { ...floral, units: "25", price: "58", minutes: "30", lace: "21" },
-  traveler: { ...floral, price: String(TRAVELER_PRICE), setup: "50", motif: "6", minutes: "30", pack: "2.25" },
+  limited: { ...floral, pendant: "gold", units: "25", price: "58", minutes: "30", lace: "21" },
+  traveler: { ...floral, pendant: "gold", price: String(TRAVELER_PRICE), setup: "50", motif: "6", minutes: "30", pack: "2.25" },
 };
 
 function cutsPerPack(length: number, loss: number) {
@@ -105,6 +119,7 @@ export function trialIssue(trial: Trial) {
 
 export function projectRun(collection: Collection, trial: Trial) {
   if (!trial || !Object.hasOwn(examples, collection) || !Object.hasOwn(fabrics, trial.fabric)) return null;
+  if (trial.pendant !== undefined && (typeof trial.pendant !== "string" || !Object.hasOwn(pendantFinishes, trial.pendant))) return null;
   const result = validate(trial);
   if ("key" in result) return null;
   const { v } = result;
@@ -124,7 +139,7 @@ export function projectRun(collection: Collection, trial: Trial) {
   const stitching = v.setup + v.motif * v.units;
   // Charge this batch for the entire supplier minimum, with no assumed
   // salvage value on leftovers. Round once per cost bucket for Margins.
-  const landed = fabric + tabs + stitching + v.inbound;
+  const landed = fabric + tabs + v.tooling + stitching + v.inbound;
   const labor = Math.round(v.wage * v.minutes * v.units / 60);
   const costs = readCosts({
     supply_cents: Math.round(landed / v.units), labor_cents: Math.round(labor / v.units),
@@ -154,7 +169,10 @@ export function parseDraft(collection: Collection, raw: string | null): Trial | 
   try {
     const data = JSON.parse(raw);
     if (data?.fabric !== "yard" && data?.fabric !== "pack") return null;
-    const trial = { fabric: data.fabric } as Trial;
+    // An older browser draft priced a different trim. Never reuse its rates
+    // as an engraved pendant quote.
+    if (data.pendant === undefined) return null;
+    const trial = { fabric: data.fabric, pendant: data.pendant } as Trial;
     for (const key of fields) trial[key] = data[key];
     return projectRun(collection, trial) ? trial : null;
   } catch {

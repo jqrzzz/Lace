@@ -3,6 +3,7 @@ import { getLocale, type LocaleParams } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import Artwork from "../story/Artwork";
 import s from "../story/Editorial.module.css";
+import a from "../story/Album.module.css";
 
 type Props = { params: LocaleParams };
 
@@ -43,15 +44,15 @@ export default async function MissionPage({ params }: Props) {
   ];
 
   return (
-    <article className={s.page}>
-      <header className={s.spread + " " + s.artLead}>
-        <div>
-          <p className={s.eyebrow}>{es ? "Nuestra misión" : "Our mission"}</p>
-          <h1>{es ? <>Uno para ti. <em>Otro para una hermana.</em></> : <>One for you. <em>One for a sister.</em></>}</h1>
-          <p className={s.lead}>
+    <article className={a.album}>
+      <header className={a.giftCover}>
+        <div className={a.intro}>
+          <p className={a.overline}>{es ? "Nuestra misión" : "Our mission"}</p>
+          <h1>{es ? <>Una para ti. <em>Otra para una hermana.</em></> : <>One for you. <em>One for a sister.</em></>}</h1>
+          <p>
             {es
-              ? "Por cada velo que compras, apartamos otro para una hermana que lo necesita. Colaboramos con los encargados de las iglesias para llegar a congregaciones nuevas y en crecimiento."
-              : "For every church veil you buy, we set aside a second veil for a woman who needs one. We work with local church leaders to reach sisters in new and growing congregations."}
+              ? "Por cada chalina que eliges, apartamos otra para una hermana que la necesita. Su congregación nos ayuda a entregársela."
+              : "For every chalina you choose, we set another aside for a sister who needs one. Her congregation helps us put it in her hands."}
           </p>
           <div className={s.actions}>
             <Link href="/shop" className="studio-button">{es ? "Ver velos" : "Shop veils"}</Link>
@@ -61,43 +62,45 @@ export default async function MissionPage({ params }: Props) {
         <Artwork name="giving" es={es} preload caption={es ? "Un par de velos" : "A pair of veils"} />
       </header>
 
-      <section id="giving" className={s.columns + " " + s.ruled}>
-        <div>
-          <p className={s.eyebrow}>{es ? "Por cada velo, un regalo" : "Buy one, give one"}</p>
-          <h2>{es ? <>Cómo llega tu regalo <em>a sus manos</em></> : <>How your gift <em>reaches her</em></>}</h2>
-          <div className={s.actions}>
-            <Link href="/impact" className={s.link}>{es ? "Informe de entregas" : "Giving report"}</Link>
-            <Link href="/journey" className={s.link}>{es ? "Explora el mapa ilustrativo" : "Explore the example map"}</Link>
+      <div className={s.page}>
+        <section id="giving" className={a.process}>
+          <div>
+            <p className={a.overline}>{es ? "Por cada velo, un regalo" : "Buy one, give one"}</p>
+            <h2>{es ? <>Cómo llega tu regalo <em>a sus manos</em></> : <>How your gift <em>reaches her</em></>}</h2>
+            <div className={s.actions}>
+              <Link href="/impact" className={s.link}>{es ? "Informe de entregas" : "Giving report"}</Link>
+              <Link href="/journey" className={s.link}>{es ? "Explora el mapa ilustrativo" : "Explore the example map"}</Link>
+            </div>
           </div>
-        </div>
-        <ol className={s.list}>
-          {steps.map(({ title, text }) => (
-            <li key={title}>
-              <h3>{title}</h3>
-              <p className={s.copy}>{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+          <ol className={a.sequence}>
+            {steps.map(({ title, text }) => (
+              <li key={title}>
+                <h3>{title}</h3>
+                <p className={s.copy}>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <section className={s.spread + " " + s.ruled}>
-        <Artwork name="walk" es={es} caption={es ? "Camino a la iglesia" : "On the way to church"} />
-        <div>
-          <h2>{es ? <>¿Conoces una iglesia <em>a la que podamos ayudar?</em></> : <>Know a church <em>we could help?</em></>}</h2>
-          <p className={s.lead}>
-            {es
-              ? "Cuéntanos en qué ciudad se reúne la congregación y cuántos velos necesita. Por favor, omite los nombres de las hermanas que recibirían los velos."
-              : "Tell us which city the congregation meets in and how many veils it needs. Please leave individual recipients’ names out of your message."}
-          </p>
-          <div className={s.actions}>
-            <Link href="/contact?subject=church" className="studio-button">{es ? "Solicitar velos" : "Request veils"}</Link>
-            <Link href="/contact?subject=mission" className={s.link}>
-              {es ? "Escríbenos sobre donaciones" : "Contact us about giving"}
-            </Link>
-            <Link href="/story" className={s.link}>{es ? "Nuestra historia familiar" : "Our family story"}</Link>
+        <section className={a.request}>
+          <Artwork name="walk" es={es} caption={es ? "Camino a la iglesia" : "On the way to church"} />
+          <div>
+            <h2>{es ? <>¿Conoces una iglesia <em>a la que podamos ayudar?</em></> : <>Know a church <em>we could help?</em></>}</h2>
+            <p className={s.lead}>
+              {es
+                ? "Cuéntanos en qué ciudad se reúne la congregación y cuántos velos necesita. Por favor, omite los nombres de las hermanas que recibirían los velos."
+                : "Tell us which city the congregation meets in and how many veils it needs. Please leave individual recipients’ names out of your message."}
+            </p>
+            <div className={s.actions}>
+              <Link href="/contact?subject=church" className="studio-button">{es ? "Solicitar velos" : "Request veils"}</Link>
+              <Link href="/contact?subject=mission" className={s.link}>
+                {es ? "Escríbenos sobre donaciones" : "Contact us about giving"}
+              </Link>
+              <Link href="/story" className={s.link}>{es ? "Nuestra historia familiar" : "Our family story"}</Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </article>
   );
 }

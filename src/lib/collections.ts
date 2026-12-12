@@ -10,8 +10,8 @@ const descriptions = new Map([
     es: "Encaje ligero con un borde sencillo. El acabado deja que luzca la caída de la tela.",
   }],
   ["Signature", {
-    en: "Scallops, woven flowers and longer drapes. The cut and the amount of lace vary with each style.",
-    es: "Ondas, flores tejidas y caídas largas. El corte y la cantidad de encaje varían según el modelo.",
+    en: "Petals, leaves and scalloped borders frame the face. Each short chalina finishes above the shoulders.",
+    es: "Pétalos, hojas y ondas enmarcan el rostro. Cada chalina corta termina arriba de los hombros.",
   }],
   ["Limited", {
     en: "Gold-toned thread catches the light along the lace. The extra detailing gives the border its glow.",

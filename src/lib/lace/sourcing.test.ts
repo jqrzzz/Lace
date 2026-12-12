@@ -29,12 +29,28 @@ describe("Sourcing scenarios", () => {
     expect(projectRun("signature", { ...input, length: "119" })).toBeNull();
   });
 
-  it("allocates all supplier minimums and whole tab lots to the current run", () => {
+  it("allocates all supplier minimums and whole pendant lots to the current run", () => {
     const run = projectRun("essentials", { ...base, minimum: "100", units: "101" })!;
-    expect(run).toMatchObject({ laceCount: 100, tabCount: 200, tabs: 18500, fabric: 39900 });
-    expect(run.landed).toBe(39900 + 18500 + 6500);
+    expect(run).toMatchObject({ laceCount: 100, tabCount: 150, tabs: 37500, fabric: 39900 });
+    expect(run.landed).toBe(39900 + 37500 + 6500);
     expect(run.costs.supply_cents).toBe(Math.round(run.landed / 101));
     expect(run.labor).toBe(101 * 480);
+  });
+
+  it("charges engraving tooling once regardless of the number of lots", () => {
+    const trial = { ...base, units: "101", tooling: "45.50" };
+    const order = projectRun("essentials", trial)!;
+    const repeat = projectRun("essentials", { ...trial, tooling: "0" })!;
+    expect(order.tabCount).toBe(150);
+    expect(order.landed - repeat.landed).toBe(4550);
+    expect(repeat.sellout - order.sellout).toBe(4550);
+  });
+
+  it("keeps only the selected pendant finish and rejects stale or invalid trim drafts", () => {
+    expect(parseDraft("essentials", JSON.stringify({ ...base, pendant: "copper" }))?.pendant).toBe("copper");
+    for (const pendant of ["steel", "__proto__", undefined, null, ["gold"]]) {
+      expect(parseDraft("essentials", JSON.stringify({ ...base, pendant }))).toBeNull();
+    }
   });
 
   it("charges setup once per city, embroidery per veil and honors the free shipping threshold", () => {
@@ -47,8 +63,8 @@ describe("Sourcing scenarios", () => {
   });
 
   it.each([
-    { price: "0" }, { units: "0" }, { width: "20" }, { across: "25.1" }, { loss: "100" },
-    { fee: "30", goal: "70" }, { tab: "1.001" }, { minimum: "-1" }, { pack: "" },
+    { price: "0" }, { units: "0" }, { width: "19" }, { across: "25.1" }, { loss: "100" },
+    { fee: "30", goal: "70" }, { tab: "1.001" }, { tooling: "-1" }, { minimum: "-1" }, { pack: "" },
     { lot: "0" }, { minutes: "1e2" }, { minutes: "1440", wage: "999999.99" },
   ])("rejects invalid or out-of-range trial %j", patch => {
     const input: Trial = { ...base, ...patch };
@@ -66,10 +82,11 @@ describe("Sourcing scenarios", () => {
 describe("cash to cover a batch", () => {
   it("charges actual minimums and packaging once and funds one gift per sale", () => {
     const run = projectRun("traveler", examples.traveler)!;
-    expect(run.upfront).toBe(121487);
+    expect(run).toMatchObject({ laceCount: 9, perRow: 2, rowsPerPack: 3, tabCount: 50, upfront: 118741 });
     expect(run.perSale).toBe(5504);
-    expect(run.recoverAt).toBe(23);
-    expect(run.sellout).toBe(153713);
+    expect(run.recoverAt).toBe(22);
+    expect(run.sellout).toBe(156459);
+    expect(run.sale.contribution).toBe(3129);
     expect(run.upfront).toBe(run.landed + run.labor + run.v.pack * run.v.units);
   });
 

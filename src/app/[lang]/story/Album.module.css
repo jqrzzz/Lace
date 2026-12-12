@@ -1,0 +1,307 @@
+/* The family album pairs full-width covers with narrower illustrated pages. */
+.album, .correspondence {
+  --wine: #411622;
+  --silk: #fff7ec;
+  --foil: #f8d79f;
+  --space: clamp(3.5rem, 8.5vw, 9rem);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.album :is(h1,h2), .correspondence h1 {
+  text-wrap: balance;
+  line-height: .98;
+  font-weight: 440;
+  letter-spacing: -.044em;
+}
+.album h1, .correspondence h1 { font-size: clamp(4rem, 7vw, 7.3rem); }
+.album h1 em, .correspondence h1 em { display:block; color:var(--foil); }
+.overline {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin-bottom: 1.65rem;
+  font-size: .69rem;
+  line-height: 1.55;
+  font-weight: 550;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--color-gold-dark);
+}
+.overline::before {
+  content: "";
+  display: block;
+  width: 3.75em;
+  height: 1px;
+  background: currentColor;
+  opacity: .75;
+}
+.lineLink {
+  display: inline-block;
+  margin-top: 1.55rem;
+  font-weight: 500;
+  font-size: .9rem;
+  color: var(--foil);
+  padding: .8rem 0;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb,currentColor 65%,transparent);
+  text-underline-offset: .6em;
+}
+.lineLink:hover { text-decoration-color: currentColor; }
+.familyCover, .letterCover, .century {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--wine);
+  color: var(--silk);
+}
+:is(.familyCover, .letterCover, .century) .overline { color: var(--foil); }
+.backdrop { z-index: -2; object-fit: cover; }
+.familyCover .backdrop { opacity: .21; mix-blend-mode: luminosity; }
+.familyCover::before, .letterCover::before, .century::before {
+  content:"";
+  position: absolute;
+  inset:0;
+  z-index:-1;
+}
+.familyCover::before { background:linear-gradient(94deg, #270b14f5, #3c0e1ee6 32%, #2b050c2e 76%); }
+.frame {
+  width: min(83%, 81rem);
+  margin: auto;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.15fr .85fr;
+  gap: 4.5%;
+  padding-block: clamp(3.25rem, 5.4vw, 5.5rem);
+}
+.intro h1+p {
+  margin-top: 1.6rem;
+  font-size: clamp(1rem, 1.18vw, 1.2rem);
+  line-height: 1.75;
+  max-width: 41ch;
+  text-wrap: pretty;
+}
+.portrait { justify-self: center; width: min(90%, 28rem, 46svh); text-align: center; }
+.print {
+  display: block;
+  position: relative;
+  padding: 2.7%;
+  background: #fff8ee;
+  box-shadow: 0 16px 48px #16040c85, 0 3px 8px #16040c5c;
+  transform: rotate(3deg);
+}
+.print:enabled { cursor: zoom-in; }
+.print img { width: 100%; height: auto; }
+.print span {
+  position: absolute;
+  right: 2.6%;
+  bottom: 2.6%;
+  padding: 10px 16px;
+  color: var(--silk);
+  background: #2e0f1ad9;
+  font-size: .8rem;
+}
+.portrait figcaption { font-size: .8rem; margin-top: 1.9rem; text-wrap: balance; }
+.viewer { margin: auto; max-width: 94%; max-height: 98dvh; background: transparent; color: #fff; }
+.viewer::backdrop { background: #15050cf2; }
+.viewer button { display: block; margin-left: auto; min-height: 46px; }
+.viewer img { width: auto; max-height: calc(98dvh - 58px); object-fit: contain; }
+.beginning, .sunrise, .request, .process, .commemorative {
+  display: grid;
+  align-items: center;
+  gap: clamp(2.5rem, 7vw, 7rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-block: var(--space);
+}
+.album :is(.beginning, .sunrise, .request, .process, .commemorative) h2 {
+  font-size: clamp(2.7rem, 4.8vw, 4.75rem);
+}
+.album :is(.beginning, .sunrise, .request) figure { max-width:none; margin:0; }
+.album :is(.beginning, .request) img { aspect-ratio: 4/5; object-fit: cover; }
+.album .beginning img { aspect-ratio: 1.28; object-position: 49% center; }
+.sunrise, .request { border-top: 1px solid var(--color-border); }
+.sunrise figure { grid-area: 1/2; }
+.sunrise img { outline: 1px solid #fff2d79c; outline-offset: -14px; }
+
+/* The mission opens with the two folded chalinas side by side. */
+.giftCover {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  background: var(--color-cream);
+}
+.giftCover .intro {
+  align-self: center;
+  padding: clamp(3rem,7vw,7.25rem) 4vw clamp(3rem,7vw,7.25rem) max(6vw, calc((100vw - 93rem) / 2));
+}
+.giftCover h1 { font-size: clamp(3.4rem,6.4vw,6.75rem); }
+.giftCover h1 em { color: var(--color-burgundy); }
+.giftCover h1+p { color: var(--color-warm-gray); }
+.giftCover figure { position:relative; width:100%; max-width: none; margin: 0; overflow: hidden; }
+.giftCover figure img { position:absolute; inset:0; object-fit:cover; height:100%; object-position:40% 50%; }
+.giftCover figure figcaption {
+  position:absolute;
+  bottom: 0;
+  color: #fffaf2;
+  background: linear-gradient(transparent,#190c08b8 80%);
+  padding: 3.5rem 6% 1.5rem;
+  width:100%;
+}
+.process { align-items: start; }
+.sequence { counter-reset: step; }
+.sequence li { padding: 1.5rem 0 1.5rem 4.5rem; position: relative; counter-increment: step; }
+.sequence li:first-child { padding-top: 0; }
+.sequence li + li { border-top: 1px solid var(--color-border); }
+.sequence li::before {
+  content: counter(step,decimal-leading-zero);
+  position: absolute;
+  left:0;
+  font: italic 450 2.5rem/.94 var(--font-heading);
+  color: var(--color-gold-dark);
+}
+.sequence h3 { margin-bottom:.7rem; }
+
+/* Founder letter */
+.letterCover {
+  display:grid;
+  align-items:center;
+  padding: clamp(3.6rem, 8vw, 9rem) 8vw;
+  min-height: 34rem;
+}
+.letterCover::before { background:linear-gradient(94deg,#170905ed,#25110cbc 43%,#14060433 80%); }
+.letterCover h1 { max-width: 14ch; }
+.dateline { margin-top:1.6rem; font-size:.96rem; }
+.letterLayout {
+  display:grid;
+  width:min(86%,72rem);
+  margin:auto;
+  grid-template-columns:minmax(0,4fr) minmax(0,5fr);
+  gap:clamp(2.5rem, 8vw, 8rem);
+  padding-block:var(--space);
+  align-items:start;
+}
+.letterArt a { display:inline-block; margin-top:.9rem; }
+.letterArt figure { max-width:none; }
+.letterArt img { aspect-ratio: 1.32; object-fit:cover; }
+.letter {
+  max-width: 41rem;
+  font-size: clamp(1rem,1.35vw,1.1rem);
+  line-height:1.95;
+  text-wrap:pretty;
+}
+.letter p+p { margin-top:1.3em; }
+.salutation, .letter .signature { font: italic 450 clamp(2.8rem,4.75vw,4.25rem)/1.06 var(--font-heading); color:var(--color-burgundy); }
+.letter .signature { margin:.45em 0 .25em; }
+.letter nav { padding-top:1.7rem; border-top:1px solid var(--color-border); }
+
+/* Anniversary spread */
+.century { text-align:center; padding: clamp(4rem, 8.5vw, 10rem) var(--studio-gutter); }
+.century::before { background:linear-gradient(180deg,#240b12ab,#320e1acf,#210a14dc); }
+.century .overline { justify-content:center; }
+.century .overline::after { content:""; height:1px; width:3.75em; background:currentColor; opacity:.75; }
+.century h1 { font-size:clamp(2.6rem,5.4vw,5.85rem); }
+.century h1 em { color:inherit; display:inline; }
+.years { color:var(--foil); font:400 clamp(3.5rem,14.5vw,14.75rem)/1.08 var(--font-heading); letter-spacing:-.045em; padding-bottom:.26em; font-variant-numeric:lining-nums; }
+.century h1+div { justify-content:center; }
+.century a { color:var(--silk); }
+.timelineAside > figure { margin-top: 1.8rem; }
+.timeline { position:relative; }
+.timeline::before, .timeline::after { content:""; position:absolute; inset:0 auto 0 .3rem; background:var(--color-border); width:1px; }
+.timeline::after { background:var(--color-gold); transform-origin:top; }
+.timeline li { padding-left:3rem; padding-bottom:2.6rem; position:relative; }
+.timeline li::before {
+  content:"";
+  position:absolute;
+  z-index:1;
+  width:.65rem;
+  height:.65rem;
+  left:0;
+  top:.76rem;
+  rotate:45deg;
+  background:var(--color-gold);
+  outline:6px solid var(--color-ivory);
+}
+.timeline li:last-child { padding-bottom:0; }
+.year { color:var(--color-gold-dark); font:italic 500 clamp(1.65rem,2.4vw,2.4rem)/1 var(--font-heading); }
+.timeline h3 { margin:.7rem 0; }
+.commemorative { border-top:1px solid var(--color-border); }
+.commemorative figcaption { margin:.7rem 0 0; color:var(--color-warm-gray); font-size:.8rem; }
+.medallion {
+  position:relative;
+  aspect-ratio: 1;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  container-type:inline-size;
+  overflow:hidden;
+  background:var(--wine);
+}
+.medallion img { object-fit:cover; object-position:76% 55%; z-index:-1; opacity:.56; }
+.medallion span {
+  font: italic 500 15cqw/1 var(--font-heading);
+  letter-spacing:-.03em;
+  color:#f3c177;
+  background: linear-gradient(135deg, #c7852d, #fff5c2, #ecb05d, #fff3ba, #f5c577);
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 1px #481601);
+}
+.disc { width: 18%; margin-top:6%; filter:drop-shadow(0 3px 4px #26071285); }
+@media (min-width: 53rem) and (min-height: 46rem) {
+  .letterArt,.timelineAside,.process>div { position:sticky; top:8rem; }
+}
+
+@media (max-width: 52.99rem) {
+  .frame,.giftCover,.process,.beginning,.sunrise,.request,.commemorative,.letterLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .album h1,.correspondence h1 { font-size: clamp(2.75rem, 12vw, 5rem); }
+  .frame { width:min(100% - 2 * var(--studio-gutter), 34rem); text-align:center; }
+  .frame .overline { justify-content:center; }
+  .frame .overline::before { display:none; }
+  .frame .intro p { margin-inline:auto; }
+  .portrait { width:min(72%,21rem); }
+  .album :is(.beginning,.sunrise,.request) img { aspect-ratio: 3/2; }
+  .sunrise figure { grid-area:auto; }
+  .giftCover { gap:0; }
+  .giftCover figure { grid-row:1; aspect-ratio:1.58; }
+  .giftCover .intro { padding:2.4rem var(--studio-gutter) 3.25rem; }
+  .giftCover figure figcaption { padding-bottom:.75rem; }
+  .sequence li { padding-left:3.1rem; }
+  .sequence li::before { font-size:2rem; }
+  .overline { margin-bottom:1rem; }
+  .intro h1+p, .lineLink { margin-top:1.2rem; }
+  .process { gap:2.75rem; }
+  .letterCover { align-items:end; padding: 12rem var(--studio-gutter) 2.6rem; }
+  .letterCover::before { background:linear-gradient(transparent,#210b08ab 33%,#190a05f2); }
+  .letterArt { grid-row:2; }
+  .letterArt img { aspect-ratio:3/2; }
+  .century h1 { font-size:clamp(2.45rem, 9vw, 4rem); }
+  .century .overline { font-size:.625rem; gap:.65rem; }
+  .years { font-size: 18.7vw; }
+  .timeline li { padding-left:1.8rem; }
+  .commemorative figure { grid-row:1; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .intro,.letterCover>div,.century>div { animation:lift .95s both; }
+  .portrait { animation:lift 1.2s both; }
+  .print { transition:transform .6s ease; }
+  .print:is(:hover,:focus-visible) { transform:rotate(0) scale(1.025); }
+  .backdrop,.giftCover figure img { animation:develop 2.6s ease-out both; }
+  @supports (animation-timeline:view()) {
+    .album :is(.beginning,.sunrise,.request,.commemorative) figure,.sequence li,.timeline li,.letter p {
+      animation:lift both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 76%;
+    }
+    .timeline::after {
+      animation:draw both;
+      animation-timeline:view();
+      animation-range:cover 15% cover 78%;
+    }
+  }
+}
+@keyframes lift { from { translate:0 1.4rem; } }
+@keyframes develop { from { transform:scale(1.065); } }
+@keyframes draw { from { scale:1 0; } }

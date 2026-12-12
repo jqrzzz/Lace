@@ -2,7 +2,7 @@
 
 A Next.js storefront for lace veils, a matching gift program and a studio inbox. The **Traveler Collection** invites visitors to collect designs inspired by church communities and suggest the next destination.
 
-[View the six-page lookbook](public/brand/traveler-collection.pdf) · [Catálogo en español](public/brand/coleccion-viajera.pdf) · [Review the sample brief](TRAVELER.md) · [Browse the logo and label artwork](public/brand)
+[View the six-page lookbook](public/brand/traveler-collection.pdf) · [Catálogo en español](public/brand/coleccion-viajera.pdf) · [Review the sample brief](TRAVELER.md) · [Browse the logo and pendant artwork](public/brand)
 
 ## Run a preview
 
@@ -18,8 +18,8 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 | Route | What to try |
 | --- | --- |
 | [Español](http://localhost:3000/es) | Explore the four chapters of the family story. Switch languages on a product and check the selected shade, cart and passport. |
-| `/#collections` and `/#signature` | Compare prices across the lines and inspect the proposed champagne-gold rosette. |
-| `/craft` | Scroll through the illustrated workroom. At the end, play or pause the silent rosette film. Automatic playback respects reduced motion and data saving. |
+| `/#collections` and `/#signature` | Compare prices across the lines and magnify the proposed 19 mm rosette pendant in gold, rose gold, copper and silver tones. |
+| `/craft` | Scroll through the illustrated workroom. At the end, play or pause the silent pendant film. Automatic playback respects reduced motion and data saving. |
 | `/lookbook?look=rosa-veil&color=Dusty+Rose` | Drag the seam between the portrait and a style detail or use the keyboard. Try the color in the cart. The close-up illustrates the pattern across shades. |
 | `/design` | Choose a motif and thread, add an inscription locally and print the concept. Traveler sketches cannot be ordered. |
 | `/gift` | Write and print a card. Applying its text to the cart makes it an order note. No card image is uploaded. |
@@ -37,11 +37,13 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 
 See the [search and sharing checklist](SEO.md) for canonical URLs, social cards, search engine access and launch checks. The [veil guide](http://localhost:3000/shop#veil-guide) matches available styles in the browser. Vela stays in the private studio.
 
-The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge** opens the embroidery, drape and label gallery.
+The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge** opens the embroidery, drape and pendant gallery.
 
 ### Collections and prices
 
-Essentials, Signature and Limited use the catalog collection names. Price ranges come from the available colors in the current inventory. Try [Essentials](http://localhost:3000/shop?collection=Essentials) or [a Spanish color search](http://localhost:3000/es/shop?collection=Signature&q=rosa). The [collection notes and Traveler estimate](src/lib/collections.ts) are separate from checkout. The proposed rosette, city embroidery and Traveler prices are design studies pending sample approval.
+Essentials, Signature and Limited use the catalog collection names. Price ranges come from the available colors in the current inventory. Try [Essentials](http://localhost:3000/shop?collection=Essentials) or [a Spanish color search](http://localhost:3000/es/shop?collection=Signature&q=rosa). The [collection notes and Traveler estimate](src/lib/collections.ts) are separate from checkout. The short chalina finishes above the shoulders. The 19 mm engraved rosette pendant is a concept secured flush with two eyelets at the reinforced edge. Match ivory and cream with gold tone, pink with rose gold, olive with copper and white or periwinkle with silver. The illustrated finishes make no claim about precious metal content. The pendant and city embroidery are pending sample approval and are excluded from current orders.
+
+Before activating checkout, reconcile the actual inventory with each photograph, SKU, size and description. Historical seed data and connected stores may include longer cuts such as Serena. Replace old sample descriptions only after verifying the product. Never promise a shorter cut based solely on its illustration.
 
 The [atlas notes](TRAVELER.md#keeping-the-atlas-current) explain how to refresh the public LLDM listings and preserve photo attribution. The four edition pins and the examples on the giving journey have separate meanings. A directory listing does not indicate a delivery, partnership or endorsement.
 

@@ -56,6 +56,9 @@ describe("playbook review", () => {
   it.each(["sample_request", "bilingual_launch"])("opens %s as a manual, text-only draft", async playbook => {
     const plan = getPlaybook(playbook);
     expect(plan).toMatchObject({ allowedTools: [], trigger: { kind: "manual" } });
+    expect(plan?.prompt).toContain("above the shoulders");
+    expect(plan?.prompt).toContain("19 mm");
+    expect(plan?.prompt).toContain(playbook === "sample_request" ? "two smooth eyelets" : "design preview");
     const html = renderToStaticMarkup(await ChatPage({ searchParams: Promise.resolve({ playbook }) }));
     expect(html).toContain(plan!.name);
     expect(send).not.toHaveBeenCalled();

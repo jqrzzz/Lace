@@ -9,8 +9,8 @@ export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
   const es = lang === "es";
   return pageMetadata("/design", es ? "Diseña una chalina" : "Design a lace chalina",
-    es ? "Prueba cuatro diseños de encaje, personaliza el bordado con un nombre y una fecha y guarda una tarjeta con tu propuesta para la Colección Viajera."
-      : "Explore four lace veils, try metallic threads and embroider a name and date in a virtual preview. Keep a printable card of your Traveler design.",
+    es ? "Prueba el dije de 19 mm sobre cuatro chalinas cortas de encaje, borda un nombre y una fecha, y guarda tu propuesta para la Colección Viajera."
+      : "Pair a 19 mm rosette pendant with four short lace chalinas, add a name and date in metallic thread and print a card of your Traveler design.",
     "/design/opengraph-image", lang);
 }
 

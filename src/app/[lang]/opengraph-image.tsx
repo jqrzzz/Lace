@@ -9,8 +9,8 @@ export default async function Image({ params }: { params: LocaleParams }) {
   const es = (await getLocale(params)) === "es";
   return shareImage({
     label: "Guadalajara, México",
-    title: es ? "Velos de encaje para la iglesia" : "Lace veils for worship",
-    caption: es ? "Por cada velo, regalamos otro." : "For every veil sold, one is given.",
-    image: "/images/story/generations.webp",
+    title: es ? "Chalinas de encaje" : "Short lace chalinas",
+    caption: es ? "Una para ti, otra para una hermana." : "One for you, one set aside for a sister.",
+    image: "/images/craft/light.webp",
   });
 }

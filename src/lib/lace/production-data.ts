@@ -27,8 +27,8 @@ export async function readProduction() {
       id: "5ef6b183-051e-472f-8924-36e0d8543df0", revision: 1, stage: "sample",
       updated_at: "2026-03-04T12:00:00Z", inspection: null,
       spec: {
-        ...makeSpec("traveler"), title: "Guadalajara · Morning sun", material: "Ivory scalloped lace, champagne metallic thread",
-        artwork: "GDL-sun-v1.dst", notes: "Compare a 20 mm sun and a 28 mm sun. Test the curve of the city name and the feel of the rosette tab.",
+        ...makeSpec("traveler"), title: "Guadalajara · Morning sun", material: "Short ivory chalina, scalloped lace, gold-tone rosette pendant",
+        artwork: "GDL-sun-v1.dst", notes: "Compare 20 mm and 28 mm suns beside the city name. Weigh the 19 mm engraved pendant and test two flush eyelet stitches on the reinforced hem. Check for pull, snagging and color transfer after washing.",
         quotes: [
           { supplier: suppliers[0], lace: "14.99", minimum: "10", inbound: "65", days: "18", terms: "Sample estimate · 3 m packs" },
           { supplier: suppliers[1], lace: "13.20", minimum: "20", inbound: "42", days: "10", terms: "Sample estimate · check dye lot" },

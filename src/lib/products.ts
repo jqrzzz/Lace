@@ -74,9 +74,9 @@ export const PRODUCTS: Product[] = [
     id: "grace-veil",
     slug: "grace-veil",
     name: "Grace Veil",
-    tagline: "Timeless ivory elegance",
+    tagline: "Small scallops in Bali lace",
     description:
-      "Our signature piece. The Grace Veil features hand-finished Bali lace with a delicate scalloped edge. Designed for women who carry themselves with quiet confidence and deep reverence. Lightweight, breathable, and beautiful enough to become an heirloom.",
+      "A scalloped edge traces the hairline on Grace. Light filters through the flowers of this short chalina, which falls just above the shoulders.",
     price: 49,
     collection: "Signature",
     style: "Classic Lace",
@@ -90,7 +90,7 @@ export const PRODUCTS: Product[] = [
       "Hand-finished Bali lace",
       "Scalloped edge detail",
       "Lightweight & breathable",
-      "One size — generous drape",
+      "One size · Above the shoulders",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -108,9 +108,9 @@ export const PRODUCTS: Product[] = [
     id: "rosa-veil",
     slug: "rosa-veil",
     name: "Rosa Veil",
-    tagline: "Soft blush with floral whisper",
+    tagline: "Petal upon petal",
     description:
-      "The Rosa Veil brings a subtle warmth to your worship. Crafted with blush-toned lace featuring a delicate rose-petal motif woven throughout. For the woman who loves soft femininity with meaning.",
+      "On Rosa, the roses overlap where the blush lace gathers near the ears. A few open spaces between the petals soften the outline of the short chalina.",
     price: 52,
     collection: "Signature",
     style: "Floral Lace",
@@ -123,8 +123,8 @@ export const PRODUCTS: Product[] = [
     features: [
       "Rose-petal lace motif",
       "Soft blush tones",
-      "Gentle drape & coverage",
-      "One size — generous fit",
+      "Soft folds at the temples",
+      "One size · Above the shoulders",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -142,9 +142,9 @@ export const PRODUCTS: Product[] = [
     id: "serena-veil",
     slug: "serena-veil",
     name: "Serena Veil",
-    tagline: "Cathedral-length classic",
+    tagline: "A border of leaves",
     description:
-      "Named for serenity itself. The Serena Veil offers an extended drape inspired by cathedral tradition. Rich lace detailing meets modern comfort — for the woman who wants presence and grace in equal measure.",
+      "A vine of ivory leaves follows the curve of the head. Serena is a short chalina with a fuller border that settles at the nape, leaving the shoulders free.",
     price: 56,
     collection: "Signature",
     style: "Classic Lace",
@@ -154,10 +154,10 @@ export const PRODUCTS: Product[] = [
       { color: "Ivory", colorHex: "#FFFAF0", inStock: true },
     ],
     features: [
-      "Extended cathedral-length drape",
+      "Curved leaf motif",
       "Intricate lace border detail",
       "Premium weight fabric",
-      "One size — generous coverage",
+      "One size · Above the shoulders",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -175,9 +175,9 @@ export const PRODUCTS: Product[] = [
     id: "luz-veil",
     slug: "luz-veil",
     name: "Luz Veil",
-    tagline: "Pure white radiance",
+    tagline: "A line of white",
     description:
-      "The Luz Veil — named for light itself. Pure white Bali lace with a clean, modern edge. No embellishment, just beautiful simplicity. For the woman who lets her faith speak louder than her accessories.",
+      "A narrow border traces the edge of sheer white Bali lace. The short cut of this chalina keeps the delicate line in view, even when you bow your head.",
     price: 49,
     collection: "Essentials",
     style: "Minimal",
@@ -190,7 +190,7 @@ export const PRODUCTS: Product[] = [
       "Clean modern edge finish",
       "Pure Bali lace",
       "Ultra-lightweight",
-      "One size — classic drape",
+      "One size · Above the shoulders",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -208,9 +208,9 @@ export const PRODUCTS: Product[] = [
     id: "esperanza-veil",
     slug: "esperanza-veil",
     name: "Esperanza Veil",
-    tagline: "Woven with hope",
+    tagline: "A glimmer of gold",
     description:
-      "Esperanza means hope — and this veil carries that promise in every thread. A warm ivory base with gold-kissed lace threading that catches light beautifully. For celebrations, special services, and moments that matter.",
+      "Gold-toned thread runs among the flowers on a warm ivory ground. As this short chalina moves, the light picks out a different petal each time.",
     price: 58,
     collection: "Limited",
     style: "Embellished",
@@ -223,7 +223,7 @@ export const PRODUCTS: Product[] = [
       "Gold-kissed lace threading",
       "Warm ivory base",
       "Special occasion weight",
-      "One size — elegant drape",
+      "One size · Above the shoulders",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -241,9 +241,9 @@ export const PRODUCTS: Product[] = [
     id: "hermosa-veil",
     slug: "hermosa-veil",
     name: "Hermosa Veil",
-    tagline: "Beautiful in every language",
+    tagline: "A garden in miniature",
     description:
-      "Hermosa — beautiful. This veil combines our finest floral lace with a generous mantilla-style cut. Designed for the woman who wants to feel covered in beauty from head to heart. A bestseller in the making.",
+      "Large blooms open across the crown of Hermosa. A soft rolled edge outlines the flowers and finishes this short chalina just above the shoulders.",
     price: 54,
     collection: "Signature",
     style: "Floral Lace",
@@ -254,10 +254,10 @@ export const PRODUCTS: Product[] = [
       { color: "Cream Floral", colorHex: "#F5EDE4", inStock: true },
     ],
     features: [
-      "Mantilla-style generous cut",
+      "Large embroidered blooms",
       "All-over floral lace pattern",
       "Soft rolled edges",
-      "One size — full coverage drape",
+      "One size · Above the shoulders",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -275,6 +275,5 @@ export const PRODUCTS: Product[] = [
 
 // Catalog reads go through @/lib/lace/queries.ts (listProducts /
 // getProductBySlug) — the PRODUCTS const above is kept as the demo
-// fallback used when SUPABASE_SERVICE_ROLE_KEY isn't set, and as the
-// source of truth for the seed data in
-// supabase/migrations/0006_lace_seed.sql.
+// fallback used when SUPABASE_SERVICE_ROLE_KEY isn't set, with the latest
+// short chalina artwork and copy. A connected store owns its catalog copy.
