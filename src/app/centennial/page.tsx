@@ -282,7 +282,7 @@ export default function CentennialPage() {
                     href="/shop"
                     className="btn-luxe inline-flex items-center gap-2.5 px-8 py-3.5 bg-burgundy text-white text-sm tracking-[0.06em] rounded-full"
                   >
-                    Reserve the Edition
+                    Browse available veils
                     <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                   </Link>
                   <Link

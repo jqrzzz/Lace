@@ -17,12 +17,9 @@
 // source of truth for first-owner bootstrap and app_users lookup.
 //
 // First-owner bootstrap:
-//   - LACE_OWNER_EMAIL env var marks the owner's email. The first
-//     authenticated visit by that email upserts an app_users row
-//     with role='owner'. Everyone else lands as 'viewer' until
-//     promoted from the console.
-//   - If LACE_OWNER_EMAIL is unset, the very first sign-in takes
-//     the chair. Defensible default for solo stores.
+//   - Only the verified LACE_OWNER_EMAIL can bootstrap ownership.
+//   - If unset, new accounts are viewers. Linked roles are managed
+//     explicitly in lace.app_users, independently of the env var.
 // ─────────────────────────────────────────────────────────────
 
 import { NextRequest } from "next/server";
@@ -60,27 +57,6 @@ function extractJwt(req: NextRequest): string | null {
   return match ? match[1] : null;
 }
 
-async function isFirstOwnerSlotOpen(
-  db: LaceServiceClient,
-): Promise<boolean> {
-  const { count } = await db
-    .from("app_users")
-    .select("id", { count: "exact", head: true })
-    .eq("role", "owner");
-  return (count ?? 0) === 0;
-}
-
-interface AppUserRow {
-  id: string;
-  auth_user_id: string | null;
-  email: string;
-  name: string | null;
-  role: ActorRole;
-  confirm_money_actions: boolean;
-  confirm_destructive: boolean;
-  daily_briefing_enabled: boolean;
-}
-
 const ACTOR_COLS =
   "id, auth_user_id, email, name, role, confirm_money_actions, confirm_destructive, daily_briefing_enabled";
 
@@ -93,8 +69,9 @@ async function provisionOrFetchAppUser(
   db: LaceServiceClient,
   user: User,
 ): Promise<AdminActor | null> {
-  if (!user.email) return null;
+  if (!user.email || !user.email_confirmed_at) return null;
   const email = user.email.toLowerCase();
+  const ownerEmail = process.env.LACE_OWNER_EMAIL?.trim().toLowerCase();
 
   // Find existing app_user by auth_user_id (preferred) or email.
   const existingByAuth = await db
@@ -102,40 +79,34 @@ async function provisionOrFetchAppUser(
     .select(ACTOR_COLS)
     .eq("auth_user_id", user.id)
     .maybeSingle();
-  if (existingByAuth.data) {
-    return existingByAuth.data as AppUserRow;
-  }
+  if (existingByAuth.error) return null;
+  if (existingByAuth.data) return existingByAuth.data as AdminActor;
   const existingByEmail = await db
     .from("app_users")
     .select(ACTOR_COLS)
     .eq("email", email)
     .maybeSingle();
+  if (existingByEmail.error) return null;
   if (existingByEmail.data) {
-    const row = existingByEmail.data as AppUserRow;
-    // Backfill auth_user_id so subsequent lookups hit the
-    // auth_user_id branch (faster, more stable).
-    if (row.auth_user_id !== user.id) {
-      await db
-        .from("app_users")
-        .update({ auth_user_id: user.id })
-        .eq("id", row.id);
+    const row = existingByEmail.data as AdminActor;
+    // A pre-provisioned row can be linked once. A recycled email
+    // must never transfer a linked role to another Supabase user.
+    if (row.auth_user_id || (row.role === "owner" && email !== ownerEmail)) {
+      return null;
     }
-    return { ...row, auth_user_id: user.id };
+    const linked = await db
+      .from("app_users")
+      .update({ auth_user_id: user.id })
+      .eq("id", row.id)
+      .eq("email", email)
+      .eq("role", row.role)
+      .is("auth_user_id", null)
+      .select(ACTOR_COLS)
+      .maybeSingle();
+    return linked.error ? null : (linked.data as AdminActor | null);
   }
 
-  // First sight of this email — provision a row.
-  const ownerEmail = process.env.LACE_OWNER_EMAIL?.toLowerCase().trim();
-  let role: ActorRole;
-  if (ownerEmail && email === ownerEmail) {
-    role = "owner";
-  } else if (!ownerEmail && (await isFirstOwnerSlotOpen(db))) {
-    // No designated owner email and the table has no owners yet —
-    // first authenticated visitor takes the chair.
-    role = "owner";
-  } else {
-    role = "viewer";
-  }
-
+  const role: ActorRole = email === ownerEmail ? "owner" : "viewer";
   const insert = await db
     .from("app_users")
     .insert({
@@ -153,7 +124,7 @@ async function provisionOrFetchAppUser(
     console.error("[admin-auth] failed to provision app_user:", insert.error);
     return null;
   }
-  return insert.data as AppUserRow;
+  return insert.data as AdminActor;
 }
 
 /**

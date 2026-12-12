@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ivory: #FFF9F5;
-  --color-cream: #FDF5EE;
+  --color-ivory: #FFFCF7;
+  --color-cream: #F8F2E9;
   --color-pearl: #F7F0EA;
   --color-champagne: #F0E6DB;
   --color-blush: #F5E1E6;
   --color-rose: #E8C4CE;
   --color-rose-gold: #D4A0A8;
   --color-mauve: #C08490;
-  --color-burgundy: #8B3A4A;
+  --color-burgundy: #682839;
   --color-gold: #C19640;
   --color-gold-light: #DAB46B;
-  --color-gold-dark: #936E20;
+  --color-gold-dark: #835B23;
   --color-charcoal: #2C2527;
   --color-ink: #2C2527;
   --color-warm-gray: #5A4A4D;
@@ -25,11 +25,11 @@
      dedicated tokens so the one .bg-brand-deep class renders correctly in
      both themes — the raw --color-burgundy token flips to bright pink in
      dark mode, which would be wrong for a filled surface. */
-  --grad-deep-from: #8B3A4A;
+  --grad-deep-from: #682839;
   --grad-deep-to: #2C2527;
 
-  --font-heading: var(--font-playfair), 'Playfair Display', Georgia, serif;
-  --font-body: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Cormorant Garamond Variable', Georgia, serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, sans-serif;
 
   --animate-fade-in: fade-in 0.7s ease-out both;
   --animate-fade-up: fade-up 0.7s ease-out both;
@@ -300,7 +300,10 @@
 }
 
 /* ── Base ── */
+button:enabled, summary { cursor: pointer; }
+
 html {
+  scroll-padding-top: 90px;
   scroll-behavior: smooth;
 }
 

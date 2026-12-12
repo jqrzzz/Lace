@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Heart, Check } from "lucide-react";
+import Image from "next/image";
+import { AlertCircle, Heart, Check, RotateCcw } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { track } from "@/lib/analytics";
 
@@ -53,16 +54,11 @@ export default function Footer() {
         <div className="py-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <div className="flex flex-col mb-5">
-              <span className="font-heading text-2xl tracking-[0.18em] uppercase text-white">
-                Lace
-              </span>
-              <span className="text-[9px] tracking-[0.3em] uppercase text-gold -mt-1 font-medium">
-                by La Luz
-              </span>
-            </div>
+            <Link href="/" className="block mb-6 w-fit">
+              <Image width={166} height={52} src="/brand/lace-by-la-luz-ivory.svg" alt="Lace by La Luz" />
+            </Link>
             <div className="gold-line mb-5 opacity-30" />
-            <p className="text-sm text-soft-gray leading-[1.8] mb-6">
+            <p className="text-sm text-[#d1c1c3] leading-[1.8] mb-6">
               Elegant veils crafted with reverence, shared with purpose. Every
               purchase gifts beauty to a sister in need.
             </p>
@@ -72,7 +68,7 @@ export default function Footer() {
                 href="https://instagram.com/lacebylaluz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-soft-gray hover:text-white hover:border-gold/40 hover:bg-white/[0.1] transition-all duration-300"
+                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-[#d1c1c3] hover:text-white hover:border-gold/40 hover:bg-white/[0.1] transition-all duration-300"
                 aria-label="Instagram"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -83,7 +79,7 @@ export default function Footer() {
                 href="https://tiktok.com/@lacebylaluz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-soft-gray hover:text-white hover:border-gold/40 hover:bg-white/[0.1] transition-all duration-300"
+                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-[#d1c1c3] hover:text-white hover:border-gold/40 hover:bg-white/[0.1] transition-all duration-300"
                 aria-label="TikTok"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -94,7 +90,7 @@ export default function Footer() {
                 href="https://facebook.com/lacebylaluz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-soft-gray hover:text-white hover:border-gold/40 hover:bg-white/[0.1] transition-all duration-300"
+                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-[#d1c1c3] hover:text-white hover:border-gold/40 hover:bg-white/[0.1] transition-all duration-300"
                 aria-label="Facebook"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -112,6 +108,9 @@ export default function Footer() {
             <ul className="space-y-3">
               {[
                 { href: "/shop", label: "All Veils" },
+                { href: "/traveler", label: "Traveler Collection" },
+                { href: "/traveler/passport", label: "My Passport" },
+                { href: "/traveler/contribute", label: "Become a Contributor" },
                 { href: "/shop?collection=Signature", label: "Signature Collection" },
                 { href: "/shop?collection=Essentials", label: "Essentials" },
                 { href: "/shop?collection=Limited", label: "Limited Edition" },
@@ -119,7 +118,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-soft-gray hover:text-white hover:pl-1 transition-all duration-300"
+                    className="text-sm text-[#d1c1c3] hover:text-white hover:pl-1 transition-all duration-300"
                   >
                     {link.label}
                   </Link>
@@ -147,7 +146,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-soft-gray hover:text-white hover:pl-1 transition-all duration-300"
+                    className="text-sm text-[#d1c1c3] hover:text-white hover:pl-1 transition-all duration-300"
                   >
                     {link.label}
                   </Link>
@@ -169,7 +168,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-soft-gray hover:text-white hover:pl-1 transition-all duration-300"
+                    className="text-sm text-[#d1c1c3] hover:text-white hover:pl-1 transition-all duration-300"
                   >
                     {link.label}
                   </Link>
@@ -183,7 +182,7 @@ export default function Footer() {
             <h4 className="text-[10px] tracking-[0.25em] uppercase text-gold mb-5 font-medium">
               Stay Connected
             </h4>
-            <p className="text-sm text-soft-gray mb-5 leading-[1.8]">
+            <p className="text-sm text-[#d1c1c3] mb-5 leading-[1.8]">
               Be the first to know about new veils and mission updates.
             </p>
             {subscribed ? (
@@ -199,16 +198,16 @@ export default function Footer() {
                   aria-describedby={subError ? "footer-newsletter-error" : undefined}
                 >
                   <input
-                    name="footer-email"
+                    name="footer-email" aria-label="Newsletter email"
                     type="email"
                     required
                     placeholder="Your email"
-                    className="flex-1 px-4 py-2.5 bg-white/[0.06] border border-white/[0.12] rounded-full text-sm text-white placeholder:text-soft-gray/60 focus:outline-none focus:border-gold/50 focus:bg-white/[0.08] transition-all duration-300"
+                    className="min-w-0 flex-1 px-4 py-2.5 bg-white/[0.06] border border-white/[0.12] rounded-full text-sm text-white placeholder:text-[#cfbbbe] focus:outline-none focus:border-gold/50 focus:bg-white/[0.08] transition-all duration-300"
                   />
                   <button
                     type="submit"
                     disabled={subLoading}
-                    className="px-5 py-2.5 bg-gradient-to-r from-gold to-gold-light text-charcoal text-sm font-medium rounded-full hover:shadow-[0_4px_20px_rgba(201,169,110,0.3)] transition-all duration-300 disabled:opacity-60"
+                    className="px-5 py-2.5 bg-gradient-to-r from-gold to-gold-light text-[#321c1f] text-sm font-medium rounded-full hover:shadow-[0_4px_20px_rgba(201,169,110,0.3)] transition-all duration-300 disabled:opacity-60"
                   >
                     {subLoading ? "…" : "Join"}
                   </button>
@@ -256,13 +255,19 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="border-t border-white/[0.08] py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[11px] text-soft-gray/60">
+          <p className="text-[11px] text-[#cfbbbe]">
             &copy; {new Date().getFullYear()} Lace by La Luz. All rights
             reserved.
           </p>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center justify-center flex-wrap gap-5">
+            <button
+              className="replay-brand items-center gap-1.5 text-xs text-white/85"
+              onClick={() => { document.documentElement.dataset.intro = "replay"; }}
+            >
+              <RotateCcw size={14} /> Replay logo
+            </button>
             <ThemeToggle />
-            <p className="text-[11px] text-soft-gray/60 flex items-center gap-1.5">
+            <p className="text-[11px] text-[#cfbbbe] flex items-center gap-1.5">
               Made with{" "}
               <Heart className="w-3 h-3 text-rose-gold fill-rose-gold" /> for
               sisters everywhere

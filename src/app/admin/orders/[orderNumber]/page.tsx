@@ -10,29 +10,24 @@ import {
   Truck,
   User,
 } from "lucide-react";
-import { getOrderFull } from "@/lib/lace/queries";
+import { getOrderFull, isLiveData } from "@/lib/lace/queries";
+import { orderQueue, orderHref, type OrderParams } from "@/lib/lace/order-queue";
+import { formatAddress, missingPackingInfo, trackingUrl } from "@/lib/lace/order-fulfillment";
+import { samplePackingDetails } from "@/lib/lace/order-sample";
+import PackingSlip from "./PackingSlip";
+import PrintButton from "./PrintButton";
 import { listAuditForEntity } from "@/lib/agent/store";
-import { formatCents, formatCentsExact, timeAgo } from "@/lib/format";
-import type { OrderShippingAddress } from "@/lib/lace/types";
+import { formatCentsExact, timeAgo } from "@/lib/format";
 import OrderActions from "./OrderActions";
 import StatusBadge from "@/components/ui/StatusBadge";
 
 export const dynamic = "force-dynamic";
 
-function formatAddress(a: OrderShippingAddress | null): string | null {
-  if (!a) return null;
-  const lines = [
-    a.line1,
-    a.line2,
-    [a.city, a.state, a.zip].filter(Boolean).join(", "),
-    a.country,
-  ].filter(Boolean) as string[];
-  return lines.join("\n");
-}
-
 function formatDateTime(iso: string): string {
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString("en-US", {
+      timeZone: "UTC",
+      timeZoneName: "short",
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -46,57 +41,83 @@ function formatDateTime(iso: string): string {
 
 interface PageProps {
   params: Promise<{ orderNumber: string }>;
+  searchParams: Promise<OrderParams>;
 }
 
-export default async function OrderDetailPage({ params }: PageProps) {
-  const { orderNumber: rawOrderNumber } = await params;
-  const orderNumber = decodeURIComponent(rawOrderNumber);
-  const order = await getOrderFull(orderNumber);
-  if (!order) notFound();
+export default async function OrderDetailPage({ params, searchParams }: PageProps) {
+  const { orderNumber } = await params;
+  const back = orderHref(orderQueue(await searchParams));
+  const source = await getOrderFull(orderNumber);
+  if (!source) notFound();
 
+  const live = isLiveData();
+  const order = live ? source : samplePackingDetails(source);
+  const missing = missingPackingInfo(order);
+  const canPrint = ["paid", "processing", "shipped", "delivered"].includes(order.status) && !missing.length;
+  const tracking = live ? trackingUrl(order.carrier, order.tracking_number) : null;
   const audit = await listAuditForEntity("order", order.id);
   const address = formatAddress(order.shipping_address);
   const totalGifted = order.gifts.reduce((s, g) => s + g.quantity, 0);
 
   return (
-    <div>
+    <div className="mx-auto max-w-6xl [overflow-wrap:anywhere]">
+      {canPrint && <PackingSlip order={order} demo={!live} />}
       {/* Breadcrumb + header */}
       <div className="mb-6">
         <Link
-          href="/admin/orders"
+          href={back}
           className="inline-flex items-center gap-1.5 text-xs text-warm-gray hover:text-charcoal mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          All orders
+          {back === "/admin/orders" ? "All orders" : "Back to results"}
         </Link>
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
-            <h1 className="font-heading text-3xl text-charcoal mb-1">
+            <h1 className="font-heading text-4xl text-charcoal mb-1">
               {order.order_number}
             </h1>
             <p className="text-sm text-warm-gray">
               Placed {formatDateTime(order.created_at)}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-3">
+            {!live && <span className="text-xs text-gold-dark">Sample · Read only</span>}
             <StatusBadge kind="order" status={order.status} />
-            <span className="font-heading text-2xl text-charcoal">
+            <span className="font-heading text-2xl text-charcoal tabular-nums">
               {formatCentsExact(order.total_cents)}
             </span>
           </div>
         </div>
       </div>
 
+      {order.is_gift && (
+        <section className="mb-4 flex items-start gap-3 bg-blush/30 border border-burgundy/20 rounded-2xl p-5 text-charcoal">
+          <Receipt size={18} className="shrink-0 text-burgundy mt-0.5" />
+          <div>
+            <h2 className="font-body font-medium text-sm text-burgundy">Gift order · Leave prices out of the package</h2>
+            {order.gift_note ? (
+              <>
+                <p className="text-xs text-warm-gray mt-1">Handwrite this note and include it with the order.</p>
+                <p className="mt-3 font-heading text-xl italic whitespace-pre-line">“{order.gift_note}”</p>
+              </>
+            ) : <p className="text-xs mt-1">No gift message requested.</p>}
+          </div>
+        </section>
+      )}
+
       {/* Two-column body */}
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid lg:grid-cols-3 gap-4 items-start">
         {/* Left: items + totals */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="contents lg:block lg:col-span-2 lg:space-y-4 min-w-0">
           <div className="bg-white rounded-2xl border border-border-light overflow-hidden">
             <div className="px-5 py-4 border-b border-border-light flex items-center gap-2">
               <Package className="w-4 h-4 text-gold" />
-              <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
+              <h2 className="font-body font-medium text-charcoal text-xs uppercase tracking-wider">
                 Items
               </h2>
+              <span className="ml-auto text-sm text-warm-gray">
+                {order.items.reduce((total, item) => total + item.quantity, 0)} total
+              </span>
             </div>
             {order.items.length === 0 ? (
               <p className="px-5 py-8 text-sm text-warm-gray text-center">
@@ -119,10 +140,10 @@ export default async function OrderDetailPage({ params }: PageProps) {
                           {item.sku ?? "—"}
                         </div>
                       </td>
-                      <td className="px-5 py-3 text-right text-warm-gray w-24">
+                      <td className="px-1 py-3 text-right text-warm-gray whitespace-nowrap">
                         {formatCentsExact(item.unit_price_cents)} × {item.quantity}
                       </td>
-                      <td className="px-5 py-3 text-right text-charcoal font-medium w-28">
+                      <td className="px-4 py-3 text-right text-charcoal font-medium whitespace-nowrap">
                         {formatCentsExact(item.line_total_cents)}
                       </td>
                     </tr>
@@ -156,19 +177,19 @@ export default async function OrderDetailPage({ params }: PageProps) {
           </div>
 
           {/* Mission gifts */}
-          <div className="bg-white rounded-2xl border border-border-light overflow-hidden">
-            <div className="px-5 py-4 border-b border-border-light flex items-center gap-2">
+          <div className="max-lg:order-last bg-white rounded-2xl border border-border-light overflow-hidden">
+            <div className="px-5 py-4 border-b border-border-light flex flex-wrap items-center gap-2">
               <Heart className="w-4 h-4 text-burgundy fill-burgundy/30" />
-              <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
+              <h2 className="font-body font-medium text-charcoal text-xs uppercase tracking-wider">
                 Mission gifts
               </h2>
-              <span className="ml-auto text-xs text-warm-gray">
-                {totalGifted} veil{totalGifted === 1 ? "" : "s"} committed
-              </span>
+              <Link href="/admin/mission" className="ml-auto text-xs text-burgundy hover:underline">
+                {totalGifted ? `${totalGifted} veil${totalGifted === 1 ? "" : "s"} committed` : "View mission"} →
+              </Link>
             </div>
             {order.gifts.length === 0 ? (
               <p className="px-5 py-8 text-sm text-warm-gray text-center">
-                No matching gifts recorded.
+                {live ? "No matching gifts recorded." : "This example has no linked mission gifts."}
               </p>
             ) : (
               <ul className="divide-y divide-border-light/60">
@@ -200,50 +221,88 @@ export default async function OrderDetailPage({ params }: PageProps) {
           </div>
 
           {/* Audit timeline */}
-          <div className="bg-white rounded-2xl border border-border-light overflow-hidden">
+          <div className="max-lg:order-last bg-white rounded-2xl border border-border-light overflow-hidden">
             <div className="px-5 py-4 border-b border-border-light flex items-center gap-2">
               <ScrollText className="w-4 h-4 text-warm-gray" />
-              <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
+              <h2 className="font-body font-medium text-charcoal text-xs uppercase tracking-wider">
                 Timeline
               </h2>
             </div>
-            {audit.length === 0 ? (
-              <p className="px-5 py-8 text-sm text-warm-gray text-center">
-                Nothing logged for this order yet.
-              </p>
-            ) : (
-              <ol className="divide-y divide-border-light/60">
-                {audit.map((e) => (
-                  <li key={e.id} className="px-5 py-3 text-sm">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-charcoal">{e.action}</span>
-                      <span className="text-xs text-warm-gray whitespace-nowrap">
-                        {timeAgo(e.created_at)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-warm-gray mt-0.5">
-                      {e.actor_label}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <ol className="divide-y divide-border-light/60">
+              {audit.map((e) => (
+                <li key={e.id} className="px-5 py-3 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-charcoal capitalize">{e.action.replace(/^order\./, "").replaceAll("_", " ")}</span>
+                    <span className="text-xs text-warm-gray whitespace-nowrap">
+                      {timeAgo(e.created_at)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-warm-gray mt-0.5">
+                    {e.actor_label}
+                  </p>
+                </li>
+              ))}
+              {!audit.some((event) => event.action === "order.created") && (
+                <li className="px-5 py-3 text-sm text-charcoal">
+                  Order placed
+                  <p className="text-xs text-warm-gray mt-0.5">{formatDateTime(order.created_at)}</p>
+                </li>
+              )}
+            </ol>
           </div>
         </div>
 
-        {/* Right: actions + customer + shipping + meta */}
-        <div className="space-y-4">
-          <OrderActions
-            orderNumber={order.order_number}
-            status={order.status}
-            totalCents={order.total_cents}
-          />
+        <aside className="space-y-4 min-w-0">
+          <section className="bg-paper rounded-2xl border border-border-light p-5 text-sm">
+            <h2 className="flex items-center gap-2 mb-3 font-body text-xs font-medium text-charcoal uppercase tracking-wider">
+              <MapPin className="w-4 h-4 text-gold" /> Ship to
+            </h2>
+            <p className="text-charcoal whitespace-pre-line leading-relaxed">
+              {address || "No shipping address on file."}
+            </p>
+            {missing.length > 0 && (
+              <p className="text-xs text-amber-800 bg-amber-50 mt-3 rounded-lg p-3">
+                Verify the missing {missing.join(", ")} before shipping. Packing slip unavailable.
+              </p>
+            )}
+            {(order.shipped_at || order.delivered_at || order.tracking_number || order.carrier) && (
+              <div className="mt-4 pt-4 border-t border-border-light space-y-2 text-xs text-warm-gray">
+                <div className="flex gap-2 items-center text-charcoal font-medium">
+                  <Truck size={16} /> {order.carrier?.toUpperCase() || "Shipment"}
+                </div>
+                {order.tracking_number && (
+                  tracking ? (
+                    <a href={tracking} target="_blank" rel="noreferrer" className="block text-burgundy underline underline-offset-4">
+                      Track {order.tracking_number}
+                    </a>
+                  ) : <p>Tracking {order.tracking_number}</p>
+                )}
+                {order.shipped_at && <p>Shipped {formatDateTime(order.shipped_at)}</p>}
+                {order.delivered_at && <p>Delivered {formatDateTime(order.delivered_at)}</p>}
+              </div>
+            )}
+            {canPrint && <div className="mt-4"><PrintButton /></div>}
+          </section>
+          {live ? (
+            <OrderActions
+              orderNumber={order.order_number}
+              status={order.status}
+              totalCents={order.total_cents}
+              trackingNumber={order.tracking_number}
+              carrier={order.carrier}
+              stripeReady={Boolean(process.env.STRIPE_SECRET_KEY?.trim())}
+            />
+          ) : (
+            <p className="rounded-2xl p-4 text-sm text-warm-gray border border-border">
+              This sample is read only. Shipping, tracking updates and refunds are disabled.
+            </p>
+          )}
 
           <div className="bg-white rounded-2xl border border-border-light p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4 text-gold" />
-                <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
+                <h2 className="font-body font-medium text-charcoal text-xs uppercase tracking-wider">
                   Customer
                 </h2>
               </div>
@@ -259,12 +318,11 @@ export default async function OrderDetailPage({ params }: PageProps) {
             <p className="text-charcoal font-medium">
               {order.customer.name || "—"}
             </p>
-            <a
-              href={`mailto:${order.customer.email}`}
-              className="text-sm text-burgundy hover:underline break-all"
-            >
-              {order.customer.email}
-            </a>
+            {live ? (
+              <a href={`mailto:${order.customer.email}`} className="text-sm text-burgundy hover:underline break-all">
+                {order.customer.email}
+              </a>
+            ) : <p className="text-sm text-warm-gray">{order.customer.email}</p>}
             <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-border-light text-xs">
               <div>
                 <p className="text-warm-gray uppercase tracking-wide">
@@ -279,7 +337,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
                   Lifetime spend
                 </p>
                 <p className="text-charcoal text-lg font-heading">
-                  {formatCents(order.customer.total_spent_cents)}
+                  {formatCentsExact(order.customer.total_spent_cents)}
                 </p>
               </div>
             </div>
@@ -297,67 +355,13 @@ export default async function OrderDetailPage({ params }: PageProps) {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-border-light p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <MapPin className="w-4 h-4 text-gold" />
-              <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
-                Shipping
-              </h2>
-            </div>
-            {address ? (
-              <p className="text-sm text-charcoal whitespace-pre-line">
-                {address}
-              </p>
-            ) : (
-              <p className="text-sm text-warm-gray">No address on file.</p>
-            )}
-            {(order.tracking_number || order.carrier) && (
-              <div className="mt-4 pt-4 border-t border-border-light flex items-center gap-2">
-                <Truck className="w-3.5 h-3.5 text-warm-gray" />
-                <div className="text-xs">
-                  <p className="text-warm-gray uppercase tracking-wide">
-                    Tracking
-                  </p>
-                  <p className="text-charcoal">
-                    {order.carrier && `${order.carrier} · `}
-                    {order.tracking_number ?? "—"}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {(order.gift_note || order.internal_notes) && (
-            <div className="bg-white rounded-2xl border border-border-light p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <Receipt className="w-4 h-4 text-warm-gray" />
-                <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
-                  Notes
-                </h2>
-              </div>
-              {order.gift_note && (
-                <div className="mb-3">
-                  <p className="text-[11px] uppercase tracking-wide text-warm-gray mb-1">
-                    Gift note
-                  </p>
-                  <p className="text-sm text-charcoal italic">
-                    “{order.gift_note}”
-                  </p>
-                </div>
-              )}
-              {order.internal_notes && (
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-warm-gray mb-1">
-                    Internal
-                  </p>
-                  <p className="text-sm text-charcoal">
-                    {order.internal_notes}
-                  </p>
-                </div>
-              )}
-            </div>
+          {order.internal_notes && (
+            <section className="bg-paper rounded-2xl border border-border-light p-5">
+              <h2 className="text-xs uppercase tracking-wide text-warm-gray mb-2">Internal notes</h2>
+              <p className="text-sm text-charcoal whitespace-pre-line">{order.internal_notes}</p>
+            </section>
           )}
-        </div>
+        </aside>
       </div>
     </div>
   );

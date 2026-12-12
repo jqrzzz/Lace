@@ -1,46 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import Stripe from "stripe";
-import { listProducts } from "@/lib/lace/queries";
-
-function getStripe() {
-  return new Stripe(process.env.STRIPE_SECRET_KEY!, {
-    apiVersion: "2026-03-25.dahlia",
-  });
-}
+import { getCheckoutCatalog } from "@/lib/lace/queries";
+import { MAX_UNITS_PER_COLOR } from "@/lib/storefront-catalog";
+import { getStripe, sanitizeGiftMessage } from "./stripe";
 
 interface CartItem {
   productId: string;
-  // Note: name and price are deliberately ignored — server resolves
-  // both from PRODUCTS to prevent client-tampered totals.
-  name?: string;
-  price?: number;
   color: string;
   quantity: number;
 }
 
-const MAX_QUANTITY_PER_LINE = 20;
 const MAX_LINES = 20;
-const GIFT_MESSAGE_MAX = 250;
-
-/**
- * Normalize a gift message for storage: collapse whitespace, trim, and cap
- * length. Stripe metadata values must be strings ≤ 500 chars; we cap at 250
- * to match the client field and leave headroom.
- */
-export function sanitizeGiftMessage(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  return raw.replace(/\s+/g, " ").trim().slice(0, GIFT_MESSAGE_MAX);
-}
+const unavailable = () =>
+  NextResponse.json(
+    { error: "Checkout is temporarily unavailable. Please try again later." },
+    { status: 503 },
+  );
 
 export async function POST(req: NextRequest) {
-  if (!process.env.STRIPE_SECRET_KEY) {
-    return NextResponse.json(
-      {
-        error:
-          "Stripe is not configured. Set STRIPE_SECRET_KEY in environment variables.",
-      },
-      { status: 503 },
-    );
+  if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
+    return unavailable();
   }
 
   try {
@@ -54,7 +32,7 @@ export async function POST(req: NextRequest) {
     const gift = isGift === true;
     const giftNote = gift ? sanitizeGiftMessage(giftMessage) : "";
 
-    if (!items || items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
     }
     if (items.length > MAX_LINES) {
@@ -64,63 +42,63 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Resolve every line from the canonical catalog. Prices NEVER come
-    // from the client; we look them up server-side. The color must be
-    // one we actually offer for that product.
-    interface ResolvedLine {
-      productId: string;
-      name: string;
-      color: string;
-      quantity: number;
-      unit_amount_cents: number;
-    }
-    // Resolve once — checkout typically has 1-3 lines so the in-memory
-    // filter is fine. listProducts() returns from lace.products when
-    // configured, mock catalog otherwise.
-    const catalog = await listProducts();
-    const resolved: ResolvedLine[] = [];
     for (const item of items) {
-      if (!item || typeof item.productId !== "string") {
+      if (
+        !item ||
+        typeof item.productId !== "string" ||
+        typeof item.color !== "string" ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > MAX_UNITS_PER_COLOR
+      ) {
         return NextResponse.json(
-          { error: "Each item needs a product id." },
+          { error: "Check each color and choose a quantity between 1 and 20." },
           { status: 400 },
         );
       }
-      const product = catalog.find(
-        (p) => p.id === item.productId || p.slug === item.productId,
+    }
+
+    const catalog = await getCheckoutCatalog(items.map((item) => item.productId));
+    if (!catalog) return unavailable();
+
+    const resolved = [];
+    const seen = new Set<string>();
+    for (const item of items) {
+      const product = catalog.find((p) => p.slug === item.productId);
+      const variant = product?.product_variants?.find(
+        (v) => v.variant_name === item.color,
       );
-      if (!product) {
+      // Pre-order colors also carry their own available quantity in the
+      // catalog. Repeated lines must not bypass a per-color limit.
+      if (
+        !product ||
+        !variant ||
+        !Number.isInteger(variant.stock) ||
+        variant.stock < item.quantity ||
+        seen.has(variant.sku)
+      ) {
         return NextResponse.json(
-          { error: `Unknown product: ${item.productId}` },
-          { status: 400 },
+          { error: "A color or quantity in your bag is unavailable. Please review your bag." },
+          { status: 409 },
         );
       }
-      const variant = product.variants.find((v) => v.color === item.color);
-      if (!variant) {
-        return NextResponse.json(
-          {
-            error: `${product.name} doesn't come in "${item.color}".`,
-          },
-          { status: 400 },
-        );
-      }
-      const qty = Math.floor(Number(item.quantity));
-      if (!Number.isFinite(qty) || qty < 1 || qty > MAX_QUANTITY_PER_LINE) {
-        return NextResponse.json(
-          { error: `Quantity for ${product.name} must be between 1 and ${MAX_QUANTITY_PER_LINE}.` },
-          { status: 400 },
-        );
+      seen.add(variant.sku);
+      // The storefront shows one price per product. Don't silently charge
+      // a different variant price if an override was set in the database.
+      if (variant.price_cents != null && variant.price_cents !== product.price_cents) {
+        return unavailable();
       }
       resolved.push({
-        productId: product.id,
+        productId: product.slug,
+        sku: variant.sku,
         name: product.name,
-        color: variant.color,
-        quantity: qty,
-        unit_amount_cents: Math.round(product.price * 100),
+        color: variant.variant_name,
+        quantity: item.quantity,
+        unit_amount_cents: product.price_cents,
       });
     }
 
-    const origin = req.headers.get("origin") || "http://localhost:3000";
+    const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin).origin;
     const subtotalCents = resolved.reduce(
       (s, r) => s + r.unit_amount_cents * r.quantity,
       0,
@@ -137,6 +115,7 @@ export async function POST(req: NextRequest) {
             description: `Color: ${r.color} · One Size`,
             metadata: {
               product_id: r.productId,
+              sku: r.sku,
               color: r.color,
             },
           },
@@ -163,6 +142,7 @@ export async function POST(req: NextRequest) {
         },
       ],
       metadata: {
+        store: "lace",
         total_veils: resolved.reduce((s, r) => s + r.quantity, 0).toString(),
         gifted_veils: resolved.reduce((s, r) => s + r.quantity, 0).toString(),
         is_gift: gift ? "true" : "false",
@@ -172,7 +152,7 @@ export async function POST(req: NextRequest) {
       cancel_url: `${origin}/cart`,
     });
 
-    return NextResponse.json({ url: session.url });
+    return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (error) {
     console.error("Stripe checkout error:", error);
     return NextResponse.json(

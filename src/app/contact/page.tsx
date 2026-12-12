@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { limits, SUPPORT_EMAIL } from "@/app/api/contact/message";
 import { Mail, Clock, Heart, Send, Check, Sparkles, Loader2 } from "lucide-react";
 import Reveal from "@/components/ui/Reveal";
 
@@ -28,10 +30,11 @@ export default function ContactPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
-      if (!res.ok) throw new Error();
-      setSubmitted(true);
+      const result = await res.json();
+      if (res.ok && result.success) setSubmitted(true);
+      else setError(result.error || "Please try sending your message again.");
     } catch {
-      setError("Failed to send. Please email us directly at hello@lacebylaluz.com");
+      setError(`We couldn’t confirm receipt. Please email ${SUPPORT_EMAIL} directly.`);
     }
     setLoading(false);
   };
@@ -91,7 +94,7 @@ export default function ContactPage() {
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-5">
+                  <form method="post" onSubmit={handleSubmit} className="space-y-5">
                     <div className="grid sm:grid-cols-2 gap-5">
                       <div>
                         <label htmlFor="name" className="block text-[13px] font-medium text-charcoal mb-2">
@@ -99,6 +102,7 @@ export default function ContactPage() {
                         </label>
                         <input
                           id="name"
+                          maxLength={limits.name}
                           name="name"
                           type="text"
                           required
@@ -112,6 +116,7 @@ export default function ContactPage() {
                         </label>
                         <input
                           id="email"
+                          maxLength={limits.email}
                           name="email"
                           type="email"
                           required
@@ -145,6 +150,7 @@ export default function ContactPage() {
                       </label>
                       <textarea
                         id="message"
+                        maxLength={limits.message}
                         name="message"
                         rows={6}
                         required
@@ -154,7 +160,7 @@ export default function ContactPage() {
                     </div>
 
                     {error && (
-                      <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-2.5">
+                      <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-2.5">
                         {error}
                       </p>
                     )}
@@ -183,7 +189,7 @@ export default function ContactPage() {
                   <h3 className="font-heading text-lg text-charcoal mb-2">
                     Email Us
                   </h3>
-                  <p className="text-sm text-warm-gray">hello@lacebylaluz.com</p>
+                  <a className="text-sm text-warm-gray hover:underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
                 </div>
               </Reveal>
 
@@ -208,8 +214,10 @@ export default function ContactPage() {
                       We&apos;d Love to Hear From You
                     </h3>
                     <p className="text-sm text-warm-gray leading-relaxed">
-                      Whether it&apos;s a product question, a mission idea, or just a
-                      kind word — your message matters to us.
+                      Have a church in mind for the Traveler Collection?{" "}
+                      <Link href="/traveler/contribute" className="text-burgundy underline underline-offset-4">
+                        Suggest a motif or share your story.
+                      </Link>
                     </p>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getLaceDb, type LaceServiceClient } from "@/lib/db";
+import type { OrderShippingAddress } from "@/lib/lace/types";
 import { sendEmail } from "@/lib/email";
 
 function getStripe() {
@@ -9,20 +10,13 @@ function getStripe() {
   });
 }
 
-interface ShippingAddressJson {
-  line1: string | null;
-  line2: string | null;
-  city: string | null;
-  state: string | null;
-  zip: string | null;
-  country: string | null;
-}
-
 function stripeAddrToJson(
   a: Stripe.Address | null | undefined,
-): ShippingAddressJson | null {
+  recipient?: string | null,
+): OrderShippingAddress | null {
   if (!a) return null;
   return {
+    name: recipient?.trim() || null,
     line1: a.line1 ?? null,
     line2: a.line2 ?? null,
     city: a.city ?? null,
@@ -81,15 +75,16 @@ export async function handleCheckoutCompleted(
     customerId = upsert.data.id as string;
   }
 
-  const sessionWithShipping = session as Stripe.Checkout.Session & {
+  // Older webhook endpoints can still deliver the pre-Basil shape.
+  const legacySession = session as Stripe.Checkout.Session & {
     shipping_details?: {
       address?: Stripe.Address | null;
       name?: string | null;
     } | null;
   };
-  const shippingAddress = stripeAddrToJson(
-    sessionWithShipping.shipping_details?.address,
-  );
+  const destination =
+    session.collected_information?.shipping_details ?? legacySession.shipping_details;
+  const shippingAddress = stripeAddrToJson(destination?.address, destination?.name);
 
   const subtotal = session.amount_subtotal ?? 0;
   const total = session.amount_total ?? 0;
@@ -206,9 +201,9 @@ async function sendConfirmationEmail(
   const text = [
     "Thank you, Sister.",
     "",
-    `Your order is confirmed. A beautiful veil is on its way to you — and ${totalVeils} matching ${veilWord} will be gifted to a sister in need.`,
+    `Your order is confirmed. We’ll prepare your order and set aside ${totalVeils} matching ${veilWord} for our giving mission.`,
     "",
-    "We'll send you an update when your gifted veil is assigned to a destination church. Later, you'll receive a photo of the sisters who received your gift.",
+    "Visit the Journey page to learn about the communities that receive gifted veils.",
     "",
     "Buy one. Give one. — Lace by La Luz",
   ].join("\n");
@@ -216,13 +211,12 @@ async function sendConfirmationEmail(
     <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 40px 20px;">
       <h1 style="font-size: 28px; color: #2C2527; margin-bottom: 8px;">Thank You, Sister</h1>
       <p style="color: #8B7A7E; font-size: 15px; line-height: 1.8;">
-        Your order is confirmed. A beautiful veil is on its way to you — and
-        ${totalVeils} matching ${veilWord} will be gifted to a sister in need.
+        Your order is confirmed. We’ll prepare your order and set aside
+        ${totalVeils} matching ${veilWord} for our giving mission.
       </p>
       <hr style="border: none; border-top: 1px solid #E8E0DC; margin: 24px 0;" />
       <p style="color: #8B7A7E; font-size: 13px; line-height: 1.8;">
-        We&apos;ll send you an update when your gifted veil is assigned to a destination church.
-        Later, you&apos;ll receive a photo of the sisters who received your gift.
+        Visit the Journey page to learn about the communities that receive gifted veils.
       </p>
       <p style="color: #C9A96E; font-size: 12px; margin-top: 32px; text-align: center;">
         Buy one. Give one. — Lace by La Luz
@@ -265,14 +259,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
+    const session = event.data.object;
+    // Delayed payment methods may complete Checkout before the money clears.
+    // Only the later paid event should create an order, gift or receipt.
+    if (session.payment_status !== "paid") {
+      return NextResponse.json({ received: true });
+    }
     const db = getLaceDb();
     if (!db) {
-      console.warn(
-        "[webhook] checkout completed but no DB configured; skipping persistence",
-      );
-      return NextResponse.json({ received: true, persisted: false });
+      // Ask Stripe to retry instead of silently losing a paid order.
+      return NextResponse.json({ error: "Storage unavailable" }, { status: 503 });
     }
     const items = await stripe.checkout.sessions.listLineItems(session.id, {
       expand: ["data.price.product"],

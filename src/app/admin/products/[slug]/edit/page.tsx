@@ -1,61 +1,39 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { getProductBySlug, listProducts } from "@/lib/lace/queries";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import { readCatalog } from "@/lib/lace/catalog-data";
 import ProductForm from "../../ProductForm";
+import VariantStock from "../../VariantStock";
 
 export const dynamic = "force-dynamic";
 
-interface PageProps {
-  params: Promise<{ slug: string }>;
-}
-
-export default async function EditProductPage({ params }: PageProps) {
-  const { slug: raw } = await params;
-  const slug = decodeURIComponent(raw).toLowerCase();
-
-  // getProductBySlug only returns active rows. If it misses, look in
-  // the full catalog (activeOnly:false) so archived products are
-  // still editable from this page.
-  const active = await getProductBySlug(slug);
-  let editable = active;
-  if (!editable) {
-    const all = await listProducts({ activeOnly: false });
-    editable = all.find((p) => p.slug === slug) ?? null;
-  }
-  if (!editable) notFound();
-  const isActive = active !== null;
+export default async function EditProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { products, demo } = await readCatalog(slug);
+  const product = products[0];
+  if (!product) notFound();
 
   return (
-    <div className="max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href="/admin/products"
-          className="inline-flex items-center gap-1.5 text-xs text-warm-gray hover:text-charcoal mb-3"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          All products
+    <div className="max-w-4xl space-y-6">
+      <header>
+        <Link href="/admin/products" className="inline-flex items-center gap-2 text-sm text-warm-gray hover:text-burgundy mb-4">
+          <ArrowLeft size={15} /> All products
         </Link>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="font-heading text-3xl text-charcoal mb-1">
-              {editable.name}
-            </h1>
-            <p className="text-sm text-warm-gray">
-              {isActive
-                ? "Live on the storefront."
-                : "Archived — hidden from the shop until restored."}
-            </p>
-          </div>
-          {!isActive && (
-            <span className="text-[10px] uppercase tracking-[0.18em] bg-amber-50 border border-amber-200 text-amber-900 rounded-full px-3 py-1.5">
-              Archived
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-4xl text-ink break-words">{product.name}</h1>
+          {product.active && (
+            <Link className="inline-flex items-center gap-2 text-burgundy text-sm" href={`/product/${product.slug}`}>
+              View in shop <ExternalLink size={15} />
+            </Link>
           )}
         </div>
-      </div>
-
-      <ProductForm mode="edit" initial={editable} isActive={isActive} />
+        <p className="text-sm text-warm-gray mt-2">
+          {demo ? "Read-only demo. The quantities and SKUs below are examples." :
+            product.active ? "Published in the shop." : "Hidden from the shop until you publish."}
+        </p>
+      </header>
+      <VariantStock product={product} demo={demo} />
+      <ProductForm mode="edit" initial={product} demo={demo} />
     </div>
   );
 }

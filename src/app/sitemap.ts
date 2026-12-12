@@ -1,3 +1,4 @@
+import { EDITIONS } from "@/lib/traveler";
 import type { MetadataRoute } from "next";
 import { listProducts } from "@/lib/lace/queries";
 import { JOURNAL_POSTS } from "@/lib/journal";
@@ -11,6 +12,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [
     { path: "/", priority: 1.0, change: "weekly" as const },
     { path: "/shop", priority: 0.95, change: "weekly" as const },
+    { path: "/traveler", priority: 0.95, change: "weekly" as const },
+    { path: "/traveler/contribute", priority: 0.7, change: "monthly" as const },
+    ...EDITIONS.map(({ href: path }) => ({ path, priority: 0.85, change: "monthly" as const })),
     { path: "/story", priority: 0.85, change: "monthly" as const },
     { path: "/mission", priority: 0.9, change: "monthly" as const },
     { path: "/journey", priority: 0.9, change: "monthly" as const },

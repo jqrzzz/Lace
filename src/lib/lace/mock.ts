@@ -309,7 +309,7 @@ export const MOCK_BRIEFING = {
   dayLabel: "Sunday, April 12",
   newOrders: 2,
   revenueCents: 16600,
-  unshippedOrders: 1,
+  unshippedOrders: MOCK_ORDERS.filter(o => ["paid", "processing"].includes(o.status)).length,
   pendingApprovals: 3,
   newInboxMessages: 2,
   newSubscribers: 7,

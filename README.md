@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lace by La Luz
 
-## Getting Started
+A Next.js storefront for lace veils, a matching gift program and a studio inbox. The **Traveler Collection** invites visitors to collect designs inspired by church communities and suggest the next destination.
 
-First, run the development server:
+[View the six-page lookbook](public/brand/traveler-collection.pdf) · [Review the sample brief](TRAVELER.md) · [Browse the logo and label artwork](public/brand)
 
-```bash
+## Run a preview
+
+Use Node.js 24 and npm 11. The project serves Inter and Cormorant Garamond locally. Leave the provider settings unset for a local preview. Values in [.env.example](.env.example) illustrate the format only.
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start at [localhost:3000](http://localhost:3000). The preview uses example catalog and admin data. It can prepare a contributor email for the visitor to send. Checkout requires a configured store.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Route | What to try |
+| --- | --- |
+| `/` and `/traveler` | Switch cities, open a design and compare the embroidery, drape and woven label. |
+| `/traveler/guadalajara` | Print a 4 × 6 inch keepsake, save the stamp or read the example giving story. |
+| `/traveler/passport` | Review or remove saved designs. Clearing browser storage removes them. |
+| `/traveler/contribute` | Suggest a church detail or share a memory for private review. |
+| `/admin/inbox?filter=traveler` | Review submissions, save a draft and follow up manually. |
+| `/shop` and `/cart` | Choose a color and quantity, add a gift note and check shipping. |
+| `/press` | Download the logo, rosette and lookbook. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Opening the studio
 
-## Learn More
+The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge design** opens the embroidery, drape and label gallery.
 
-To learn more about Next.js, take a look at the following resources:
+## A working day in the store
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+In a local preview, [open the admin overview](http://localhost:3000/admin). The sample period ends on April 12, 2026. Demo inventory and deliveries are examples. Use **Quick switch** or Ctrl/⌘ + K to find a page or playbook.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Task | Where to go | What to check |
+| --- | --- | --- |
+| Review sales | `/admin` | Switch between 7 and 14 days. Select a day for its total or export the period as a CSV. Order count includes all orders placed. Sales sum paid, processing, shipped and delivered totals including shipping and taxes. Use Stripe for settlement and refunds. |
+| Pack orders | `/admin/orders?status=to-ship` | Start with the oldest paid or processing order. Search by name, order number, email or tracking number. Verify the recipient, note and quantities. **Print packing slip** omits prices. Older orders can lack a recipient name and require verification. |
+| Check stock | `/admin/products` | Search by SKU, color or product. Review low and sold-out colors. In a connected store, owners can set the count and warning threshold per color. Staff can view the catalog. Confirm any initial value of 999 against actual supply. |
+| Add a product | `/admin/products/new` | An owner creates a hidden draft, adds colors and quantities, checks pricing, then publishes it. All colors use one price. Featured styles get priority in the three available homepage positions, in catalog order. |
+| Review contributions | `/admin/inbox?filter=traveler` | Follow up manually. Ask for separate permission before publishing a story or using a proposed detail. |
+| Track gifts | `/admin/mission` | Pending, assigned and delivered quantities count individual veils. Assigned includes shipments still traveling. Open a list to inspect the corresponding gift records. |
+| Prepare assistant tasks | `/admin/playbooks` | Review and edit the prompt before sending. The preview leaves sending off. In the connected store, inspect the resulting chat and review proposed actions in Approvals. |
 
-## Deploy on Vercel
+## Check a change
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm start
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The tests cover the edition assets, passport recovery, consent and inbox filtering, admin permissions, order calculations and payment handling. They use doubles for external services. Repeat the visitor flows above at phone and desktop widths against the production build.
+
+## Connect a store
+
+Use a staging project and test credentials first. Keep secrets in untracked `.env.local` or the host's environment settings. Set `NEXT_PUBLIC_SITE_URL` to the intended origin before building. Rebuild when changing any public variable.
+
+1. **Database and access.** For a new Supabase project, review and apply [migrations 0001 through 0009](supabase/migrations) in order. Review the seed data before using it. For an existing database, check the applied history first. Expose the `lace` schema in the Data API, configure Auth redirect URLs, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`.
+2. **Owner.** Set `LACE_OWNER_EMAIL` before the owner's first verified sign-in. Check every owner and staff link in `lace.app_users` against Supabase Auth, particularly any first visitor promoted by older versions. The setting does not rewrite existing roles. Test that an unrelated signed-in account cannot read the inbox.
+3. **Messages.** Confirm the studio controls `hello@lacebylaluz.com`. Configure `RESEND_API_KEY` with a verified `LACE_FROM_EMAIL` for notifications and replies. See the example environment file for sender name and reply-to overrides. With just Supabase, staff can receive submissions and save drafts. With just Resend, submissions go to the support mailbox. With neither, the visitor must send the prepared email themselves.
+4. **Checkout.** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Register `/api/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `payment_intent.payment_failed`. The server checks the live catalog, variant stock and prices before starting a session. Shipping is US only and costs $5.99 below a $75 subtotal. Confirm both shipping tiers, delayed payment, webhook retries, gift notes and the resulting order and matching gift records in staging.
+5. **Optional services.** `ANTHROPIC_API_KEY` enables live assistant responses. `NEXT_PUBLIC_GA_ID` enables analytics. Review the privacy notice and actual data flows before enabling either.
+
+## Before accepting orders
+
+- Verify inventory, images, margins, shipping promises, returns and gift commitments. Traveler designs stay in preview until the studio approves samples and creates real catalog variants. The Journey map currently illustrates example records.
+- Plan for concurrent orders. Checking stock at checkout does not reserve or decrement it. Reconcile orders, order lines and mission gifts against Stripe. These are separate writes, and a retry after a partial write can skip missing rows. Make this transaction atomic or add reconciliation before scaling up.
+- Run a full staging purchase, refund and contributor round trip. Verify mail delivery to a controlled address and make sure private submissions stay out of public pages and assistant drafting.
+- The [May 2026 audit](AUDIT.md) is a historical snapshot. Recheck the specific finding against current code and provider configuration before relying on it.

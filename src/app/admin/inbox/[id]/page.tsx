@@ -34,13 +34,14 @@ export default async function InboxDetailPage({ params }: PageProps) {
   const m = await getInboxMessageWithContext(id);
   if (!m) notFound();
 
+  const traveler = m.tags?.includes("traveler") ?? false;
   const audit = await listAuditForEntity("inbox_message", m.id);
 
   return (
-    <div>
+    <div className="@container wrap-anywhere">
       <div className="mb-6">
         <Link
-          href="/admin/inbox"
+          href={traveler ? "/admin/inbox?filter=traveler" : "/admin/inbox"}
           className="inline-flex items-center gap-1.5 text-xs text-warm-gray hover:text-charcoal mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -65,6 +66,16 @@ export default async function InboxDetailPage({ params }: PageProps) {
 
       <div className="grid lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
+          {traveler && (
+            <aside className="rounded-2xl border border-border bg-cream p-5">
+              <h2 className="text-lg text-burgundy">Traveler Collection · Private review</h2>
+              <p className="mt-2 text-sm leading-relaxed text-warm-gray">
+                The contributor agreed to private review and email follow-up only.
+                Verify the church details and get separate permission before publishing
+                their words or using the idea in a design. Keep this note out of AI chats.
+              </p>
+            </aside>
+          )}
           {/* Message body */}
           <div className="bg-white rounded-2xl border border-border-light p-5">
             <div className="flex items-center gap-2 mb-3">
@@ -85,6 +96,7 @@ export default async function InboxDetailPage({ params }: PageProps) {
             initialDraft={m.reply_draft}
             replySent={m.reply_sent}
             customerName={m.name}
+            traveler={traveler}
           />
 
           {/* Timeline */}
@@ -133,7 +145,7 @@ export default async function InboxDetailPage({ params }: PageProps) {
             </a>
           </div>
 
-          {m.customer ? (
+          {traveler ? null : m.customer ? (
             <div className="bg-white rounded-2xl border border-border-light p-5">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[11px] uppercase tracking-wide text-warm-gray">

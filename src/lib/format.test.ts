@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { formatPrice } from "./utils";
 import {
   formatCents,
   formatCentsExact,
@@ -8,6 +9,14 @@ import {
   timeAgo,
   timeLeft,
 } from "./format";
+
+describe("storefront prices", () => {
+  it("keeps cents on shipping-inclusive totals and fractional prices", () => {
+    expect(formatPrice(49 + 5.99)).toBe("$54.99");
+    expect(formatPrice(49.5)).toBe("$49.50");
+    expect(formatPrice(49)).toBe("$49");
+  });
+});
 
 describe("formatCents", () => {
   it("formats whole dollars from cents", () => {

@@ -54,6 +54,20 @@ export default function PrivacyPolicyPage() {
 
             <div>
               <h2 className="font-heading text-2xl text-charcoal mb-4">
+                Traveler Collection
+              </h2>
+              <p className="text-warm-gray leading-[1.8]">
+                Your passport stores saved designs in this browser. Remove a
+                stamp or clear local site data to delete it. When you submit a
+                contribution, we keep your contact details, the church and
+                location you share, and your note for private review and
+                follow-up. We ask separately before publishing your story or
+                using your design. Please leave out other people’s personal details.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-heading text-2xl text-charcoal mb-4">
                 Payment Information
               </h2>
               <div
@@ -89,8 +103,7 @@ export default function PrivacyPolicyPage() {
               />
               <p className="text-warm-gray leading-[1.8]">
                 We use your information to fulfill your order, send shipping
-                confirmations, and let you know when your gifted veil reaches
-                its destination church. If you sign up for our newsletter,
+                confirmations, and handle questions about your order. If you sign up for our newsletter,
                 we&apos;ll send occasional updates about new veils, mission
                 stories, and special offers. You can unsubscribe at any time
                 with one click.
@@ -125,9 +138,9 @@ export default function PrivacyPolicyPage() {
               />
               <p className="text-warm-gray leading-[1.8]">
                 Your personal information is never sold, rented, or traded to
-                third parties. Period. We only share what&apos;s necessary with
-                our shipping carrier to deliver your order and with Stripe to
-                process your payment. That&apos;s it.
+                third parties. Period. We use service providers for site hosting, storage, email delivery,
+                payments and shipping. Please avoid sharing sensitive information
+                with the automated concierge.
               </p>
             </div>
 

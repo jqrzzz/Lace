@@ -135,12 +135,14 @@ function toProduct(row: ProductDbRow): Product {
       color: v.variant_name,
       colorHex: colorHexFor(v.variant_name),
       inStock: v.stock > 0,
+      stock: v.stock,
     }));
   return {
     // Storefront treats slug as the public identifier (cart items
     // reference it, the URL uses it). Keep id===slug for compat with
     // the existing checkout / cart flow.
     id: row.slug,
+    featured: row.featured,
     slug: row.slug,
     name: row.name,
     tagline: row.subtitle ?? row.hero_copy ?? "",
@@ -187,6 +189,33 @@ export async function listProducts(opts?: {
   return ((data ?? []) as unknown as ProductDbRow[]).map(toProduct);
 }
 
+// Checkout must use live stock and exact integer prices. Demo products are
+// for browsing only, even if a Stripe key happens to be configured.
+export async function getCheckoutCatalog(slugs: string[]) {
+  const db = getLaceDb();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("products")
+    .select("slug, name, price_cents, product_variants ( sku, variant_name, stock, price_cents )")
+    .eq("active", true)
+    .in("slug", slugs);
+  if (error) {
+    console.error("[queries] checkout catalog failed:", error);
+    return null;
+  }
+  return data as Array<{
+    slug: string;
+    name: string;
+    price_cents: number;
+    product_variants: Array<{
+      sku: string;
+      variant_name: string;
+      stock: number;
+      price_cents: number | null;
+    }>;
+  }>;
+}
+
 export async function getProductBySlug(
   slug: string,
 ): Promise<Product | null> {
@@ -207,7 +236,7 @@ export async function getProductBySlug(
 
 // ── Orders ─────────────────────────────────────────────────────
 
-interface OrderRow {
+export interface OrderRow {
   id: string;
   order_number: string | null;
   customer_name: string | null;
@@ -217,10 +246,13 @@ interface OrderRow {
   created_at: string;
   shipped_at: string | null;
   tracking_number: string | null;
-  order_items: { id: string }[] | null;
+  order_items: { quantity: number }[] | null;
 }
 
-function toOrderSummary(r: OrderRow): OrderSummary {
+export const ORDER_SUMMARY_COLS =
+  "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(quantity)";
+
+export function toOrderSummary(r: OrderRow): OrderSummary {
   return {
     id: r.id,
     order_number: r.order_number ?? r.id.slice(0, 8),
@@ -228,7 +260,7 @@ function toOrderSummary(r: OrderRow): OrderSummary {
     customer_email: r.customer_email,
     status: r.status,
     total_cents: r.total_cents,
-    item_count: r.order_items?.length ?? 0,
+    item_count: r.order_items?.reduce((n, item) => n + item.quantity, 0) ?? 0,
     created_at: r.created_at,
     shipped_at: r.shipped_at,
     tracking_number: r.tracking_number,
@@ -249,9 +281,7 @@ export async function listOrders(opts?: {
 
   let q = db
     .from("orders")
-    .select(
-      "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(id)",
-    )
+    .select(ORDER_SUMMARY_COLS)
     .order("created_at", { ascending: false });
   if (opts?.status) q = q.eq("status", opts.status);
   if (opts?.limit) q = q.limit(opts.limit);
@@ -279,6 +309,7 @@ interface OrderFullDbRow {
   total_cents: number;
   currency: string;
   shipping_address: OrderShippingAddress | null;
+  gift_flag: string | null;
   gift_note: string | null;
   internal_notes: string | null;
   customer_id: string | null;
@@ -322,6 +353,7 @@ const ORDER_FULL_COLS = `
   tracking_number, carrier,
   subtotal_cents, shipping_cents, tax_cents, discount_cents, total_cents, currency,
   shipping_address, gift_note, internal_notes,
+  gift_flag:metadata->stripe_session_metadata->>is_gift,
   customer_id, customer_email, customer_name,
   order_items ( id, sku, name, variant_name, unit_price_cents, quantity, line_total_cents ),
   mission_gifts ( id, quantity, status, allocated_at, shipped_at, delivered_at,
@@ -381,6 +413,7 @@ function toOrderFull(r: OrderFullDbRow): OrderFull {
     total_cents: r.total_cents,
     currency: r.currency,
     shipping_address: r.shipping_address,
+    is_gift: r.gift_flag === "true" || Boolean(r.gift_note),
     gift_note: r.gift_note,
     internal_notes: r.internal_notes,
     customer,
@@ -413,6 +446,7 @@ export async function getOrderFull(
       total_cents: summary.total_cents,
       currency: "USD",
       shipping_address: null,
+      is_gift: false,
       gift_note: null,
       internal_notes: null,
       customer: {
@@ -448,9 +482,7 @@ export async function getOrder(
   }
   const { data, error } = await db
     .from("orders")
-    .select(
-      "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(id)",
-    )
+    .select(ORDER_SUMMARY_COLS)
     .eq("order_number", orderNumber)
     .maybeSingle();
   if (error) {
@@ -612,6 +644,7 @@ export async function getCustomerFull(
   const { data: msgRows } = await db
     .from("contact_messages")
     .select("id, subject, message, status, created_at")
+    .not("tags", "cs", "{traveler}")
     .eq("email", c.email)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -659,25 +692,66 @@ export async function getCustomerFull(
 
 // ── Inbox ──────────────────────────────────────────────────────
 
-export async function listInbox(
-  status?: InboxMessage["status"],
-): Promise<InboxMessage[]> {
-  const rows = await listInboxStore();
-  return status ? rows.filter((m) => m.status === status) : rows;
+const INBOX_COLUMNS = "id, name, email, subject, message, status, reply_draft, created_at";
+export const INBOX_PAGE_SIZE = 25;
+
+// The dashboard and Vela (including playbooks) share this general inbox.
+// Only the dedicated admin review pages read private submissions.
+export async function listInbox(status?: InboxStatus): Promise<InboxMessage[]> {
+  const db = getLaceDb();
+  if (!db) {
+    const rows = await listInboxStore();
+    return rows.filter((m) => !m.tags?.includes("traveler") && (!status || m.status === status));
+  }
+  const query = db.from("contact_messages").select(INBOX_COLUMNS)
+    .not("tags", "cs", "{traveler}").order("created_at", { ascending: false });
+  if (status) query.eq("status", status);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as InboxMessage[];
 }
 
-interface InboxDetailDbRow {
-  id: string;
-  name: string;
-  email: string;
-  subject: string | null;
-  message: string;
-  status: InboxStatus;
-  reply_draft: string | null;
-  reply_sent: string | null;
-  replied_at: string | null;
-  created_at: string;
+// A tool call can specify an arbitrary id even if the message was never listed.
+export async function canDraftWithVela(id: unknown): Promise<boolean> {
+  if (typeof id !== "string" || !id) return false;
+  const db = getLaceDb();
+  if (!db) return (await listInbox()).some((m) => m.id === id);
+  const { data, error } = await db.from("contact_messages").select("id")
+    .eq("id", id).not("tags", "cs", "{traveler}").maybeSingle();
+  return !error && !!data;
 }
+
+export async function getInboxPage(travelerOnly: boolean, page: number) {
+  const db = getLaceDb();
+  const start = (page - 1) * INBOX_PAGE_SIZE;
+  if (!db) {
+    const rows = travelerOnly ? [] : await listInbox();
+    return {
+      messages: rows.slice(start, start + INBOX_PAGE_SIZE),
+      total: rows.length, travelerCount: 0, demo: true,
+    };
+  }
+
+  // Filter at the database before pagination. Counts cover the full selection,
+  // including Traveler notes older than the current page of general mail.
+  const query = db.from("contact_messages").select(`${INBOX_COLUMNS}, tags`, { count: "exact" })
+    .order("created_at", { ascending: false }).order("id").range(start, start + INBOX_PAGE_SIZE - 1);
+  if (travelerOnly) query.contains("tags", ["traveler"]);
+  const [rows, traveler] = await Promise.all([
+    query,
+    travelerOnly ? null : db.from("contact_messages").select("id", { count: "exact", head: true })
+      .contains("tags", ["traveler"]),
+  ]);
+  if (rows.error || traveler?.error) throw rows.error ?? traveler?.error;
+  return {
+    messages: rows.data as InboxMessage[],
+    total: rows.count ?? 0,
+    travelerCount: (travelerOnly ? rows.count : traveler?.count) ?? 0,
+    demo: false,
+  };
+}
+
+type InboxDetailDbRow = Omit<InboxMessageDetail, "customer">;
 
 /** Inbox detail: message + sender's customer profile + last few orders. */
 export async function getInboxMessageWithContext(
@@ -688,26 +762,12 @@ export async function getInboxMessageWithContext(
     const all = await listInboxStore();
     const m = all.find((x) => x.id === id);
     if (!m) return null;
-    return {
-      id: m.id,
-      name: m.name,
-      email: m.email,
-      subject: m.subject,
-      message: m.message,
-      status: m.status,
-      reply_draft: m.reply_draft,
-      reply_sent: null,
-      replied_at: null,
-      created_at: m.created_at,
-      customer: null,
-    };
+    return { ...m, reply_sent: null, replied_at: null, customer: null };
   }
 
   const { data: msgRow, error: msgErr } = await db
     .from("contact_messages")
-    .select(
-      "id, name, email, subject, message, status, reply_draft, reply_sent, replied_at, created_at",
-    )
+    .select(`${INBOX_COLUMNS}, tags, reply_sent, replied_at`)
     .eq("id", id)
     .maybeSingle();
   if (msgErr || !msgRow) {
@@ -715,6 +775,7 @@ export async function getInboxMessageWithContext(
     return null;
   }
   const m = msgRow as InboxDetailDbRow;
+  if (m.tags?.includes("traveler")) return { ...m, customer: null };
 
   // Best-effort customer lookup by email (citext, so case-insensitive).
   const { data: cRow } = await db
@@ -769,19 +830,7 @@ export async function getInboxMessageWithContext(
     };
   }
 
-  return {
-    id: m.id,
-    name: m.name,
-    email: m.email,
-    subject: m.subject,
-    message: m.message,
-    status: m.status,
-    reply_draft: m.reply_draft,
-    reply_sent: m.reply_sent,
-    replied_at: m.replied_at,
-    created_at: m.created_at,
-    customer,
-  };
+  return { ...m, customer };
 }
 
 // ── Mission ────────────────────────────────────────────────────

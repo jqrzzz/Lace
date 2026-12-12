@@ -2,6 +2,7 @@ export interface ProductVariant {
   color: string;
   colorHex: string;
   inStock: boolean;
+  stock?: number;
 }
 
 /**
@@ -22,6 +23,7 @@ export type PersonalityTag =
   | "bold";
 
 export interface Product {
+  featured?: boolean;
   id: string;
   slug: string;
   name: string;

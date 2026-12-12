@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import ProductPortrait from "@/components/shop/ProductPortrait";
 import {
   ArrowLeft,
   Minus,
@@ -13,7 +14,9 @@ import {
   Lock,
   Loader2,
 } from "lucide-react";
+import { unitLimit } from "@/lib/storefront-catalog";
 import { useCart, GIFT_MESSAGE_MAX } from "@/lib/cart";
+import { rememberCheckout } from "@/lib/checkout-cart";
 import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/utils";
 
@@ -46,6 +49,7 @@ export default function CartPage() {
       });
       const data = await res.json();
       if (data.url) {
+        rememberCheckout(data.sessionId, cart);
         window.location.assign(data.url);
       } else {
         setCheckoutError(data.error || "Something went wrong. Please try again.");
@@ -106,20 +110,24 @@ export default function CartPage() {
             {cart.items.map((item, i) => (
               <div
                 key={`${item.productId}-${item.color}`}
-                className={`flex gap-5 p-5 luxury-card rounded-2xl animate-fade-up stagger-${Math.min(i + 1, 6)}`}
+                className={`flex gap-3 p-3 sm:gap-5 sm:p-5 border border-border animate-fade-up stagger-${Math.min(i + 1, 6)}`}
               >
-                <Link href={`/product/${item.slug}`}>
-                  <div
-                    className={`w-24 h-28 sm:w-28 sm:h-32 rounded-xl bg-gradient-to-br ${item.gradient} flex-shrink-0 product-lace overflow-hidden relative`}
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent" />
-                  </div>
+                <Link
+                  href={{ pathname: `/product/${item.slug}`, query: { color: item.color } }}
+                  aria-label={`View ${item.name} in ${item.color}`}
+                >
+                  <ProductPortrait
+                    slug={item.slug}
+                    gradient={item.gradient}
+                    size="thumbnail"
+                    className="w-16 h-24 sm:w-28 sm:h-32"
+                  />
                 </Link>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <Link href={`/product/${item.slug}`}>
+                      <Link href={{ pathname: `/product/${item.slug}`, query: { color: item.color } }}>
                         <h3 className="font-heading text-lg text-charcoal hover:text-burgundy transition-colors duration-200">
                           {item.name}
                         </h3>
@@ -130,16 +138,18 @@ export default function CartPage() {
                     </div>
                     <button
                       onClick={() => cart.removeItem(item.productId, item.color)}
+                      aria-label={`Remove ${item.name} in ${item.color}`}
                       className="p-1.5 text-soft-gray hover:text-burgundy hover:bg-blush/20 rounded-full transition-all duration-200"
                     >
                       <X className="w-4 h-4" strokeWidth={1.5} />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="inline-flex items-center border border-border rounded-full overflow-hidden">
+                  <div className="flex flex-wrap gap-2 items-center justify-between mt-4">
+                    <div className="inline-flex items-center border border-border overflow-hidden">
                       <button
                         onClick={() => cart.updateQuantity(item.productId, item.color, item.quantity - 1)}
+                        aria-label={`Decrease quantity of ${item.name} in ${item.color}`}
                         className="w-9 h-9 flex items-center justify-center text-warm-gray hover:text-charcoal hover:bg-pearl/50 transition-all duration-200"
                       >
                         <Minus className="w-3 h-3" strokeWidth={1.5} />
@@ -147,6 +157,8 @@ export default function CartPage() {
                       <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
                       <button
                         onClick={() => cart.updateQuantity(item.productId, item.color, item.quantity + 1)}
+                        aria-label={`Increase quantity of ${item.name} in ${item.color}`}
+                        disabled={item.quantity >= unitLimit(item.stock)}
                         className="w-9 h-9 flex items-center justify-center text-warm-gray hover:text-charcoal hover:bg-pearl/50 transition-all duration-200"
                       >
                         <Plus className="w-3 h-3" strokeWidth={1.5} />
@@ -161,7 +173,7 @@ export default function CartPage() {
             ))}
 
             {/* Gift options — this is a gifting brand; let the buyer gift too. */}
-            <div className="luxury-card rounded-2xl p-5">
+            <div className="bg-cream border border-border p-5">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -208,7 +220,7 @@ export default function CartPage() {
 
           {/* Order Summary */}
           <div className="lg:col-span-1 animate-fade-up stagger-2">
-            <div className="luxury-card rounded-2xl p-6 sticky top-28">
+            <div className="bg-cream border border-border p-6 lg:sticky lg:top-28">
               <h2 className="font-heading text-xl text-charcoal mb-2">
                 Order Summary
               </h2>
@@ -243,7 +255,7 @@ export default function CartPage() {
               <button
                 onClick={handleCheckout}
                 disabled={checkoutLoading}
-                className="btn-luxe w-full py-4 bg-burgundy text-white text-sm tracking-[0.06em] rounded-full flex items-center justify-center gap-2 mb-3 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="btn-luxe w-full py-4 bg-burgundy text-white text-sm tracking-[0.06em] flex items-center justify-center gap-2 mb-3 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {checkoutLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Processing…</>

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { unitLimit } from "./storefront-catalog";
 import { persist } from "zustand/middleware";
 
 export interface CartItem {
@@ -7,6 +8,7 @@ export interface CartItem {
   price: number;
   color: string;
   quantity: number;
+  stock?: number;
   slug: string;
   gradient: string;
 }
@@ -23,7 +25,7 @@ interface CartState {
   openCart: () => void;
   closeCart: () => void;
   toggleCart: () => void;
-  addItem: (item: Omit<CartItem, "quantity">) => void;
+  addItem: (item: Omit<CartItem, "quantity">, units?: number) => void;
   removeItem: (productId: string, color: string) => void;
   updateQuantity: (productId: string, color: string, quantity: number) => void;
   setIsGift: (isGift: boolean) => void;
@@ -45,23 +47,25 @@ export const useCart = create<CartState>()(
       closeCart: () => set({ isOpen: false }),
       toggleCart: () => set((s) => ({ isOpen: !s.isOpen })),
 
-      addItem: (item) =>
+      addItem: (item, units = 1) =>
         set((state) => {
           const existing = state.items.find(
             (i) => i.productId === item.productId && i.color === item.color
           );
+          const quantity = (existing?.quantity ?? 0) + units;
+          if (!Number.isInteger(units) || units < 1 || quantity > unitLimit(item.stock)) return state;
           if (existing) {
             return {
               items: state.items.map((i) =>
                 i.productId === item.productId && i.color === item.color
-                  ? { ...i, quantity: i.quantity + 1 }
+                  ? { ...item, quantity }
                   : i
               ),
               isOpen: true,
             };
           }
           return {
-            items: [...state.items, { ...item, quantity: 1 }],
+            items: [...state.items, { ...item, quantity }],
             isOpen: true,
           };
         }),
@@ -81,7 +85,8 @@ export const useCart = create<CartState>()(
                   (i) => !(i.productId === productId && i.color === color)
                 )
               : state.items.map((i) =>
-                  i.productId === productId && i.color === color
+                  i.productId === productId && i.color === color &&
+                    Number.isInteger(quantity) && quantity <= unitLimit(i.stock)
                     ? { ...i, quantity }
                     : i
                 ),

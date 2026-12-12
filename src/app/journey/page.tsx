@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EDITIONS } from "@/lib/traveler";
 import type { Metadata } from "next";
 import { Heart, MapPin, Plane, Sparkles, ArrowRight, Globe2 } from "lucide-react";
 import Reveal from "@/components/ui/Reveal";
@@ -42,8 +43,8 @@ export default function JourneyPage() {
             <span className="italic text-burgundy">Every Veil</span>
           </h1>
           <p className="text-lg text-warm-gray max-w-xl mx-auto leading-relaxed">
-            From Bali artisans to sisters across the world — trace the path
-            of every veil we make, and every veil we gift.
+            From Bali to Guadalajara, follow the making of a veil. Our map uses
+            example deliveries and stories to illustrate how giving works.
           </p>
         </div>
       </section>
@@ -54,7 +55,7 @@ export default function JourneyPage() {
           <Reveal>
             <div className="text-center mb-12">
               <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-                Our Reach So Far
+                Giving preview · Sample figures
               </p>
               <h2 className="font-heading text-3xl sm:text-4xl text-charcoal">
                 A Century of Faith,{" "}
@@ -89,15 +90,15 @@ export default function JourneyPage() {
           <Reveal>
             <div className="text-center mb-12">
               <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-                Interactive Atlas
+                Interactive atlas · Sample destinations
               </p>
               <h2 className="font-heading text-3xl sm:text-4xl text-charcoal mb-4">
                 Where Every Veil <span className="italic text-burgundy">Travels</span>
               </h2>
               <div className="gold-line mx-auto mb-5" />
               <p className="text-warm-gray max-w-xl mx-auto leading-relaxed">
-                Each arc connects our workshop to a community of sisters who
-                received a gifted veil. Click any pin to read their story.
+                Each arc connects our workshop to a sister community.
+                Choose any pin to read an example of a delivery.
               </p>
             </div>
           </Reveal>
@@ -153,7 +154,7 @@ export default function JourneyPage() {
                 icon: Plane,
                 title: "Around the World",
                 sub: "Where the gift arrives",
-                desc: "For every veil purchased, one is gifted to a sister in a growing church community — across three continents and counting.",
+                desc: "For every veil purchased, one is gifted to a sister in a growing church community — in another part of the world.",
               },
             ].map((s, i) => (
               <Reveal key={s.step} delay={i * 0.12}>
@@ -197,8 +198,8 @@ export default function JourneyPage() {
               </h2>
               <div className="gold-line mx-auto mb-5" />
               <p className="text-warm-gray max-w-xl mx-auto leading-relaxed">
-                From Guadalajara to Nairobi, each delivery is a small
-                ceremony — blessed, welcomed, and shared.
+                These stories illustrate the journey of a gift. Look for a link
+                to the Traveler design inspired by each featured city.
               </p>
             </div>
           </Reveal>
@@ -206,7 +207,7 @@ export default function JourneyPage() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {GIFTED_COMMUNITIES.map((c, i) => (
               <Reveal key={c.id} delay={(i % 3) * 0.08}>
-                <article className="luxury-card rounded-2xl overflow-hidden h-full flex flex-col">
+                <article id={c.id} className="luxury-card rounded-2xl overflow-hidden h-full flex flex-col">
                   {/* Photo placeholder with gradient */}
                   <div
                     className={`relative aspect-[4/3] bg-gradient-to-br ${c.accentGradient} overflow-hidden product-lace-trim`}
@@ -221,7 +222,7 @@ export default function JourneyPage() {
                     </div>
                     <div className="absolute bottom-4 left-4 right-4 text-white">
                       <p className="text-[10px] tracking-[0.25em] uppercase font-medium text-white/80">
-                        {c.region}
+                        {c.region} · Example
                       </p>
                       <p className="font-heading text-xl">{c.city}</p>
                     </div>
@@ -235,8 +236,8 @@ export default function JourneyPage() {
                       {c.community}
                     </h3>
                     <p className="text-[10px] tracking-[0.2em] uppercase text-gold mb-3 font-medium">
-                      {new Date(c.date + "-01").toLocaleDateString("en-US", {
-                        month: "long",
+                      {new Date(c.date + "-01T00:00:00Z").toLocaleDateString("en-US", {
+                        month: "long", timeZone: "UTC",
                         year: "numeric",
                       })}
                     </p>
@@ -244,6 +245,11 @@ export default function JourneyPage() {
                     <p className="text-sm text-warm-gray leading-relaxed italic">
                       &ldquo;{c.story}&rdquo;
                     </p>
+                    {EDITIONS.filter(e => e.communityId === c.id).map(e => (
+                      <Link key={e.slug} className="studio-link mt-3" href={e.href}>
+                        Preview the {e.city} veil <ArrowRight />
+                      </Link>
+                    ))}
                   </div>
                 </article>
               </Reveal>
@@ -253,13 +259,13 @@ export default function JourneyPage() {
           <Reveal delay={0.2}>
             <div className="text-center mt-14">
               <p className="text-sm text-warm-gray mb-4 italic">
-                More stories coming as each shipment arrives.
+                Have a detail from a church visit to share?
               </p>
               <Link
-                href="/mission"
+                href="/traveler/contribute"
                 className="inline-flex items-center gap-2 text-sm font-medium text-burgundy hover:text-burgundy/70 group transition-colors"
               >
-                Learn About Our Mission
+                Share a travel story
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>

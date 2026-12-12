@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
   Heart,
   ShoppingBag,
   Minus,
@@ -11,6 +11,7 @@ import {
   Check,
   Share2,
 } from "lucide-react";
+import { remainingUnits } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
 import { formatPrice, cn } from "@/lib/utils";
 import ProductCard from "@/components/shop/ProductCard";
@@ -23,22 +24,42 @@ import {
   reviewAggregate,
   REVIEWS_SOURCE,
 } from "@/lib/reviews";
-import { variantGradient, type Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
+import ProductPortrait from "@/components/shop/ProductPortrait";
 
 interface ProductViewProps {
   product: Product;
   related: Product[];
 }
 
-export default function ProductView({ product, related }: ProductViewProps) {
+export default function ProductView(props: ProductViewProps) {
+  return (
+    <Suspense fallback={<ProductDetail {...props} />}>
+      <ProductFromLink {...props} />
+    </Suspense>
+  );
+}
+
+function ProductFromLink(props: ProductViewProps) {
+  const color = useSearchParams().get("color");
+  return <ProductDetail key={color} {...props} color={color} />;
+}
+
+function ProductDetail({ product, related, color }: ProductViewProps & { color?: string | null }) {
   const cart = useCart();
   const { toast } = useToast();
-  const [selectedColor, setSelectedColor] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState(() => {
+    const requested = product.variants.find((v) => v.inStock && v.color === color);
+    return requested?.color ?? product.variants.find((v) => v.inStock)?.color;
+  });
+  const [requestedQuantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  const variant = product.variants[selectedColor] ?? product.variants[0];
-  const gradient = variantGradient(product.variants, selectedColor);
+  const variant = product.variants.find((v) => v.inStock && v.color === selectedColor)
+    ?? product.variants.find((v) => v.inStock);
+  const inCart = cart.items.find(item => item.productId === product.id && item.color === variant?.color)?.quantity ?? 0;
+  const limit = remainingUnits(variant, inCart);
+  const quantity = Math.min(limit, requestedQuantity);
   const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -48,20 +69,19 @@ export default function ProductView({ product, related }: ProductViewProps) {
   }, []);
 
   const handleAddToCart = () => {
-    if (!variant) return;
-    for (let i = 0; i < quantity; i++) {
-      cart.addItem({
-        productId: product.id,
-        name: product.name,
-        price: product.price,
-        color: variant.color,
-        slug: product.slug,
-        gradient: product.placeholder.gradient,
-      });
-    }
+    if (!variant || added || !quantity) return;
+    cart.addItem({
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      color: variant.color,
+      slug: product.slug,
+      gradient: product.placeholder.gradient,
+      stock: variant.stock,
+    }, quantity);
     setAdded(true);
     toast(
-      `${product.name} in ${variant.color} added to your bag — and one will be gifted.`,
+      `${product.name} in ${variant.color} added to your bag.`,
       "success"
     );
     track("add_to_cart", {
@@ -96,9 +116,11 @@ export default function ProductView({ product, related }: ProductViewProps) {
       "@type": "Offer",
       price: product.price.toFixed(2),
       priceCurrency: "USD",
-      availability: product.preOrder
-        ? "https://schema.org/PreOrder"
-        : "https://schema.org/InStock",
+      availability: !variant
+        ? "https://schema.org/OutOfStock"
+        : product.preOrder
+          ? "https://schema.org/PreOrder"
+          : "https://schema.org/InStock",
       url: `/product/${product.slug}`,
     },
     ...(reviewAgg && reviewAgg.count > 0
@@ -116,7 +138,7 @@ export default function ProductView({ product, related }: ProductViewProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c") }}
       />
       <section className="py-8 lg:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -139,276 +161,197 @@ export default function ProductView({ product, related }: ProductViewProps) {
             <span className="text-charcoal">{product.name}</span>
           </div>
 
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-2 text-[13px] text-warm-gray hover:text-charcoal group transition-colors duration-200 mb-8"
-          >
-            <ArrowLeft
-              className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200"
-              strokeWidth={1.5}
-            />
-            Back to Collection
-          </Link>
+          <div className="grid gap-7 lg:grid-cols-2 lg:gap-16 xl:gap-20 items-start">
+            <figure>
+              <ProductPortrait
+                slug={product.slug}
+                gradient={product.placeholder.gradient}
+                className="w-full aspect-[3/4] max-h-[82vh]"
+                size="detail"
+              />
+              <figcaption className="mt-3 text-xs leading-relaxed text-warm-gray">
+                Images and swatches are illustrative. Colors and lace details may vary.
+              </figcaption>
+            </figure>
 
-          {/* Product Layout */}
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-20">
-            {/* Gallery */}
-            <Reveal direction="left">
-              <div>
-                <div
-                  className="aspect-[3/4] rounded-[2rem] border border-border-light/50 overflow-hidden relative shadow-[0_20px_60px_rgba(44,37,39,0.06)] product-lace-trim transition-[background-image] duration-700"
-                  style={{ backgroundImage: gradient }}
-                  aria-label={`${product.name} in ${variant?.color ?? "default"}`}
-                >
-                  <div className="absolute inset-0 product-lace opacity-35 pointer-events-none" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-white/35 via-transparent to-white/15 pointer-events-none" />
-                  <div className="product-night-scrim" aria-hidden="true" />
-                  <div className="absolute inset-x-0 bottom-6 flex justify-center pointer-events-none">
-                    <div className="px-4 py-1.5 rounded-full bg-white/55 backdrop-blur-sm border border-white/60 text-[10px] tracking-[0.28em] uppercase text-charcoal/70 font-medium">
-                      Shown · {variant?.color ?? ""}
-                    </div>
-                  </div>
-                  <div className="absolute top-5 left-5 flex flex-col gap-2">
-                    {product.collection === "Limited" && (
-                      <span className="px-4 py-1.5 bg-charcoal/80 backdrop-blur-sm text-gold text-[9px] tracking-[0.2em] uppercase font-medium rounded-full border border-gold/20">
-                        Limited Edition
-                      </span>
-                    )}
-                    {product.preOrder && (
-                      <span className="px-4 py-1.5 bg-burgundy/85 backdrop-blur-sm text-white text-[9px] tracking-[0.2em] uppercase font-medium rounded-full border border-burgundy/30">
-                        Pre-Order
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 mt-4">
-                  {product.variants.slice(0, 3).map((v, i) => (
-                    <button
-                      key={v.color}
-                      type="button"
-                      onClick={() => setSelectedColor(i)}
-                      aria-label={`Preview ${v.color}`}
-                      aria-pressed={selectedColor === i}
-                      className={cn(
-                        "aspect-square rounded-xl border overflow-hidden relative transition-all duration-300",
-                        selectedColor === i
-                          ? "border-burgundy/60 ring-2 ring-burgundy/20 opacity-100"
-                          : "border-border-light/50 opacity-60 hover:opacity-100 hover:border-rose-gold"
-                      )}
-                      style={{
-                        backgroundImage: `linear-gradient(135deg, ${v.colorHex} 0%, ${
-                          product.variants[(i + 1) % product.variants.length]?.colorHex ?? "#F4DDD0"
-                        } 100%)`,
-                      }}
-                    >
-                      <span className="absolute inset-0 product-lace opacity-25 pointer-events-none" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Info */}
-            <Reveal direction="right" delay={0.12}>
-              <div className="lg:py-4">
-                <p className="text-[10px] tracking-[0.3em] uppercase text-gold font-medium mb-2">
-                  {product.collection} Collection
+            <div className="lg:pt-2">
+              <p className="text-[10px] tracking-[0.3em] uppercase text-gold-dark font-medium mb-2">
+                {product.collection} Collection
+              </p>
+              <h1 className="font-heading text-5xl sm:text-6xl text-ink mb-2">
+                {product.name}
+              </h1>
+              <p className="text-xl text-burgundy mb-3 italic font-heading">
+                {product.tagline}
+              </p>
+              <p className="text-lg text-charcoal mb-2">
+                {formatPrice(product.price)}
+              </p>
+              {variant && product.preOrder && (
+                <p className="text-[11px] text-burgundy font-medium tracking-wide mb-2">
+                  Pre-orders ship when ready
                 </p>
-                <h1 className="font-heading text-4xl sm:text-5xl text-charcoal mb-2">
-                  {product.name}
-                </h1>
-                <p className="text-base text-warm-gray mb-1 italic font-heading">
-                  {product.tagline}
-                </p>
-                <p className="text-2xl font-heading text-charcoal mb-1">
-                  {formatPrice(product.price)}
-                </p>
-                {product.preOrder && (
-                  <p className="text-[11px] text-burgundy font-medium tracking-wide mb-2">
-                    Pre-Order — Ships when ready
-                  </p>
-                )}
-                <div className="gold-line mb-6 opacity-40" />
+              )}
+              <div className="border-b border-border my-5" />
 
-                <p className="text-warm-gray leading-[1.8] mb-8">
-                  {product.description}
-                </p>
+              <p className="text-warm-gray leading-[1.8] mb-8">
+                {product.description}
+              </p>
 
-                {/* Color selector */}
-                {variant && (
-                  <div className="mb-7">
-                    <p className="text-[13px] font-medium text-charcoal mb-3">
-                      Color —{" "}
-                      <span className="text-warm-gray font-normal">
-                        {variant.color}
-                      </span>
-                    </p>
-                    <div className="flex gap-3">
-                      {product.variants.map((v, i) => (
-                        <button
-                          key={v.color}
-                          onClick={() => setSelectedColor(i)}
-                          className={cn(
-                            "w-11 h-11 rounded-full border-2 transition-all duration-300 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)]",
-                            selectedColor === i
-                              ? "border-burgundy scale-110 shadow-[0_0_0_3px_rgba(139,58,74,0.15),inset_0_2px_4px_rgba(0,0,0,0.08)]"
-                              : "border-border hover:border-rose-gold hover:scale-105",
-                          )}
+              {product.variants.length > 0 && (
+                <fieldset className="mb-6">
+                  <legend className="text-[13px] font-medium text-ink mb-3">
+                    Color
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((v) => (
+                      <button
+                        type="button"
+                        key={v.color}
+                        onClick={() => { setSelectedColor(v.color); setAdded(false); setQuantity(1); }}
+                        disabled={!v.inStock}
+                        aria-pressed={variant?.color === v.color}
+                        className={cn(
+                          "inline-flex min-h-11 items-center gap-2 border px-3 py-2 text-[13px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
+                          variant?.color === v.color
+                            ? "border-burgundy bg-burgundy/5 text-burgundy"
+                            : "border-border enabled:hover:border-rose-gold",
+                        )}
+                      >
+                        <span
+                          className="size-5 rounded-full border border-black/20"
                           style={{ backgroundColor: v.colorHex }}
-                          title={v.color}
-                          aria-label={`Select color: ${v.color}`}
-                        >
-                          {selectedColor === i && (
-                            <Check className="w-4 h-4 text-burgundy absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 drop-shadow-md" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                        />
+                        {v.color}{!v.inStock && " (sold out)"}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              <p className="mb-5 text-sm text-warm-gray">
+                One size with a generous drape
+              </p>
+
+              <div className="mb-7 flex flex-wrap items-center gap-2 sm:gap-3">
+                {quantity > 0 && (
+                  <div className="inline-flex items-center border border-border max-[410px]:order-2">
+                    <button
+                      aria-label="Decrease quantity"
+                      disabled={quantity === 1}
+                      onClick={() => setQuantity(quantity - 1)}
+                      className="size-11 grid place-items-center text-warm-gray hover:bg-pearl disabled:opacity-40"
+                    >
+                      <Minus size={16} strokeWidth={1.5} />
+                    </button>
+                    <span aria-live="polite" className="w-7 text-center text-sm">{quantity}</span>
+                    <button
+                      aria-label="Increase quantity"
+                      disabled={quantity >= limit}
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="size-11 grid place-items-center text-warm-gray hover:bg-pearl disabled:opacity-40"
+                    >
+                      <Plus size={16} strokeWidth={1.5} />
+                    </button>
                   </div>
                 )}
-
-                {/* Size */}
-                <div className="mb-7">
-                  <p className="text-[13px] font-medium text-charcoal mb-3">
-                    Size
-                  </p>
-                  <div className="inline-flex px-5 py-2.5 border border-charcoal rounded-full text-[13px] text-charcoal">
-                    One Size — Generous Drape
-                  </div>
-                </div>
-
-                {/* Quantity */}
-                <div className="mb-8">
-                  <p className="text-[13px] font-medium text-charcoal mb-3">
-                    Quantity
-                  </p>
-                  <div className="inline-flex items-center border border-border rounded-full overflow-hidden">
-                    <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="w-11 h-11 flex items-center justify-center text-warm-gray hover:text-charcoal hover:bg-pearl/50 transition-all duration-200"
-                    >
-                      <Minus className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                    <span className="w-11 text-center text-sm font-medium">
-                      {quantity}
-                    </span>
-                    <button
-                      onClick={() => setQuantity(quantity + 1)}
-                      className="w-11 h-11 flex items-center justify-center text-warm-gray hover:text-charcoal hover:bg-pearl/50 transition-all duration-200"
-                    >
-                      <Plus className="w-4 h-4" strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Add to Cart */}
-                <div className="flex flex-wrap gap-3 mb-7">
-                  <button
-                    onClick={handleAddToCart}
-                    disabled={!variant}
-                    className={cn(
-                      "btn-luxe flex-1 inline-flex items-center justify-center gap-2.5 px-8 py-4 text-sm tracking-[0.06em] rounded-full transition-all duration-300 disabled:opacity-60",
-                      added
-                        ? "bg-green-700 text-white shadow-[0_4px_20px_rgba(21,128,61,0.3)]"
-                        : "bg-burgundy text-white",
-                    )}
-                  >
-                    {added ? (
-                      <>
-                        <Check className="w-4 h-4" strokeWidth={2} /> Added to
-                        Cart
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />{" "}
-                        {product.preOrder ? "Pre-Order" : "Add to Cart"} —{" "}
-                        {formatPrice(product.price * quantity)}
-                      </>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (navigator.share) {
-                        navigator
-                          .share({
-                            title: `${product.name} — Lace by La Luz`,
-                            url: window.location.href,
-                          })
-                          .catch(() => {
-                            /* user cancelled share — no action */
-                          });
-                      } else {
-                        navigator.clipboard.writeText(window.location.href);
-                        toast("Link copied to clipboard", "success");
+                <button
+                  onClick={handleAddToCart}
+                  disabled={!quantity || added}
+                  className={cn(
+                    "flex min-h-12 flex-1 max-[410px]:flex-[1_1_100%] items-center justify-center gap-2 px-3 py-3 text-sm whitespace-nowrap text-white transition-colors",
+                    added ? "bg-green-700" : "bg-burgundy hover:bg-burgundy/90",
+                    !variant && "opacity-60",
+                  )}
+                >
+                  {!variant ? "Sold out" : added ? (
+                    <>
+                      <Check size={16} /> Added to Cart
+                    </>
+                  ) : !limit ? "Maximum in bag" : (
+                    <>
+                      <ShoppingBag size={16} strokeWidth={1.5} />
+                      {product.preOrder ? "Pre-Order" : "Add to Cart"} · {formatPrice(product.price * quantity)}
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={async () => {
+                    const url = new URL(window.location.href);
+                    if (variant) url.searchParams.set("color", variant.color);
+                    if (navigator.share) {
+                      navigator
+                        .share({
+                          title: `${product.name} — Lace by La Luz`,
+                          url: url.href,
+                        })
+                        .catch(() => {
+                          /* user cancelled share — no action */
+                        });
+                    } else {
+                      try {
+                        await navigator.clipboard.writeText(url.href);
+                        toast("Link copied to clipboard");
+                      } catch {
+                        toast("Copy the address from your browser to share this veil.", "info");
                       }
-                    }}
-                    className="w-12 h-12 border border-border rounded-full flex items-center justify-center text-warm-gray hover:text-burgundy hover:border-burgundy hover:bg-blush/20 transition-all duration-300"
-                    aria-label="Share this veil"
-                    title="Share"
-                  >
-                    <Share2 className="w-5 h-5" strokeWidth={1.5} />
-                  </button>
-                </div>
-
-                {/* Mission Note */}
-                <div className="relative bg-gradient-to-r from-blush/40 via-rose/15 to-blush/40 rounded-2xl px-6 py-5 mb-8 border border-rose/20 overflow-hidden">
-                  <div className="absolute inset-0 lace-pattern opacity-15" />
-                  <div className="relative">
-                    <p className="text-sm text-burgundy font-medium flex items-center gap-2">
-                      <Heart className="w-4 h-4 fill-burgundy" />
-                      With this purchase, {quantity} veil
-                      {quantity > 1 ? "s" : ""} will be gifted to a sister in
-                      need
-                    </p>
-                    <p className="text-[11px] text-warm-gray mt-1.5">
-                      You&apos;ll receive updates on where your gifted veil is
-                      sent
-                    </p>
-                  </div>
-                </div>
-
-                {/* Details accordion */}
-                <div className="space-y-2.5">
-                  {[
-                    { title: "Features", items: product.features },
-                    { title: "Care Instructions", items: product.care },
-                    {
-                      title: "Shipping",
-                      items: [
-                        "Free shipping on orders over $75",
-                        "Standard delivery: 5-7 business days",
-                        "Arrives in signature Lace by La Luz packaging",
-                      ],
-                    },
-                  ].map((section) => (
-                    <details
-                      key={section.title}
-                      className="group border border-border-light/60 rounded-2xl overflow-hidden bg-white"
-                    >
-                      <summary className="px-6 py-4 text-[13px] font-medium text-charcoal cursor-pointer flex items-center justify-between hover:bg-cream/30 transition-colors duration-200">
-                        {section.title}
-                        <Plus
-                          className="w-4 h-4 text-warm-gray group-open:rotate-45 transition-transform duration-300"
-                          strokeWidth={1.5}
-                        />
-                      </summary>
-                      <ul className="px-6 pb-5 space-y-2">
-                        {section.items.map((item) => (
-                          <li
-                            key={item}
-                            className="text-sm text-warm-gray flex items-start gap-2.5 leading-relaxed"
-                          >
-                            <span className="w-1 h-1 rounded-full bg-gold mt-2 flex-shrink-0" />
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  ))}
-                </div>
+                    }
+                  }}
+                  className="w-12 h-12 ml-auto order-last border border-border flex items-center justify-center text-warm-gray hover:text-burgundy hover:border-burgundy hover:bg-blush/20 transition-all duration-300"
+                  aria-label="Share this veil"
+                  title="Share"
+                >
+                  <Share2 className="w-5 h-5" strokeWidth={1.5} />
+                </button>
               </div>
-            </Reveal>
+
+              <Link
+                href="/mission"
+                className="mb-6 flex items-center gap-2 text-sm text-burgundy hover:underline"
+              >
+                <Heart size={16} strokeWidth={1.5} className="shrink-0" />
+                For every veil purchased, we gift one to a sister.
+              </Link>
+
+              <div className="border-t border-border">
+                {[
+                  { title: "Features", items: product.features },
+                  { title: "Care Instructions", items: product.care },
+                  {
+                    title: "Shipping",
+                    items: [
+                      "Free U.S. shipping on orders of $75 or more",
+                      "Standard U.S. shipping takes 5–7 business days after dispatch",
+                      "Arrives in signature Lace by La Luz packaging",
+                    ],
+                  },
+                ].map((section) => (
+                  <details
+                    key={section.title}
+                    className="group border-b border-border"
+                  >
+                    <summary className="py-4 text-sm font-medium text-charcoal cursor-pointer flex items-center justify-between hover:bg-cream/30 transition-colors duration-200">
+                      {section.title}
+                      <Plus
+                        className="w-4 h-4 text-warm-gray group-open:rotate-45 transition-transform duration-300"
+                        strokeWidth={1.5}
+                      />
+                    </summary>
+                    <ul className="pb-5 space-y-2">
+                      {section.items.map((item) => (
+                        <li
+                          key={item}
+                          className="text-sm text-warm-gray flex items-start gap-2.5 leading-relaxed"
+                        >
+                          <span className="w-1 h-1 rounded-full bg-gold mt-2 flex-shrink-0" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

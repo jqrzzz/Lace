@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { startChatSession, startPlaybookSession } from "../playbooks/start";
+import { useAdminActor } from "../AdminContext";
 import Link from "next/link";
 import { Send, Wrench, ShieldCheck, User } from "lucide-react";
 import type { AgentMessage, AgentSession } from "@/lib/lace/types";
@@ -17,78 +20,156 @@ const SUGGESTED_PROMPTS = [
   "How many veils have we gifted to Nairobi?",
 ];
 
-export default function AgentChat({
-  sessions,
-  initialMessages,
-}: {
-  sessions: AgentSession[];
-  initialMessages: AgentMessage[];
+const sessionHref = (id: string) => `/admin/chat?session=${encodeURIComponent(id)}`;
+
+// A playbook opens an unsent, editable composer. Nothing is written until
+// the reviewer explicitly submits, even on refresh or link prefetch.
+export function PlaybookDraft({ draft, enabled }: {
+  draft: { id: string; name: string; prompt: string };
+  enabled: boolean;
 }) {
-  const [activeId, setActiveId] = useState(sessions[0]?.id ?? "");
-  const [messages, setMessages] = useState<AgentMessage[]>(initialMessages);
-  const [input, setInput] = useState("");
+  const router = useRouter();
+  const { refreshCounts } = useAdminActor();
+  const [input, setInput] = useState(draft.prompt);
   const [sending, setSending] = useState(false);
-  const [demoMode, setDemoMode] = useState(false);
+  const [sessionId, setSessionId] = useState("");
+  const [error, setError] = useState("");
 
   async function send() {
     const text = input.trim();
-    if (!text || sending) return;
+    if (!text || sending || !enabled) return;
     setSending(true);
-    const turn = (messages[messages.length - 1]?.turn ?? 0) + 1;
-    const userMsg: AgentMessage = {
-      id: `local-${Date.now()}`,
-      session_id: activeId,
-      turn,
-      role: "user",
-      content: text,
-      created_at: new Date().toISOString(),
-    };
-    setMessages((m) => [...m, userMsg]);
-    setInput("");
-
+    setError("");
     try {
-      const { data, mode } = await adminFetchJSON<{ messages: AgentMessage[] }>(
+      const id = sessionId || await startPlaybookSession(draft.id);
+      if (!id) {
+        setError("Chat is unavailable. Check your sign-in and Vela setup.");
+        setSending(false);
+        return;
+      }
+      setSessionId(id);
+      await adminFetchJSON("/api/agent/turn", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sessionId: id, userText: text }),
+      });
+      void refreshCounts();
+      router.replace(sessionHref(id));
+    } catch {
+      setError("We couldn’t confirm the reply. Check your chat and approvals before trying again.");
+      setSending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); void send(); }}>
+      <p className="text-xs uppercase tracking-[0.2em] text-gold-dark mb-2">Ask Vela · Draft</p>
+      <h1 className="font-heading text-3xl text-charcoal mb-3">{draft.name}</h1>
+      <label htmlFor="playbook-prompt" className="block text-sm text-warm-gray mb-4">
+        Review the prompt and make any changes before sending it in a new chat.
+      </label>
+      <textarea
+        id="playbook-prompt"
+        aria-label="Playbook prompt"
+        rows={12}
+        value={input}
+        readOnly={sending}
+        onChange={(e) => setInput(e.target.value)}
+        className="w-full p-4 bg-paper border border-border rounded-xl text-base leading-relaxed text-ink focus:outline-burgundy"
+      />
+      {error && (
+        <p role="alert" className="text-sm text-red-700 py-2">
+          {error} {sessionId && <Link className="underline" href={sessionHref(sessionId)}>Check chat</Link>}
+        </p>
+      )}
+      <div className="mt-3 flex items-center gap-4 flex-wrap">
+        <button
+          type="submit"
+          disabled={!enabled || !input.trim() || sending}
+          className="px-5 py-3 bg-burgundy text-white rounded-lg text-sm font-medium disabled:opacity-60 inline-flex items-center gap-2"
+        >
+          <Send size={16} /> {sending ? "Sending…" : "Send to Vela"}
+        </button>
+        {!enabled && <p className="text-sm text-warm-gray">Preview only. Connect Supabase and Vela to send.</p>}
+      </div>
+    </form>
+  );
+}
+
+export default function AgentChat({
+  activeId,
+  enabled,
+  sessions,
+  initialMessages,
+}: {
+  activeId: string;
+  enabled: boolean;
+  sessions: AgentSession[];
+  initialMessages: AgentMessage[];
+}) {
+  const [messages, setMessages] = useState<AgentMessage[]>(initialMessages);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [session, setSession] = useState(activeId);
+  const { refreshCounts } = useAdminActor();
+  const router = useRouter();
+
+  async function send() {
+    const text = input.trim();
+    if (!enabled || !text || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      const id = session || await startChatSession();
+      if (!id) {
+        setError("Chat is unavailable. Check your sign-in and Vela setup.");
+        return;
+      }
+      setSession(id);
+      const { data } = await adminFetchJSON<{ messages: AgentMessage[] }>(
         "/api/agent/turn",
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          // actor label comes from the JWT server-side; no need to send it.
-          body: JSON.stringify({ sessionId: activeId, userText: text }),
+          body: JSON.stringify({ sessionId: id, userText: text }),
         }
       );
-      setDemoMode(mode === "demo");
-      if (Array.isArray(data.messages) && data.messages.length > 0) {
-        setMessages((m) => [...m, ...data.messages]);
-      }
+      setMessages(previous => [...previous, {
+        id: `local-${previous.length}`,
+        session_id: id,
+        turn: (previous.at(-1)?.turn ?? 0) + 1,
+        role: "user",
+        content: text,
+        created_at: new Date().toISOString(),
+      }, ...data.messages]);
+      setInput("");
+      void refreshCounts();
+      if (!activeId) router.replace(sessionHref(id));
     } catch {
-      setMessages((m) => [
-        ...m,
-        {
-          id: `local-${Date.now() + 1}`,
-          session_id: activeId,
-          turn: turn + 1,
-          role: "assistant",
-          content: "My connection blinked — try again in a moment.",
-          created_at: new Date().toISOString(),
-        },
-      ]);
+      setError("We couldn’t confirm a reply. Check the conversation before sending again.");
+    } finally {
+      setSending(false);
     }
-    setSending(false);
   }
 
   return (
-    <div className="grid lg:grid-cols-[280px_1fr] gap-6 h-[calc(100vh-220px)] min-h-[520px]">
+    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 lg:h-[calc(100vh-220px)] min-h-[520px]">
       {/* Session list */}
-      <aside className="bg-white border border-border-light rounded-2xl p-3 overflow-y-auto">
+      <aside className="bg-white border border-border-light rounded-2xl p-3 overflow-y-auto max-h-36 lg:max-h-none">
         <p className="text-[10px] uppercase tracking-[0.18em] text-warm-gray px-3 py-2">
           Recent sessions
         </p>
+        <Link href="/admin/chat?fresh=1" className="block text-sm font-medium text-burgundy px-3 py-2 hover:underline">
+          New conversation
+        </Link>
         {sessions.map((s) => (
-          <button
+          <Link
             key={s.id}
-            onClick={() => setActiveId(s.id)}
+            href={sessionHref(s.id)}
+            aria-current={s.id === activeId ? "page" : undefined}
             className={cn(
-              "w-full text-left px-3 py-3 rounded-xl transition-colors",
+              "block w-full text-left px-3 py-3 rounded-xl transition-colors",
               s.id === activeId
                 ? "bg-cream"
                 : "hover:bg-cream/60"
@@ -106,12 +187,12 @@ export default function AgentChat({
                 {s.approvals_pending} pending
               </span>
             )}
-          </button>
+          </Link>
         ))}
       </aside>
 
       {/* Chat panel */}
-      <div className="bg-white border border-border-light rounded-2xl flex flex-col overflow-hidden">
+      <div className="bg-white border border-border-light rounded-2xl flex flex-col overflow-hidden min-h-96 max-h-[80dvh] lg:max-h-none wrap-anywhere">
         {/* Transcript */}
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
           {messages.length === 0 ? (
@@ -153,26 +234,28 @@ export default function AgentChat({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Vela…"
-              className="flex-1 px-4 py-3 border border-border rounded-xl text-sm text-charcoal focus:outline-none focus:border-gold bg-white"
+              aria-label="Ask Vela"
+              readOnly={sending}
+              className="flex-1 min-w-0 px-4 py-3 border border-border rounded-xl text-sm text-charcoal focus:outline-none focus:border-gold bg-white"
             />
             <button
               type="submit"
-              disabled={!input.trim() || sending}
+              disabled={!enabled || !input.trim() || sending}
               className="px-5 py-3 bg-burgundy text-white rounded-xl text-sm font-medium hover:bg-burgundy/90 transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
               <Send className="w-4 h-4" />
               Send
             </button>
           </form>
-          <p className="text-[10px] text-warm-gray mt-2 text-center flex items-center justify-center gap-2">
-            {demoMode && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold/15 text-gold border border-gold/30 text-[9px] uppercase tracking-[0.15em]">
-                Demo mode
-              </span>
-            )}
-            Vela uses Claude + tool-use. Money and destructive steps route to
-            Approvals.
-          </p>
+          {error ? (
+            <p role="alert" className="text-xs text-red-700 mt-3">{error} {session && (
+              <a href={sessionHref(session)} className="underline">Check chat</a>
+            )}</p>
+          ) : (
+            <p className="text-xs text-warm-gray mt-2 text-center">
+              {enabled ? "Review proposed changes in Approvals." : "Preview only. Connect Supabase and Vela to send."}
+            </p>
+          )}
         </div>
       </div>
     </div>

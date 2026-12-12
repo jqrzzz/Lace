@@ -41,7 +41,7 @@ const FACTS = [
   { label: "Lace Sourced From", value: "Bali, Indonesia" },
   { label: "Heritage", value: "La Luz del Mundo · 100 yrs" },
   { label: "Mission", value: "Buy One, Give One" },
-  { label: "Reach", value: "3 continents" },
+  { label: "Traveler series", value: "Four city designs" },
 ];
 
 export default function PressPage() {
@@ -170,10 +170,15 @@ export default function PressPage() {
                 Media Kit
               </h3>
               <p className="text-sm text-rose/70 leading-relaxed mb-5">
-                Logos, high-resolution product photography, founder portraits,
-                and brand guidelines. Available on request — we tailor the
-                kit to your publication.
+                Download the logo artwork and Traveler design studies. Contact the
+                studio for founder portraits and product photography.
               </p>
+              <div className="mb-5 flex flex-wrap gap-5 text-sm text-white underline underline-offset-4">
+                <a href="/brand/lace-by-la-luz.svg" download>Logo</a>
+                <a href="/brand/lace-by-la-luz-ivory.svg" download>Ivory logo</a>
+                <a href="/brand/rosette.svg" download>Rosette</a>
+                <a href="/brand/traveler-collection.pdf" download>Traveler lookbook (PDF)</a>
+              </div>
               <Link
                 href="/contact"
                 className="inline-flex items-center gap-2 text-sm text-gold hover:text-gold-light group transition-colors"

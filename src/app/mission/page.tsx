@@ -144,8 +144,8 @@ export default function MissionPage() {
                 },
                 {
                   icon: Bell,
-                  title: "We Notify You",
-                  desc: "Once we have enough veils, we select a destination church. You'll get an alert: \"Your gifted veil is on its way to [Church Name] in [Location].\"",
+                  title: "We Choose a Church",
+                  desc: "We group veils for the next shipment and match them with a community that needs them.",
                 },
                 {
                   icon: MapPin,
@@ -154,8 +154,8 @@ export default function MissionPage() {
                 },
                 {
                   icon: Camera,
-                  title: "You See the Impact",
-                  desc: "You'll receive a photo and update of the sisters wearing their new veils. Real faces, real joy, real sisterhood.",
+                  title: "Follow the Journey",
+                  desc: "Visit the Journey map to explore the communities that inspire our giving mission.",
                 },
               ].map((step, i) => (
                 <Reveal key={step.title} delay={i * 0.1}>
@@ -184,56 +184,10 @@ export default function MissionPage() {
         </div>
       </section>
 
-      {/* ── Impact Stats ── */}
-      <section className="relative bg-charcoal py-24 overflow-hidden">
-        {/* Lace overlay */}
-        <div className="lace-overlay absolute inset-0 opacity-25 pointer-events-none" />
-        <GoldShimmer density="sparse" />
-
-        {/* Gold border lines */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
-
-        {/* Warm glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.gold/8)_0%,transparent_60%)] pointer-events-none" />
-        <div className="hidden sm:block absolute top-10 left-[25%] w-[280px] h-[280px] rounded-full bg-rose/8 blur-[100px] pointer-events-none" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Section header */}
-          <Reveal>
-            <div className="text-center mb-14">
-              <p className="text-[11px] tracking-[0.35em] uppercase text-gradient-gold font-medium mb-4">
-                The Numbers
-              </p>
-              <h2 className="font-heading text-2xl sm:text-3xl text-white mb-4">
-                Growing Together
-              </h2>
-              <div className="gold-line mx-auto opacity-50" />
-            </div>
-          </Reveal>
-
-          <div className="grid sm:grid-cols-3 gap-10 text-center">
-            {[
-              { number: "0", label: "Veils Gifted", note: "Launching soon" },
-              { number: "0", label: "Churches Reached", note: "First shipment pending" },
-              { number: "0", label: "Countries", note: "Global mission coming" },
-            ].map((stat, i) => (
-              <Reveal key={stat.label} delay={i * 0.12}>
-                <div>
-                  <div className="w-10 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent mx-auto mb-5" />
-                  <p className="text-gradient-gold font-heading text-6xl mb-2 leading-none">
-                    {stat.number}
-                  </p>
-                  <p className="text-white text-sm font-medium tracking-wider mb-1.5">
-                    {stat.label}
-                  </p>
-                  <p className="text-soft-gray text-xs tracking-wide">{stat.note}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      <div className="impact-row">
+        <p>From our workshop to sister churches</p>
+        <Link href="/journey" className="studio-link">Explore the map <ArrowRight /></Link>
+      </div>
 
       {/* ── Who Receives ── */}
       <section className="relative py-28 bg-cream overflow-hidden">

@@ -16,6 +16,7 @@ import { humanizePayload, timeLeft } from "@/lib/format";
 import { ApiClientError } from "@/lib/client";
 import { adminFetchJSON } from "@/lib/admin-fetch";
 import { useToast } from "@/components/ui/Toast";
+import { useAdminActor } from "../AdminContext";
 import EmptyState from "@/components/ui/EmptyState";
 
 // How long an approved/denied decision sits in a reversible "about to run"
@@ -74,6 +75,7 @@ export default function ApprovalsQueue({
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const { toast } = useToast();
+  const { refreshCounts } = useAdminActor();
 
   // Timers for in-flight grace windows + a live mirror of `scheduled` so the
   // timer/unmount closures always read current items, not a stale snapshot.
@@ -120,13 +122,13 @@ export default function ApprovalsQueue({
             decision: item.decision,
             note: item.note || undefined,
           }),
-        }).catch(() => {
+        }).then(refreshCounts).catch(() => {
           /* best effort on the way out */
         });
       }
       timers.clear();
     };
-  }, []);
+  }, [refreshCounts]);
 
   // Actually send the decision to the server + reconcile the history tab.
   async function postDecision(
@@ -151,6 +153,7 @@ export default function ApprovalsQueue({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id: row.id, decision, note: savedNote || undefined }),
       });
+      void refreshCounts();
       if (decision === "approved") {
         setApproved((a) => a.map((r) => (r.id === row.id ? data.approval : r)));
         toast(

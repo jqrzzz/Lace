@@ -1,0 +1,20 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  color: #fff9f0;
+  background: linear-gradient(160deg, #582435 0%, #431827 50%, #2d1422 100%);
+  scrollbar-width: thin;
+  scrollbar-color: #be869d transparent;
+}
+
+.rail :focus-visible {
+  outline: 2px solid #f1d4a6;
+  outline-offset: -2px;
+}
+
+.modal::backdrop {
+  background: rgb(32 15 22 / 48%);
+  backdrop-filter: blur(3px);
+}
