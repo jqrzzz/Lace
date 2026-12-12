@@ -19,9 +19,9 @@
   backdrop-filter: blur(3px);
 }
 
-.navLink { min-height: clamp(28px, calc((100dvh - 355px) / 17), 40px); }
+.navLink { min-height: clamp(26px, calc((100dvh - 355px) / 20), 40px); }
 .rail nav { scrollbar-width: thin; scrollbar-color: #be869d transparent; }
-@media (min-width: 64rem) and (max-height: 850px) {
+@media (min-width: 64rem) and (max-height: 940px) {
   .rail > div:first-child { padding-block: 10px; }
   .rail > nav { margin-block: 6px; }
   .rail > nav > div { padding-block: 4px; }

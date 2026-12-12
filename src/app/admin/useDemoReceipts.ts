@@ -12,8 +12,12 @@ function subscribe(sync: () => void) {
   };
 }
 const empty = () => null;
+export function usePurchaseSnapshot(demo: boolean) {
+  return useSyncExternalStore(subscribe, demo ? getDemoSnapshot : empty, empty);
+}
+
 export function useDemoReceipts(demo: boolean) {
-  const raw = useSyncExternalStore(subscribe, demo ? getDemoSnapshot : empty, empty);
+  const raw = usePurchaseSnapshot(demo);
   return useMemo(() => raw ? readPurchasingDemo([], raw).orders
     .filter(o => o.status === "received" && o.received_at)
     .sort((a, b) => Date.parse(a.received_at!) - Date.parse(b.received_at!)) : [], [raw]);

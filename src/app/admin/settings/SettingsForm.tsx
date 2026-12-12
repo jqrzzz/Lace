@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -68,6 +69,8 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
         name: profile.name.trim().length > 0 ? profile.name.trim() : null,
       });
       setSavedProfile(true);
+    } catch {
+      setProfileError("Connection lost. Refresh to check your profile.");
     } finally {
       setSavingProfile(false);
     }
@@ -89,6 +92,8 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
       }
       applyLocalActor(toggles);
       setSavedToggles(true);
+    } catch {
+      setTogglesError("Connection lost. Refresh to check your preferences.");
     } finally {
       setSavingToggles(false);
     }
@@ -96,7 +101,13 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
 
   return (
     <div className="space-y-8">
-      {/* Profile section */}
+      {actor.id === "demo" && <p className="text-sm text-warm-gray">Sample profile · Saving is disabled in the demo.</p>}
+      {actor.role === "owner" && (
+        <Link href="/admin/connections" className="block bg-burgundy text-white p-5 rounded-2xl">
+          <h2 className="text-2xl">AI &amp; connections →</h2>
+          <p className="mt-1 text-sm text-white/85">Prepare a private brief, configure ChatGPT or review access keys.</p>
+        </Link>
+      )}
       <section>
         <h2 className="text-xs uppercase tracking-[0.18em] text-warm-gray mb-3">
           Your profile
@@ -136,7 +147,7 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
           <div className="flex items-center gap-3 mt-4 pt-4 border-t border-border-light">
             <button
               onClick={saveProfile}
-              disabled={savingProfile}
+              disabled={savingProfile || actor.id === "demo"}
               className="inline-flex items-center gap-2 px-4 py-2 bg-burgundy text-white text-sm rounded-xl hover:bg-burgundy/90 disabled:opacity-60 transition-colors"
             >
               {savingProfile ? (
@@ -163,13 +174,13 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
       {/* Autonomy section */}
       <section>
         <h2 className="text-xs uppercase tracking-[0.18em] text-warm-gray mb-3">
-          How cautious should Vela be?
+          Owner preferences
         </h2>
 
         {actor.role !== "owner" ? (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
             <p className="text-sm text-amber-900">
-              Autonomy settings are owner-only. You&apos;re signed in as{" "}
+              These preferences are owner-only. You&apos;re signed in as{" "}
               <span className="font-medium">{actor.role}</span> — the owner
               can adjust these, or promote your account.
             </p>
@@ -180,22 +191,21 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
               <ToggleCard
                 icon={DollarSign}
                 title="Always ask me before money goes out"
-                description="Every refund or paid action shows up in Approvals first — Vela never spends a dollar without your tap."
+                description="Vela cannot bypass review for refunds. This preference does not change that rule."
                 checked={toggles.confirm_money_actions}
                 onToggle={() => toggle("confirm_money_actions")}
-                cautionRecommended
               />
               <ToggleCard
                 icon={ShieldCheck}
                 title="Always ask me before customer-facing changes"
-                description="Edits to products, customer tags, journal posts, and inbox replies all wait for your approval. Turn down once you trust Vela with the small stuff."
+                description="Vela proposals still require review even when this preference is off."
                 checked={toggles.confirm_destructive}
                 onToggle={() => toggle("confirm_destructive")}
               />
               <ToggleCard
                 icon={Mail}
-                title="Send me a daily briefing"
-                description="A short morning email summarizing yesterday: new orders, revenue, anything that needs your attention. Sent through the configured email provider."
+                title="Daily briefing email"
+                description="Records your interest in a morning email. No scheduled messages are sent. You can prepare a brief in AI & connections anytime."
                 checked={toggles.daily_briefing_enabled}
                 onToggle={() => toggle("daily_briefing_enabled")}
               />
@@ -204,7 +214,7 @@ function ActorSettings({ actor }: { actor: AdminActor }) {
             <div className="flex items-center gap-3 mt-4">
               <button
                 onClick={saveToggles}
-                disabled={savingToggles}
+                disabled={savingToggles || actor.id === "demo"}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-burgundy text-white text-sm rounded-xl hover:bg-burgundy/90 disabled:opacity-60 transition-colors"
               >
                 {savingToggles ? (
@@ -238,14 +248,12 @@ function ToggleCard({
   description,
   checked,
   onToggle,
-  cautionRecommended,
 }: {
   icon: typeof DollarSign;
   title: string;
   description: string;
   checked: boolean;
   onToggle: () => void;
-  cautionRecommended?: boolean;
 }) {
   return (
     <div className="bg-white rounded-2xl border border-border-light p-5">
@@ -258,11 +266,6 @@ function ToggleCard({
           <p className="text-xs text-warm-gray mt-1 leading-relaxed">
             {description}
           </p>
-          {cautionRecommended && !checked && (
-            <p className="text-[11px] text-amber-700 mt-2">
-              Heads-up: leaving this off means money actions run on their own.
-            </p>
-          )}
         </div>
         <button
           onClick={onToggle}

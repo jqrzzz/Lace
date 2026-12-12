@@ -18,6 +18,10 @@ With provider settings empty, open [Purchasing](http://localhost:3000/admin/purc
 | Inventory | View counts, changes and paid orders awaiting stock | Also correct counts, receive deliveries and release holds |
 | Purchasing, margins and books | No access | Manage suppliers, deliveries, estimates, payments and exports |
 | Vela | Read the briefing and review permitted proposals | Also approve money actions and issue refunds |
+| Restock planner | Compare demand, open purchases and held units | Also start purchase drafts |
+| AI & connections and Follow-ups | No access | Prepare briefs, manage integration keys and review private tasks |
+
+For provider settings, report fields and a private GPT walkthrough, see [Vela and private connections](AI.md). You can also try Quick answers and review playbook prompts while disconnected.
 
 ### At the packing table
 
@@ -26,6 +30,8 @@ Start with the oldest orders in **Shipping**. A pick list groups units by SKU. P
 For missing details, open the order. Verify corrections with the customer first. Only an owner can save a corrected US address. During an inventory hold, check the exact purchased color and remaining quantity. For a missing or unknown SKU, match the original item before confirming. If a match is uncertain, pause fulfillment and contact the buyer. A release requires enough units for every missing line. Previously deducted units remain allocated.
 
 ### Replenishing a color
+
+Open **Restock planner** first. It projects the last 28 days of unit sales over the delivery window and safety period, initially 14 plus 7 days. Each color’s target is the larger of that rounded-up demand or one above its alert level. Add any unfilled paid units. Subtract shelf stock and open ordered units. The suggestion never falls below zero. Resolve unmatched holds separately and check delivery dates, placeholder quantities and unusual sales before placing an order.
 
 Use **Restock** on an inventory row. Saving a draft, printing a purchase order and marking it ordered do not contact the supplier or move money. Confirm the order directly with the supplier. Record a receipt only after the complete shipment is counted. Partial deliveries stay open until complete. Avoid counting the same units again through the product editor. Review initial placeholder counts of 999 against physical stock.
 
@@ -45,7 +51,7 @@ Stock deductions happen when payment is recorded. Two people can still pay for t
 
 ## Upgrading a connected store
 
-1. Back up the database, verify the migration history and rehearse in staging. For a project at 0009, apply [0010 through 0016](supabase/migrations) in order before deploying the code. Use PostgreSQL 15 or later for the security-invoker view. Keep the service key server-side. Check that PostgREST has reloaded the exposed `lace` schema.
+1. Back up the database, verify the migration history and rehearse in staging. For a project at 0009, apply [0010 through 0019](supabase/migrations) in order before deploying the code. Use PostgreSQL 15 or later for the security-invoker view. Keep the service key server-side. Check that PostgREST has reloaded the exposed `lace` schema.
 2. Review [open orders](supabase/checks/fulfillment-review.sql) against Stripe, physical counts and prior giving records. Older checkouts are never deducted retroactively. Payment retries preserve existing orders, including any incomplete legacy records. Resolve those individually before shipping.
 3. Configure the signed Stripe webhook events in [README](README.md#connect-a-store). Verify payment success, delayed payment, duplicate events, a short-stock sale and two partial refunds in test mode. Confirm the order, receipt, matching gifts, movement log and monthly totals. Refunds made outside the site depend on delivery of successful Stripe refund events. Earlier refunds need reconciliation.
 4. Sign in separately as an owner, staff member and customer. Check private pages and API access. Test a supplier receipt, a stale cost save, a corrected address, a stock hold, packing documents and an expense void. Check the live AI provider separately if enabling free-form Vela chat.

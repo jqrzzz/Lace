@@ -52,8 +52,8 @@ const STEPS = [
   {
     n: 1,
     icon: Settings,
-    title: "Tell Vela how careful to be",
-    body: "Decide what she can do on her own and what should wait for your yes.",
+    title: "Review your settings",
+    body: "Check your profile. Owners can also choose which reports to share with ChatGPT.",
     href: "/admin/settings",
     cta: "Open settings",
   },

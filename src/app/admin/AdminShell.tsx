@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   BookOpen, Boxes, Truck, ShoppingCart, Calculator, BookOpenCheck,
+  Cable, ChartNoAxesCombined, ListChecks,
   ClipboardList,
   Compass,
   Heart,
@@ -46,11 +47,13 @@ const NAV: NavItem[][] = [
     { href: "/admin/orders", label: "Orders", icon: ClipboardList },
     { href: "/admin/shipping", label: "Shipping", icon: Truck },
     { href: "/admin/inbox", label: "Inbox", icon: Inbox, badgeKey: "inbox_new" },
+    { href: "/admin/follow-ups", label: "Follow-ups", icon: ListChecks, ownerOnly: true },
     { href: "/admin/approvals", label: "Approvals", icon: ShieldCheck, badgeKey: "approvals_pending" },
   ],
   [
     { href: "/admin/products", label: "Products", icon: ShoppingBag },
     { href: "/admin/inventory", label: "Inventory", icon: Boxes },
+    { href: "/admin/replenishment", label: "Restock planner", icon: ChartNoAxesCombined },
     { href: "/admin/customers", label: "Customers", icon: Users },
     { href: "/admin/mission", label: "Mission", icon: Heart, badgeKey: "mission_pending" },
     { href: "/admin/inbox?filter=traveler", label: "Traveler review", icon: Compass },
@@ -63,6 +66,7 @@ const NAV: NavItem[][] = [
   [
     { href: "/admin/chat", label: "Ask Vela", icon: Sparkles },
     { href: "/admin/playbooks", label: "Playbooks", icon: BookOpen },
+    { href: "/admin/connections", label: "AI & connections", icon: Cable, ownerOnly: true },
     { href: "/admin/audit", label: "Activity", icon: ScrollText },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ],

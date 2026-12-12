@@ -109,7 +109,7 @@ export default function ReplyPane({
   }
 
   const askVelaHref = `/admin/chat?prefill=${encodeURIComponent(
-    `Please draft a warm reply to ${customerName} about their message (id: ${messageId}). Keep it under 120 words.`,
+    `Use list_inbox with message_id ${messageId} to read just this message. Propose a warm reply under 120 words for review. If unavailable, stop. Do not send it.`,
   )}`;
 
   return (

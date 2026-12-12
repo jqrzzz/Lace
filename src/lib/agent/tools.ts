@@ -1,25 +1,6 @@
-// ─────────────────────────────────────────────────────────────
-// Lace — Agent tool catalog.
-//
-// This file defines every action the AI assistant can take on
-// mom's behalf. Each tool declares:
-//
-//   - name:         what Claude calls it
-//   - description:  what Claude reads to decide when to call it
-//   - input_schema: JSON Schema (for Claude's tool-use API)
-//   - risk:         low | normal | money | destructive
-//   - readonly:     true if it cannot change state
-//   - category:     for console UX grouping
-//   - summarize:    turn a call into one mom-readable sentence
-//
-// The `risk` field is load-bearing. Anything above `normal` is
-// routed through `lace.agent_approvals` and paused until mom taps
-// approve. See src/lib/agent/router.ts for the decision logic.
-//
-// When we add a new capability, we add a tool here first — every
-// path to state change goes through this registry. That is the
-// whole audit story.
-// ─────────────────────────────────────────────────────────────
+// Tool catalog shared by the console, validation and approval workflow.
+// The Vela route exposes only implemented readers and supported proposals.
+// External apps have their own smaller catalog in lib/studio/catalog.ts.
 
 export type ToolRisk = "low" | "normal" | "money" | "destructive";
 
@@ -111,7 +92,7 @@ const listOrders: ToolDefinition<{
 const getOrder: ToolDefinition<{ order_number: string }> = {
   name: "get_order",
   description:
-    "Fetch a single order by its human-readable number (e.g. LL-2026-1042). Returns items, shipping address, status, totals, and notes.",
+    "Look up one order’s summary, status, totals and tracking by order number. Excludes addresses, private notes and contact details.",
   input_schema: {
     type: "object",
     properties: { order_number: { type: "string" } },
@@ -141,12 +122,13 @@ const listCustomers: ToolDefinition<{ search?: string; limit?: number }> = {
     i.search ? `Search customers for "${i.search}".` : "List recent customers.",
 };
 
-const listInbox: ToolDefinition<{ status?: string }> = {
+const listInbox: ToolDefinition<{ status?: string; message_id?: string }> = {
   name: "list_inbox",
-  description: "Show contact-form messages. Use when mom asks 'what came in?'",
+  description: "Read up to eight recent general inbox messages. Defaults to new messages. If given a message ID, read only that message using message_id. Traveler messages are private and unavailable.",
   input_schema: {
     type: "object",
     properties: {
+      message_id: { type: "string", description: "Exact ID supplied by the operator. Omit status for a specific message." },
       status: {
         type: "string",
         enum: ["new", "drafted", "replied", "archived"],
@@ -156,7 +138,7 @@ const listInbox: ToolDefinition<{ status?: string }> = {
   risk: "low",
   readonly: true,
   category: "customers",
-  summarize: (i) => `Show ${i.status ?? "new"} inbox messages.`,
+  summarize: (i) => i.message_id ? "Read the selected inbox message." : `Show ${i.status ?? "new"} inbox messages.`,
 };
 
 const listMissionRecipients: ToolDefinition<Record<string, never>> = {
@@ -494,7 +476,25 @@ const unsubscribeCustomer: ToolDefinition<{
 
 // ── Registry ───────────────────────────────────────────────────
 
+const restockPlan: ToolDefinition = {
+  name: "restock_plan",
+  description: "Check demand-based restock suggestions by SKU using sold units, current inventory, holds and inbound purchase orders. Advisory only. Check the date and report any truncation.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+  risk: "low", readonly: true, category: "ops",
+  summarize: () => "Check the restock plan.",
+};
+
+const salesSnapshot: ToolDefinition = {
+  name: "sales_snapshot",
+  description: "Compare aggregate store sales and order counts in the last seven calendar days including today versus the previous seven. Includes shipping and tax. Does not measure profit or cash flow.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+  risk: "low", readonly: true, category: "ops",
+  summarize: () => "Compare two weeks of store sales.",
+};
+
 export const TOOL_REGISTRY = {
+  restock_plan: restockPlan,
+  sales_snapshot: salesSnapshot,
   list_orders: listOrders,
   get_order: getOrder,
   list_customers: listCustomers,
@@ -533,5 +533,5 @@ export function toolsForClaude() {
 
 export function getTool(name: string): ToolDefinition | undefined {
   const registry = TOOL_REGISTRY as unknown as Record<string, ToolDefinition>;
-  return registry[name];
+  return Object.hasOwn(registry, name) ? registry[name] : undefined;
 }

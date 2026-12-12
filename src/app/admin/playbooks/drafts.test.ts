@@ -22,6 +22,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 describe("playbook review", () => {
   beforeEach(() => {
+    actor.mockResolvedValue({ id: "staff", role: "staff" });
+    vi.stubEnv("LACE_AI_PROVIDER", "anthropic");
     vi.stubEnv("ANTHROPIC_API_KEY", "test");
     vi.clearAllMocks();
   });
@@ -36,6 +38,18 @@ describe("playbook review", () => {
     expect(html).toContain("Send to Vela");
     expect(createSession).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("supports a text-only Traveler draft in the OpenAI console", async () => {
+    vi.stubEnv("LACE_AI_PROVIDER", "openai");
+    vi.stubEnv("OPENAI_API_KEY", "test");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const html = renderToStaticMarkup(await ChatPage({ searchParams: Promise.resolve({ playbook: "traveler_partnership" }) }));
+    expect(html).toContain("Traveler partnership invitation");
+    expect(html).toContain("separate permission");
+    expect(html).not.toContain("Preview only");
+    expect(send).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("rejects arbitrary or unavailable prompts", async () => {

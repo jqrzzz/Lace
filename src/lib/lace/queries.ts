@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────
 
 import { getLaceDb, isLaceDbConfigured } from "@/lib/db";
+import { validateDays } from "./sales-report";
 import { MOCK_BRIEFING, MOCK_CUSTOMERS, MOCK_ORDERS } from "./mock";
 import {
   listApprovalsStore,
@@ -524,6 +525,7 @@ function toCustomerSummary(r: CustomerRow): CustomerSummary {
 }
 
 export async function listCustomers(opts?: {
+  requireResult?: boolean;
   search?: string;
   limit?: number;
 }): Promise<CustomerSummary[]> {
@@ -552,6 +554,7 @@ export async function listCustomers(opts?: {
   if (opts?.limit) q = q.limit(opts.limit);
   const { data, error } = await q;
   if (error) {
+    if (opts?.requireResult) throw new Error("Customer records unavailable");
     console.error("[queries] listCustomers failed:", error);
     return [];
   }
@@ -702,15 +705,18 @@ export const INBOX_PAGE_SIZE = 25;
 
 // The dashboard and Vela (including playbooks) share this general inbox.
 // Only the dedicated admin review pages read private submissions.
-export async function listInbox(status?: InboxStatus): Promise<InboxMessage[]> {
+export async function listInbox(status?: InboxStatus, messageId?: string, limit?: number): Promise<InboxMessage[]> {
   const db = getLaceDb();
   if (!db) {
     const rows = await listInboxStore();
-    return rows.filter((m) => !m.tags?.includes("traveler") && (!status || m.status === status));
+    return rows.filter((m) => !m.tags?.includes("traveler") && (!messageId || messageId === m.id) &&
+      (!status || m.status === status)).slice(0, limit ?? rows.length);
   }
   const query = db.from("contact_messages").select(INBOX_COLUMNS)
     .not("tags", "cs", "{traveler}").order("created_at", { ascending: false });
   if (status) query.eq("status", status);
+  if (messageId) query.eq("id", messageId);
+  if (limit) query.limit(limit);
   const { data, error } = await query;
   if (error) throw error;
   return data as InboxMessage[];
@@ -874,10 +880,7 @@ export async function listMissionRecipients(): Promise<
     )
     .eq("active", true)
     .order("community", { ascending: true });
-  if (error) {
-    console.error("[queries] listMissionRecipients failed:", error);
-    return [];
-  }
+  if (error || !data) throw new Error("Community records unavailable");
   return ((data ?? []) as MissionRecipientRow[]).map((r) => ({
     id: r.id,
     community: r.community,
@@ -1046,18 +1049,26 @@ export async function getTodayBriefing() {
       .in("status", ["paid", "processing"]),
   ]);
 
-  const metrics = (metricsResp.data ?? []) as DailyMetricRow[];
-  const today = metrics.at(-1);
+  if (metricsResp.error || pendingApprovals.error || unshipped.error ||
+      pendingApprovals.count === null || unshipped.count === null || !metricsResp.data) {
+    throw new Error("Today’s briefing is unavailable.");
+  }
+  const metrics = metricsResp.data as DailyMetricRow[];
+  validateDays(metrics);
+  const today = metrics.at(-1)!;
+  if (today.day !== now.toISOString().slice(0, 10) ||
+      metrics.some(row => [row.new_inbox_messages, row.new_subscribers, row.new_approvals, row.unshipped_orders]
+        .some(value => !Number.isSafeInteger(value) || value < 0))) throw new Error("Incomplete daily metrics.");
   const last7 = metrics.slice(-7);
 
   return {
     dayLabel: dayLabel(now),
-    newOrders: today?.new_orders ?? 0,
-    revenueCents: today?.revenue_cents ?? 0,
-    unshippedOrders: unshipped.count ?? 0,
-    pendingApprovals: pendingApprovals.count ?? 0,
-    newInboxMessages: today?.new_inbox_messages ?? 0,
-    newSubscribers: today?.new_subscribers ?? 0,
+    newOrders: today.new_orders,
+    revenueCents: today.revenue_cents,
+    unshippedOrders: unshipped.count,
+    pendingApprovals: pendingApprovals.count,
+    newInboxMessages: today.new_inbox_messages,
+    newSubscribers: today.new_subscribers,
     trends: {
       newOrders: last7.map((r) => r.new_orders),
       // Trend uses approvals created per day, not snapshot pending count

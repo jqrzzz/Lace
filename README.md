@@ -31,7 +31,7 @@ The home page draws the rosette once per tab session. Use **Replay logo** in the
 
 ## A working day in the store
 
-Read the [studio guide](OPERATIONS.md) for a sample restock, staff and owner permissions, refund handling and the upgrade checklist.
+Read the [AI and connections guide](AI.md) for Vela, private GPT Actions, export permissions and the read-only MCP server. See the [studio guide](OPERATIONS.md) for a sample restock, staff and owner permissions, refund handling and the upgrade checklist.
 
 In a local preview, [open the admin overview](http://localhost:3000/admin). The sample period ends on April 12, 2026. Demo inventory and deliveries are examples. Use **Quick switch** or Ctrl/⌘ + K to find a page or playbook.
 
@@ -44,6 +44,9 @@ In a local preview, [open the admin overview](http://localhost:3000/admin). The 
 | Order supplies | `/admin/purchasing` | Add a supplier, print an order and record delivery. A confirmed receipt adds the ordered units once. |
 | Plan a price | `/admin/margins` | Compare direct costs and gift commitments with a trial retail price. Save private estimates by color. |
 | Review the month | `/admin/books` | Record or void a paid expense. Compare receipts, refunds, taxes and expenses. Export the ledger as CSV. |
+| Plan stock | `/admin/replenishment` | Estimate shortages by SKU. Adjust lead time and safety stock and check open deliveries. |
+| Connect a private GPT | `/admin/connections` | Prepare a shareable brief, choose permissions and configure a private integration. Sample keys grant no access. |
+| Track next steps | `/admin/follow-ups` | Review suggestions, add reminders and mark tasks complete. |
 | Get a briefing | `/admin/chat` | Ask Vela what needs packing, which colors are running low and how many gifts need matching. Quick questions work without an AI key. |
 | Update counts | `/admin/products` | Search by SKU, color or product. Review low and sold-out colors. In a connected store, owners can set the count and warning threshold per color. Staff can view the catalog. Confirm any initial value of 999 against actual supply. |
 | Add a product | `/admin/products/new` | An owner creates a hidden draft, adds colors and quantities, checks pricing, then publishes it. All colors use one price. Featured styles get priority in the three available homepage positions, in catalog order. |
@@ -67,15 +70,15 @@ The tests cover the edition assets, passport recovery, consent and inbox filteri
 
 Use a staging project and test credentials first. Keep secrets in untracked `.env.local` or the host's environment settings. Set `NEXT_PUBLIC_SITE_URL` to the intended origin before building. Rebuild when changing any public variable.
 
-1. **Database and access.** For a new Supabase project, review and apply [migrations 0001 through 0016](supabase/migrations) in order. Review the seed data before using it. For an existing database, check the applied history first. Expose the `lace` schema in the Data API, configure Auth redirect URLs, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`.
+1. **Database and access.** For a new Supabase project, review and apply [migrations 0001 through 0019](supabase/migrations) in order. Review the seed data before using it. For an existing database, check the applied history first. Expose the `lace` schema in the Data API, configure Auth redirect URLs, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`.
 2. **Owner.** Set `LACE_OWNER_EMAIL` before the owner's first verified sign-in. Check every owner and staff link in `lace.app_users` against Supabase Auth, particularly any first visitor promoted by older versions. The setting does not rewrite existing roles. Test that an unrelated signed-in account cannot read the inbox.
 3. **Messages.** Confirm the studio controls `hello@lacebylaluz.com`. Configure `RESEND_API_KEY` with a verified `LACE_FROM_EMAIL` for notifications and replies. See the example environment file for sender name and reply-to overrides. With just Supabase, staff can receive submissions and save drafts. With just Resend, submissions go to the support mailbox. With neither, the visitor must send the prepared email themselves.
 4. **Checkout.** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Register `/api/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `payment_intent.payment_failed`, `refund.created` and `refund.updated`. The server checks the live catalog, variant stock and prices before starting a session. Shipping is US only and costs $5.99 below a $75 subtotal. Confirm both shipping tiers, delayed payment, webhook retries, gift notes and the resulting order and matching gift records in staging.
-5. **Optional services.** `ANTHROPIC_API_KEY` enables live assistant responses. `NEXT_PUBLIC_GA_ID` enables analytics. Review the privacy notice and actual data flows before enabling either.
+5. **Optional services.** Follow [AI.md](AI.md) to choose OpenAI or Anthropic and configure shopper chat separately. `NEXT_PUBLIC_GA_ID` enables analytics. Review the privacy notice and actual data flows before enabling either.
 
 ## Before accepting orders
 
 - Verify inventory, images, margins, shipping promises, returns and gift commitments. Traveler designs stay in preview until the studio approves samples and creates real catalog variants. The Journey map currently illustrates example records.
-- Apply the seven new migrations before deploying this version. A checkout session does not reserve units. A confirmed payment writes the order, items, gift commitment and available stock deductions together. Inventory holds block shipment until an owner resolves them. Run the [fulfillment review](supabase/checks/fulfillment-review.sql) for older sales. Compare Stripe with order and gift records before launch.
+- Apply all outstanding migrations through 0019 before deploying this version. A checkout session does not reserve units. A confirmed payment writes the order, items, gift commitment and available stock deductions together. Inventory holds block shipment until an owner resolves them. Run the [fulfillment review](supabase/checks/fulfillment-review.sql) for older sales. Compare Stripe with order and gift records before launch.
 - Run a full staging purchase, refund and contributor round trip. Verify mail delivery to a controlled address and make sure private submissions stay out of public pages and assistant drafting.
 - The [May 2026 audit](AUDIT.md) is a historical snapshot. Recheck the specific finding against current code and provider configuration before relying on it.

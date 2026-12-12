@@ -9,7 +9,7 @@ export function isMoneyApproval(row: Pick<ApprovalRow, "action_type" | "risk">) 
   return row.risk === "money" || MONEY_ACTIONS.includes(row.action_type);
 }
 
-const SUPPORTED_ACTIONS = new Set([
+export const SUPPORTED_ACTIONS = new Set([
   "mark_order_shipped", "add_tracking_number", "assign_mission_gift",
   "mark_gift_delivered", "tag_customer", "draft_inbox_reply", "refund_order",
 ]);

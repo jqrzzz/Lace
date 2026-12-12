@@ -71,7 +71,14 @@ export default async function AdminOverview() {
         <StockTile stock={stock} demo={demo} />
       </nav>
 
-      <OperationsLinks />
+      <OperationsLinks
+        demo={demo}
+        stock={stock}
+        toShip={queue?.count}
+        visibleHold={!!queue?.orders.some(order => order.inventory_hold)}
+        approvals={counts?.approvals}
+        messages={counts?.messages}
+      />
 
       <div className={styles.sections}>
         {report ? <SalesReport days={report} demo={demo} /> : <Unavailable label="Sales" />}

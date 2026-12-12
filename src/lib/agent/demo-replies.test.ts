@@ -6,6 +6,10 @@ import { answerText, buildConciergeSystemPrompt, BUSINESS_FACTS, FAQ } from "./k
 const ask = (text: string) => getDemoReply("concierge", text);
 
 describe("Vela storefront guidance", () => {
+  it("does not claim a draft or refund was created in a disconnected console", () => {
+    expect(getDemoReply("agent", "draft and refund")).toContain("No action was taken");
+  });
+
   it("keeps every FAQ and follow-up reachable in demo mode", () => {
     const answers = FAQ.map(answerText);
     for (const question of FAQ) {

@@ -57,9 +57,12 @@ export default function Inventory({ rows, movements, holds, total, demo, owner }
           <h1 className="text-[clamp(2.25rem,4vw,3rem)] tracking-tight leading-none">Inventory</h1>
           <p className="mt-2 text-sm text-warm-gray">{demo ? "Sample stock with receipts saved in this browser." : "Stock by color, paid orders on hold and recent changes."}</p>
         </div>
-        {owner && <Link href="/admin/purchasing" className="inline-flex items-center gap-2 bg-burgundy rounded-xl text-white text-sm px-4 py-3">
-          <PackageOpen size={17}/> Purchasing
-        </Link>}
+        <div className="flex items-center gap-3 flex-wrap">
+          <Link className={link} href="/admin/replenishment">Plan a restock →</Link>
+          {owner && <Link href="/admin/purchasing" className="inline-flex items-center gap-2 bg-burgundy rounded-xl text-white text-sm px-4 py-3">
+            <PackageOpen size={17}/> Purchasing
+          </Link>}
+        </div>
       </header>
       <div className="grid gap-2.5 sm:gap-4 grid-cols-2 sm:grid-cols-4">
         {status.map(([value, label, target]) => (

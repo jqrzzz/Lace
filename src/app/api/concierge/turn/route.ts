@@ -1,107 +1,73 @@
-// ─────────────────────────────────────────────────────────────
-// POST /api/concierge/turn
-//
-// The public, storefront-facing concierge. Lightweight, read-only,
-// no tools. Shoppers chat about sizing, care, shipping, returns,
-// and the mission. No order lookups, no personal data.
-//
-// Response envelope: ApiSuccess<{ reply: string }>. When there's no
-// ANTHROPIC_API_KEY we return `mode: "demo"` with an FAQ-grounded
-// reply so the widget stays alive in zero-config dev.
-//
-// Public — auth not required. Rate-limited per IP to keep any single
-// visitor from burning through Anthropic tokens with a script:
-// 30 turns / hour and 8 / minute. Limit is in-memory per serverless
-// instance (see src/lib/rate-limit.ts for the upgrade path).
-// ─────────────────────────────────────────────────────────────
-
-import { NextRequest } from "next/server";
+import { looksLikeCredential } from "@/lib/agent/sensitive";
+import type { NextRequest } from "next/server";
 import { buildConciergeSystemPrompt } from "@/lib/agent/knowledge";
 import { getDemoReply } from "@/lib/agent/demo-replies";
+import { createModelTurn } from "@/lib/agent/model-client";
+import { getConciergeModel } from "@/lib/agent/model-config";
 import { fail, ok } from "@/lib/api";
-import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import type { ConciergeMessage } from "@/lib/lace/types";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
-interface ClaudeContentBlock {
-  type: string;
-  text?: string;
+const MAX_TEXT = 2000;
+const MAX_HISTORY = 8;
+
+function validText(value: unknown): value is string {
+  return typeof value === "string" && value.length <= MAX_TEXT && !!value.trim() && !value.includes("\0") && !looksLikeCredential(value);
 }
-interface ClaudeResponse {
-  content: ClaudeContentBlock[];
+
+// The storefront owns the transcript. Rebuild recent messages from plain text
+// so the visitor cannot supply provider-specific instructions or tool blocks.
+function recentHistory(history: unknown = []): ConciergeMessage[] | null {
+  if (!Array.isArray(history)) return null;
+  const messages: ConciergeMessage[] = [];
+  for (const entry of history.slice(-MAX_HISTORY)) {
+    if ((entry?.role !== "user" && entry?.role !== "assistant") || !validText(entry.content)) {
+      return null;
+    }
+    if (entry.role === "assistant" && !messages.length) continue;
+    messages.push({ role: entry.role, content: entry.content.trim() });
+  }
+  return messages;
 }
-
-const CLAUDE_MODEL = "claude-sonnet-4-20250514";
-
-const HOUR_MS = 60 * 60_000;
-const MINUTE_MS = 60_000;
-const HOURLY_CAP = 30;
-const PER_MINUTE_CAP = 8;
 
 export async function POST(req: NextRequest) {
-  try {
-    const ip = clientIp(req);
-    // Two-tier guard: a tight per-minute burst cap plus a looser
-    // hourly cap. Both must allow.
-    const minute = checkRateLimit(
-      `concierge:m:${ip}`,
-      PER_MINUTE_CAP,
-      MINUTE_MS,
-    );
-    const hour = checkRateLimit(`concierge:h:${ip}`, HOURLY_CAP, HOUR_MS);
-    if (!minute.allowed || !hour.allowed) {
-      const resetAt = !minute.allowed ? minute.resetAt : hour.resetAt;
-      return fail(
-        "You've been chatty — give it a few minutes and try again.",
-        { status: 429, retryAfter: Math.ceil((resetAt - Date.now()) / 1000) },
-      );
-    }
-
-    const { history, userText } = (await req.json()) as {
-      history?: ConciergeMessage[];
-      userText: string;
-    };
-    if (!userText) return fail("userText is required.", { status: 400 });
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      return ok({ reply: getDemoReply("concierge", userText) }, { mode: "demo" });
-    }
-
-    const messages = [
-      ...(history ?? []).slice(-8),
-      { role: "user" as const, content: userText },
-    ];
-
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: CLAUDE_MODEL,
-        max_tokens: 400,
-        system: buildConciergeSystemPrompt(),
-        messages,
-      }),
+  const ip = clientIp(req);
+  const minute = checkRateLimit(`concierge:m:${ip}`, 8, 60_000);
+  const hour = checkRateLimit(`concierge:h:${ip}`, 30, 60 * 60_000);
+  if (!minute.allowed || !hour.allowed) {
+    const resetAt = !minute.allowed ? minute.resetAt : hour.resetAt;
+    return fail("Please wait a little before sending another message.", {
+      status: 429,
+      retryAfter: Math.ceil((resetAt - Date.now()) / 1000),
     });
-
-    if (!res.ok) {
-      return ok({ reply: getDemoReply("concierge", userText) }, { mode: "demo" });
-    }
-
-    const data = (await res.json()) as ClaudeResponse;
-    const reply =
-      data.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text ?? "")
-        .join("\n")
-        .trim() || getDemoReply("concierge", userText);
-
-    return ok({ reply }, { mode: "live" });
-  } catch (error) {
-    console.error("concierge error:", error);
-    return fail("Concierge turn failed.");
   }
+
+  const body = await req.json().catch(() => null);
+  if (!validText(body?.userText)) {
+    return fail("Enter a question of up to 2,000 characters.", { status: 400 });
+  }
+  const userText = body.userText.trim();
+  const messages = recentHistory(body.history);
+  if (!messages) return fail("Invalid chat history.", { status: 400 });
+  messages.push({ role: "user", content: userText });
+
+  // The public channel uses its own opt-in and never inherits console tools.
+  const config = getConciergeModel();
+  if (config.ready) {
+    try {
+      const run = createModelTurn({
+        config,
+        instructions: buildConciergeSystemPrompt(),
+        messages,
+        tools: [],
+        signal: req.signal,
+        maxTokens: 400,
+      });
+      const { text } = await run([], false);
+      return ok({ reply: text }, { mode: "live" });
+    } catch {
+      // Use the same local FAQ for outages and unusable provider replies.
+    }
+  }
+  return ok({ reply: getDemoReply("concierge", userText) }, { mode: "demo" });
 }
