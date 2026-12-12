@@ -2,25 +2,52 @@
 
 [Open the six-page lookbook](public/brand/traveler-collection.pdf) · [Catálogo en español](public/brand/coleccion-viajera.pdf) · [View the brand artwork](public/brand)
 
-Each veil has one small embroidered detail near the hem. A ribbon inside carries the Lace by La Luz rosette, the city and a permanent edition number. A traveler can save the matching stamp and print a card with room for a memory from that place.
+Each proposed chalina carries the place name beside a small embroidered symbol. A champagne-gold metallic thread rosette on a reinforced fabric tab is the proposed mark for all collections. The existing numbered inside ribbon is a separate label study. The lookbooks show the first motif studies. Use the [interactive preview](http://localhost:3000/traveler#stitch) for the updated hem. A traveler can save the matching stamp and print a card with room for a memory from that place.
 
 These are independent proposals based on the [example communities](src/lib/gifted.ts) already in the project. The portraits and close-ups are AI-generated concept studies. The church names, participation and permissions need confirmation before a release.
 
-| Design study | Place and proposed community | Detail | Artwork |
+| Design study | Place | Detail | Artwork |
 | --- | --- | --- | --- |
-| ![Ivory lace and sun](public/images/traveler/guadalajara.webp) | **01 · Guadalajara, México**<br>Hermana Iglesia Central | **Morning sun on ivory**<br>Alternate fine rays and curls around an open center. | [Portrait](public/images/traveler/guadalajara-portrait.webp) · [Stamp](public/brand/guadalajara.svg) · [Label](public/brand/guadalajara-label.svg) |
-| ![Sampaguita on dusty rose lace](public/images/traveler/manila.webp) | **02 · Manila, Philippines**<br>Hermanas de Manila | **Sampaguita on dusty rose**<br>Set a white blossom with a gold center between two scallops. | [Portrait](public/images/traveler/manila-portrait.webp) · [Stamp](public/brand/manila.svg) · [Label](public/brand/manila-label.svg) |
-| ![Acacia on olive lace](public/images/traveler/nairobi.webp) | **03 · Nairobi, Kenya**<br>Sisters of Nairobi | **Acacia on olive**<br>Keep the canopy light with tiny knots at the tips of the gold branches. | [Portrait](public/images/traveler/nairobi-portrait.webp) · [Stamp](public/brand/nairobi.svg) · [Label](public/brand/nairobi-label.svg) |
-| ![Andean peaks on periwinkle lace](public/images/traveler/bogota.webp) | **04 · Bogotá, Colombia**<br>Hermanas de Bogotá | **Andean peaks on periwinkle**<br>Follow three ridgelines and leave the mesh open between them. | [Portrait](public/images/traveler/bogota-portrait.webp) · [Stamp](public/brand/bogota.svg) · [Label](public/brand/bogota-label.svg) |
+| ![Ivory lace and sun](public/images/traveler/guadalajara.webp) | **01 · Guadalajara, México** | **Morning sun on ivory**<br>Alternate fine rays and curls around an open center. | [Portrait](public/images/traveler/guadalajara-portrait.webp) · [Stamp](public/brand/guadalajara.svg) · [Label](public/brand/guadalajara-label.svg) |
+| ![Sampaguita on dusty rose lace](public/images/traveler/manila.webp) | **02 · Manila, Philippines** | **Sampaguita on dusty rose**<br>Set a white blossom with a gold center between two scallops. | [Portrait](public/images/traveler/manila-portrait.webp) · [Stamp](public/brand/manila.svg) · [Label](public/brand/manila-label.svg) |
+| ![Acacia on olive lace](public/images/traveler/nairobi.webp) | **03 · Nairobi, Kenya** | **Acacia on olive**<br>Keep the canopy light with tiny knots at the tips of the gold branches. | [Portrait](public/images/traveler/nairobi-portrait.webp) · [Stamp](public/brand/nairobi.svg) · [Label](public/brand/nairobi-label.svg) |
+| ![Andean peaks on periwinkle lace](public/images/traveler/bogota.webp) | **04 · Bogotá, Colombia** | **Andean peaks on periwinkle**<br>Follow three ridgelines and leave the mesh open between them. | [Portrait](public/images/traveler/bogota-portrait.webp) · [Stamp](public/brand/bogota.svg) · [Label](public/brand/bogota-label.svg) |
+
+## Keeping the atlas current
+
+The [pinned revision](src/lib/atlas/source.json) comes from [Mi Iglesia](https://github.com/jqrzzz/lldm). The initial import covers 1,376 public listings in 38 countries and territories. The [series pins](src/lib/atlas/series.ts) are city centers for the four concept editions. Manila and Nairobi have no matching church in this snapshot. Search results show directory records only. Closely spaced map points are grouped visually and each listing remains selectable by name. Drag the globe or use the arrow keys and Enter. Home returns to the selected place.
+
+To refresh, review a trusted checkout of the directory, then run these commands in the Lace repository. The script imports the directory’s JavaScript modules locally.
+
+```sh
+node scripts/sync-atlas.mjs ../lldm
+git diff --stat
+npm test
+```
+
+- Check changes in `src/lib/atlas` and `public/church-photos`, including new and retired slugs. Remove any retired photographs after review. Keep [the original sources](https://github.com/jqrzzz/lldm/tree/main/lib/directory-data) available when updating the snapshot.
+- Locations are rounded to hundredths of a degree for browsing. The import omits street addresses, personal contact information, schedules and broadcast links. The globe runs without map keys, live database access or location permission.
+- The [photo records](src/lib/atlas/photos.json) give each photographer, original source and license. The 27 photos are unchanged copies and retain their individual licenses. Keep their credits with the photo viewer and directory. Map credits include [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and public domain [Natural Earth](https://www.naturalearthdata.com/) land and lakes at 1:110m.
+- A copied URL carries only the directory or series identifier and motif, for example [Hermosa Provincia with the flower](http://localhost:3000/traveler?church=mx-guadalajara-hermosa-provincia&design=manila#stitch). The proposal form reads only known IDs, leaves contact fields empty and requires explicit consent. No data is sent to the studio when previewing a design.
 
 ## First sample
 
 Start with Guadalajara. A single gold thread color makes it easier to judge the lace tension and the scale of the mark before adding Manila’s second thread color.
 
-1. **Test the motif on an offcut.** Try widths of 20 and 28 mm inside a side scallop, clear of the cut edge. Compare both at arm’s length and on the head. Pick the smallest version that reads clearly without puckering. Have the maker digitize the embroidery for the actual mesh. The round stamp is for paper and screen.
-2. **Test the inside label.** Use the 54 × 16 mm ivory woven label artwork as a starting point. Agree on seam allowance with the weaver. Check type legibility and feel against skin. Pin it temporarily at the inside back hem so its weight and visibility can be checked.
+1. **Test the motif on an offcut.** Try widths of 20 and 28 mm inside a side scallop, clear of the cut edge. Compare both at arm’s length and on the head. Pick the smallest version that reads clearly without puckering. Test the city lettering beside it, including accents. Try a 5 mm letter height as a starting point from [Stitch America](https://stitchamerica.com/embroidery/embroideryguidelines). Have the maker digitize the embroidery for the actual mesh. The round stamp is for paper and screen.
+2. **Test the mark.** Compare a small reinforced metallic-thread rosette tab with the earlier 54 × 16 mm ivory ribbon. Check that it lies flat and the metallic thread stays away from skin. Agree on seam allowance with the weaver. Check type legibility and feel against skin. Pin it temporarily at the inside back hem so its weight and visibility can be checked.
 3. **Check wear and care.** Examine the reverse for loose ends, check the drape and try the intended hand wash on the test piece. Compare the thread color, snags and distortion after drying. Record the approved stitch file, thread codes, dimensions, material cost and labor per veil.
 4. **Pair the keepsake.** Open the city page and choose **Print keepsake card**. Print at 100% with headers and footers off. The card measures 4 × 6 inches. Write the church, date and a personal memory on the reverse if more space is needed.
+
+## Costing one production run
+
+Open [Sourcing](http://localhost:3000/admin/sourcing) as an owner. Select a collection, replace the [example rates](src/lib/lace/sourcing.ts) with quotes and confirm the cut fits the usable width. A 3 m pack is cut separately, and all purchased minimums count against the run. Estimate one color and city at a time. The [reference list](src/app/admin/sourcing/References.tsx) links to public comparisons. Request specific quotes for the metallic thread, city digitizing, sample and production.
+
+The starting Traveler model is **50 paid veils at $78 USD each**. It assumes 13 packs at $14.99, one lot of 100 tabs at $92.50, $50 setup, $6 embroidery per paid veil, $65 inbound freight and duty, 30 minutes at $16 per hour and $2.25 packaging per sale. Paying for all stock and packaging up front requires $1,214.87. The separate $12 allowance per sale must cover the full cost of making, packing and delivering a gift. Confirm it with the studio before using these figures.
+
+With one paid veil per US order, $8.40 postage and 2.9% plus $0.30 card fees, the example recovers that outlay at 23 orders. Estimated contribution is $30.74 per order before overhead, returns, discounts and taxes. The batch view uses unrounded lot totals. Per-veil margins use costs rounded to cents. Use the slider to test slower sales and the private CSV to keep the assumptions.
+
+A trial stays in the current browser tab. Standard collections can load a saved trial for review in **Margins**. Live cost cards require the existing owner save action. The Traveler concept has no SKU. Downloading a maker request excludes private rates and sends nothing. Check the shipment destination, finish samples, final quantity and supplier terms before contacting anyone.
 
 ## Working with contributors
 
@@ -30,7 +57,7 @@ Open `/admin/inbox?filter=traveler` for submissions stored in Supabase. The cont
 
 ## Adding another city
 
-- Link the proposal to a verified community ID in [the registry](src/lib/gifted.ts). Add the next number, a unique permanent slug, the motif and stitch notes in English and Spanish in [the edition list](src/lib/traveler.ts). Keep previous slugs and numbers stable for saved passports and printed keepsakes.
+- Link the proposal to a verified community ID in [the registry](src/lib/gifted.ts). Add the next number, a unique permanent slug, the motif and stitch notes in English and Spanish in [the edition list](src/lib/traveler.ts). Add a city-center pin in [series.ts](src/lib/atlas/series.ts), then position the lettering and tab on the new [hem study](src/components/traveler/HemStudy.tsx). Keep previous slugs and numbers stable for saved passports and printed keepsakes.
 - Add `public/images/traveler/{slug}.webp` for the detail and `{slug}-portrait.webp` for the wide image. Compose portraits with the subject on the right. Add `public/brand/{slug}.svg` and `{slug}-label.svg` using the existing artwork sizes.
 - Check the collection copy, FAQ, assistant guidance, press facts and both editions of the lookbook for series-specific counts. Test the printed links in both languages. Run the [project checks](README.md#check-a-change), then inspect the gallery, dark theme, phone layout and printed card.
 - Keep the preview separate from checkout. For a retail release, approve a physical sample and actual photography, confirm the unit cost including the matching gift, set price and inventory, then create a real catalog product and link it to its edition.

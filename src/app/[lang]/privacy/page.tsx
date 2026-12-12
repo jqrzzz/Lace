@@ -76,6 +76,11 @@ export default async function PrivacyPolicyPage({ params }: Props) {
           </p>
           <p>
             {es
+              ? "La búsqueda de iglesias funciona en tu navegador y no solicita tu ubicación. La dirección del diseño incluye la iglesia o ciudad y el motivo que elegiste. Esos datos pueden aparecer en el historial del navegador y son visibles para quien reciba el enlace."
+              : "The church finder searches in your browser without requesting your location. Your design URL includes the chosen church or city and motif. These selections may appear in your browser history and are visible to anyone you share the link with."}
+          </p>
+          <p>
+            {es
               ? <>
                 Cuando envías una <Link href="/traveler/contribute">propuesta</Link>, conservamos tus
                 datos de contacto, el nombre y la ubicación de la iglesia que nos indicas y tu mensaje

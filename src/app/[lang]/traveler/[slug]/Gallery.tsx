@@ -19,16 +19,16 @@ export default function Gallery({ edition }: { edition: Edition }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const views = [
     {
-      name: es ? "Bordado" : "Embroidery",
-      src: edition.detail,
-      alt: embroideryAlt(edition, lang),
-    },
-    {
       name: es ? "Caída" : "Drape",
       src: edition.portrait,
       alt: es
         ? `Velo de ${edition.city} sobre la cabeza y los hombros`
         : `${edition.city} veil draped over the head and shoulders`,
+    },
+    {
+      name: es ? "Bordado" : "Embroidery",
+      src: edition.detail,
+      alt: embroideryAlt(edition, lang),
     },
     {
       name: es ? "Etiqueta tejida" : "Woven label",
@@ -45,9 +45,13 @@ export default function Gallery({ edition }: { edition: Edition }) {
     ? es
       ? "Propuesta de etiqueta · Una cinta color marfil cosida por dentro del dobladillo. El número identifica la edición de cada ciudad."
       : "Label concept · A numbered strip of ivory ribbon sewn inside the hem. The number identifies the city edition."
-    : es
-      ? "Imágenes ilustrativas · Los colores y el bordado pueden variar en el velo final."
-      : "Concept images · Final colors and embroidery may vary.";
+    : index === 1
+      ? es
+        ? "Prueba del motivo. Más abajo puedes ver cómo quedaría junto al nombre de la ciudad."
+        : "Motif study. See the hem below for the city name alongside the embroidery."
+      : es
+        ? "Imágenes ilustrativas · Los colores y el bordado pueden variar en el velo final."
+        : "Concept images · Final colors and embroidery may vary.";
 
   function move(delta: number) {
     setIndex(i => (i + delta + views.length) % views.length);
@@ -57,7 +61,7 @@ export default function Gallery({ edition }: { edition: Edition }) {
     <figure>
       <div className="edition-art">
         <Image key={image} src={image} unoptimized fill loading="eager" className="object-cover"
-          style={{ objectPosition: index === 1 ? "81% center" : "center" }} alt={label ? "" : view.alt} />
+          style={{ objectPosition: index === 0 ? "81% center" : "center" }} alt={label ? "" : view.alt} />
         {label && (
           <div className="label-preview">
             <Image src={view.src} width={540} height={160} unoptimized alt={view.alt} />

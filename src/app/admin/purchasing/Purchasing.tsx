@@ -124,7 +124,9 @@ export default function Purchasing({ data, demo, sku }: { data: PurchasingData; 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl mb-1">Purchasing</h1>
-          <p className="text-sm text-warm-gray">Record supplier orders and receive stock. All costs are in USD.</p>
+          <p className="text-sm text-warm-gray">Record supplier orders and receive stock. All costs are in USD.{" "}
+            <Link href="/admin/sourcing" className="text-burgundy underline underline-offset-4">Plan sourcing</Link>
+          </p>
         </div>
         {!form && (
           <div className="flex gap-2 flex-wrap">

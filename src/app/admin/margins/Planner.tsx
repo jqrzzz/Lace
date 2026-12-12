@@ -9,6 +9,8 @@ import { costFields, hundredths, keys, readCosts, type CostCard, type CostKey, t
 import { latestCosts, type StockRow } from "@/lib/lace/studio-stock";
 import { colorHexFor } from "@/lib/product-colors";
 import { useDemoReceipts } from "../useDemoReceipts";
+import { collections, projectRun } from "@/lib/lace/sourcing";
+import { useDraft } from "../sourcing/useDraft";
 import Projection, { money } from "./Projection";
 
 const sample: Costs = {
@@ -17,7 +19,8 @@ const sample: Costs = {
 };
 type Fields = Record<CostKey, string>;
 type Props = {
-  rows: StockRow[];
+  rows: (StockRow & { category?: string })[];
+  requestedCollection?: string;
   demo: boolean;
   cards: Record<string, CostCard>;
   receipts: ReturnType<typeof latestCosts>;
@@ -50,7 +53,7 @@ function fieldsFor(costs?: Costs) {
   return Object.fromEntries(keys.map(k => [k, costs ? (costs[k] / 100).toFixed(2) : ""])) as Fields;
 }
 
-export default function Planner({ rows, demo, cards, receipts, sku }: Props) {
+export default function Planner({ rows, demo, cards, receipts, sku, requestedCollection }: Props) {
   const router = useRouter();
   const deliveries = useDemoReceipts(demo);
   const raw = useSyncExternalStore(subscribe, demo ? snapshot : noData, noData);
@@ -58,6 +61,9 @@ export default function Planner({ rows, demo, cards, receipts, sku }: Props) {
   const [saved, setSaved] = useState<Record<string, CostCard>>({});
   const [id, setId] = useState((rows.find(v => v.sku === sku) ?? rows[0]).id);
   const row = rows.find(v => v.id === id) ?? rows[0];
+  const group = collections.find(c => c !== "traveler" && c === row.category);
+  const { draft } = useDraft(group);
+  const quote = group && draft ? projectRun(group, draft) : null;
   const card = (saved[row.id]?.revision ?? 0) > (stored[row.id]?.revision ?? 0) ? saved[row.id] : stored[row.id];
   const [edit, setEdit] = useState<{ fields: Fields; revision: number } | null>(null);
   const [trial, setTrial] = useState<string | null>(null);
@@ -109,7 +115,10 @@ export default function Planner({ rows, demo, cards, receipts, sku }: Props) {
           <h1 className="text-[clamp(2.25rem,4vw,3rem)] tracking-tight leading-none">Margins</h1>
           <p className="mt-2 text-sm text-warm-gray">One veil sold, one veil gifted. Plan what each order can contribute.</p>
         </div>
-        <Link href="/admin/purchasing" className="text-burgundy text-sm flex items-center gap-1">Purchasing <ArrowUpRight size={16}/></Link>
+        <div className="flex gap-5 text-burgundy text-sm">
+          <Link href="/admin/sourcing" className="flex items-center gap-1">Sourcing <ArrowUpRight size={16}/></Link>
+          <Link href="/admin/purchasing" className="flex items-center gap-1">Purchasing <ArrowUpRight size={16}/></Link>
+        </div>
       </header>
       <div className="flex flex-wrap gap-4 items-end rounded-2xl border border-border bg-paper p-4 sm:px-6">
         <label className="block grow basis-64 min-w-0 text-xs text-warm-gray">
@@ -138,6 +147,24 @@ export default function Planner({ rows, demo, cards, receipts, sku }: Props) {
         </div>
       </div>
 
+      {requestedCollection && !sku && (
+        <p className="text-sm">No active color matches the requested collection. Check the selected SKU before entering costs.</p>
+      )}
+      {quote && (
+        <div className="flex justify-between flex-wrap gap-3 items-center rounded-xl bg-burgundy/5 p-4 text-sm">
+          <p><span className="capitalize">{group}</span> trial · {quote.v.units} veils at {money(quote.v.price)} retail.
+            {" "}Check the color above before saving any costs.</p>
+          <button className="text-burgundy py-1 font-medium underline underline-offset-4" type="button"
+            disabled={busy} onClick={() => {
+              if (edit && !window.confirm("Replace unsaved cost changes with this sourcing trial?")) return;
+              setEdit({ fields: fieldsFor(quote.costs), revision: card?.revision ?? 0 });
+              setTrial((quote.v.price / 100).toFixed(2));
+              setMessage("Sourcing trial loaded for this color. Review all costs before saving.");
+            }}>
+            Load sourcing trial
+          </button>
+        </div>
+      )}
       {row.priceConflict && <p className="p-4 border border-border rounded-xl text-sm bg-paper">
         Checkout is paused for this color. The estimate uses the product price.{" "}
         <Link href={"/admin/products/" + encodeURIComponent(row.slug) + "/edit"} className="text-burgundy underline">Review the conflicting price</Link>

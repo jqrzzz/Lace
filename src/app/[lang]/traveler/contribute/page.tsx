@@ -1,3 +1,4 @@
+import { proposal } from "@/lib/atlas";
 import Image from "next/image";
 import Link from "@/components/StoreLink";
 import { isLaceDbConfigured } from "@/lib/db";
@@ -6,7 +7,7 @@ import { getLocale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import ContributionForm from "./ContributionForm";
 
-type Props = { params: Promise<{ lang: string }> };
+type Props = { params: Promise<{ lang: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
@@ -26,8 +27,10 @@ export async function generateMetadata({ params }: Props) {
 // promoted between preview and production without a rebuild.
 export const dynamic = "force-dynamic";
 
-export default async function ContributePage({ params }: Props) {
-  const es = await getLocale(params) === "es";
+export default async function ContributePage({ params, searchParams }: Props) {
+  const lang = await getLocale(params);
+  const es = lang === "es";
+  const initial = proposal(await searchParams, lang);
   return (
     <section className="mx-auto max-w-6xl px-5 pt-7 pb-20 sm:px-10 sm:pt-10 lg:pb-28">
       <Link href="/traveler" className="inline-flex items-center gap-2 text-xs text-warm-gray hover:text-burgundy">
@@ -62,7 +65,7 @@ export default async function ContributePage({ params }: Props) {
             </figcaption>
           </figure>
         </div>
-        <ContributionForm canSend={isLaceDbConfigured() || isEmailConfigured()} />
+        <ContributionForm initial={initial} canSend={isLaceDbConfigured() || isEmailConfigured()} />
       </div>
     </section>
   );

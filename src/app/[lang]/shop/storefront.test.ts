@@ -103,3 +103,40 @@ describe("Storefront in English and Spanish", () => {
     expect(detail).not.toContain('href="/es/');
   });
 });
+
+describe("Collection browsing", () => {
+  it("advertises the live range, keeps Traveler in preview and renders the selected collection in HTML", async () => {
+    const params = Promise.resolve({ lang: "es" });
+    const searchParams = Promise.resolve({ collection: "Essentials" });
+    vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(await searchParams) as ReturnType<typeof useSearchParams>);
+    const html = render("es", await ShopPage({ params, searchParams }));
+    expect(html).toContain('href="/es/shop?collection=Signature"');
+    expect(html).toContain("$49–$56 USD");
+    expect(html).toContain("Estimado $78 USD");
+    expect(html).toContain('href="/es/traveler"');
+    expect(html).not.toContain("collection=Traveler");
+    expect(html).toContain('"numberOfItems":1');
+    expect(html).toContain('href="/es/product/luz-veil"');
+    expect(html).not.toContain('href="/es/product/grace-veil"');
+  });
+
+  it.each(PRODUCTS)("connects $name to its collection and distinguishes a proposed mark from current materials", async item => {
+    const params = Promise.resolve({ lang: "en", slug: item.slug });
+    vi.mocked(getProductBySlug).mockResolvedValueOnce(item);
+    const html = render("en", await ProductPage({ params, searchParams: Promise.resolve({}) }));
+    expect(html).toContain('href="/shop?collection=' + item.collection + '"');
+    expect(html).toContain('href="/#signature"');
+    expect(html).toContain("champagne-gold metallic thread on a reinforced fabric tab");
+    expect(html).toContain("proposed detail isn’t included");
+    expect(html).not.toContain("Ask the studio about materials");
+  });
+
+  it("keeps a changed product's material claims with the merchant", async () => {
+    const item = { ...PRODUCTS[0], features: ["Custom work"], description: "Updated details" };
+    vi.mocked(getProductBySlug).mockResolvedValueOnce(item);
+    const params = Promise.resolve({ lang: "en", slug: item.slug });
+    const html = render("en", await ProductPage({ params, searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Ask the studio about materials");
+    expect(html).not.toContain("Finishing this Bali lace");
+  });
+});

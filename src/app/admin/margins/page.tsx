@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 async function load() {
   const { demo, products } = await readCatalog();
-  const rows = stockRows(products);
+  const categories = new Map(products.map(p => [p.slug, p.category?.toLowerCase()]));
+  const rows = stockRows(products).map(row => ({ ...row, category: categories.get(row.slug) }));
   const cards: Record<string, CostCard> = {};
   const receipts: ReturnType<typeof latestCosts> = {};
   if (!demo) {
@@ -35,7 +36,7 @@ async function load() {
   return { rows, demo, cards, receipts };
 }
 
-export default async function MarginsPage({ searchParams }: { searchParams: Promise<{ sku?: string }> }) {
+export default async function MarginsPage({ searchParams }: { searchParams: Promise<{ sku?: string; collection?: string }> }) {
   if (isLaceDbConfigured()) {
     const actor = await getAdminActorFromCookies();
     if (actor?.role !== "owner" || actor.id === "demo") redirect("/admin");
@@ -48,6 +49,7 @@ export default async function MarginsPage({ searchParams }: { searchParams: Prom
       <Link href="/admin" className="text-sm text-burgundy underline">Back to overview</Link>
     </section>
   );
-  const { sku } = await searchParams;
-  return <Planner key={sku} {...data} sku={sku} />;
+  const { sku, collection } = await searchParams;
+  const selected = sku ?? (collection ? data.rows.find(row => row.active && row.category === collection)?.sku : undefined);
+  return <Planner key={selected} {...data} sku={selected} requestedCollection={collection} />;
 }

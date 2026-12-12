@@ -18,7 +18,9 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 | Route | What to try |
 | --- | --- |
 | [Español](http://localhost:3000/es) | Explore the four chapters of the family story. Switch languages on a product and check the selected shade, cart and passport. |
-| `/` and `/traveler` | Switch cities, open a design and compare the embroidery, drape and woven label. |
+| `/#collections` and `/#signature` | Compare prices across the lines and inspect the proposed champagne-gold rosette. |
+| `/traveler` | Rotate the globe or use **Find your church**. Choose a place, switch the embroidery at **See on the veil**, then copy the link or prepare a private suggestion. |
+| `/traveler#photographs` | Browse credited photographs from Mi Iglesia. Try the city from any photograph on a chalina. |
 | `/traveler/guadalajara` | Print a 4 × 6 inch keepsake, save the stamp or read the example giving story. |
 | `/traveler/passport` | Review or remove saved designs. Clearing browser storage removes them. |
 | `/traveler/contribute` | Suggest a church detail or share a memory for private review. |
@@ -31,6 +33,12 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 See the [search and sharing checklist](SEO.md) for canonical URLs, social cards, search engine access and launch checks. The [veil guide](http://localhost:3000/shop#veil-guide) matches available styles in the browser. Vela stays in the private studio.
 
 The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge** opens the embroidery, drape and label gallery.
+
+### Collections and prices
+
+Essentials, Signature and Limited use the catalog collection names. Price ranges come from the available colors in the current inventory. Try [Essentials](http://localhost:3000/shop?collection=Essentials) or [a Spanish color search](http://localhost:3000/es/shop?collection=Signature&q=rosa). The [collection notes and Traveler estimate](src/lib/collections.ts) are separate from checkout. The proposed rosette, city embroidery and Traveler prices are design studies pending sample approval.
+
+The [atlas notes](TRAVELER.md#keeping-the-atlas-current) explain how to refresh the public LLDM listings and preserve photo attribution. The four edition pins and the examples on the giving journey have separate meanings. A directory listing does not indicate a delivery, partnership or endorsement.
 
 ### Maintaining both languages
 
@@ -52,6 +60,7 @@ In a local preview, [open the admin overview](http://localhost:3000/admin). The 
 | Pack a batch | `/admin/shipping` | Select ready orders. Print a pick list, price-free packing slips or an address sheet. Enter tracking and confirm each handoff separately. |
 | Review a sale | `/admin/orders?status=to-ship` | Start with the oldest paid or processing order. Search by name, order number, email or tracking number. Verify the recipient, note and quantities. **Print packing slip** omits prices. Older orders can lack a recipient name and require verification. |
 | Check stock | `/admin/inventory` | Search by SKU. Inspect movements, check the low-stock list and review any paid orders on hold. Only the owner can assign missing units. |
+| Compare sourcing | `/admin/sourcing` | Owners can test a batch, inspect references, download a supplier request or save a trial in one browser tab. Use the [costing notes](TRAVELER.md#costing-one-production-run) to read the projection. |
 | Order supplies | `/admin/purchasing` | Add a supplier, print an order and record delivery. A confirmed receipt adds the ordered units once. |
 | Plan a price | `/admin/margins` | Compare direct costs and gift commitments with a trial retail price. Save private estimates by color. |
 | Review the month | `/admin/books` | Record or void a paid expense. Compare receipts, refunds, taxes and expenses. Export the ledger as CSV. |
