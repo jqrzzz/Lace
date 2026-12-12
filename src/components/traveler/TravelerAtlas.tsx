@@ -114,6 +114,7 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
             {isOriginal
               ? <Link href={edition.href} className="studio-button">{es ? "Ver esta edición" : "View this edition"}</Link>
               : <Link href={"/traveler/contribute?" + query} className="studio-button">{es ? "Proponer este diseño" : "Suggest this design"}</Link>}
+            <Link className="studio-link" href={"/design?" + query}>{es ? "Personalizar chalina" : "Personalize this veil"}</Link>
             <button className="studio-link" onClick={copyDesign}>{es ? "Copiar enlace" : "Copy design link"}</button>
           </div>
           <div role="status" className={s.copy}>{copy.startsWith("https:") || copy.startsWith("http:")

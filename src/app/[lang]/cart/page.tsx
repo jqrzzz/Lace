@@ -84,6 +84,11 @@ export default function CartPage() {
             : "For each veil you choose, we set aside another for a woman who needs one."}
         </p>
         <Link href="/shop" className="studio-button">{es ? "Ver velos" : "Shop Veils"}</Link>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 text-sm">
+          {cart.isGift && <p className="w-full mb-1">{es ? "Tu mensaje de regalo sigue guardado en este navegador." : "Your gift note is still saved in this browser."}</p>}
+          <Link className="studio-link" href="/gift">{es ? "Crear una tarjeta" : "Create a keepsake card"}</Link>
+          {cart.isGift && <button className="studio-link" onClick={() => cart.setIsGift(false)}>{es ? "Borrar mensaje" : "Remove gift note"}</button>}
+        </div>
       </section>
     );
   }
@@ -117,11 +122,12 @@ export default function CartPage() {
                 <span className="font-medium">{es ? "Es un regalo" : "This is a gift"}</span>
                 <span className="mt-1 block text-sm leading-relaxed text-warm-gray">
                   {es
-                    ? "Deja un mensaje y lo copiaremos a mano en una nota para acompañar tu regalo."
-                    : "Add a message and we’ll include a handwritten note with your order."}
+                    ? "Agrega una nota al pedido e indica la dirección de envío en Estados Unidos al pagar."
+                    : "Add a note for the studio to include with your order. Enter the US delivery address at checkout."}
                 </span>
               </span>
             </label>
+            <Link href="/gift" className="studio-link ml-8 mt-1">{es ? "Diseñar una tarjeta para imprimir" : "Design a printable keepsake card"}</Link>
             {cart.isGift && (
               <div className="mt-5">
                 <label htmlFor="gift-message" className="mb-2 block text-sm font-medium">

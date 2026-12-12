@@ -1,0 +1,33 @@
+.stage[data-opening=true] { background: #111615; }
+.stage[data-opening=true] :global(.campaign-image)::after {
+  background:linear-gradient(90deg,#0c111465,transparent 59%),linear-gradient(0deg,#0c0808c9,transparent 22%);
+}
+.stage :global(.campaign-image) .light {object-position:54% 40%;}
+.stage :global(.campaign-inner) {min-height:clamp(570px, min(79svh, 47vw), 895px);}
+.stage :global(.campaign-copy) h1 {font-size:clamp(66px,7.1vw,125px);}
+.stage :global(.campaign-copy) p {font-size:clamp(16px,1.14vw,19px);max-width:min(36vw,440px);}
+.stage :global(.campaign-progress) div {width:clamp(72px,9vw,162px);}
+.stage :global(.campaign-caption) small {color:#fbe3bc;}
+.motes {display:none;}
+@media(min-width:721px) and (max-width:1100px){
+  .stage :global(.campaign-image) .light {object-position:56% center;}
+  .stage :global(.campaign-inner) {min-height:clamp(500px,54vw,570px);}
+  .stage :global(.campaign-copy) h1 {font-size:7vw;}
+  .stage :global(.campaign-copy) p {font-size:15px;max-width:38vw;}
+  .stage[data-opening=true] :global(.campaign-image)::after {background:linear-gradient(90deg,#0c1114d9,#12171391 40%, transparent 60%),linear-gradient(0deg,#0c0808d9,transparent 25%);}
+}
+@media(max-width:720px){
+  .stage :global(.campaign-inner) {min-height:0;}
+  .stage :global(.campaign-image) .light {object-position:83% center;}
+  .stage :global(.campaign-copy) h1 {font-size:clamp(46px,13.9vw,76px);}
+  .stage :global(.campaign-copy) p {font-size:14px;max-width:370px;}
+  .stage[data-opening=true] :global(.campaign-image)::after {background:linear-gradient(0deg,#111615,#10080775 20%,transparent 38%);}
+  .stage :global(.campaign-caption) small {font-size:8px;}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .motes {display:block;position:absolute;inset:15% -4% 5% 34%;z-index:2;pointer-events:none;overflow:hidden;}
+  .motes i {position:absolute;width:2px;height:2px;border-radius:50%;background:#ffeabd;box-shadow:0 0 4px #ffe2a2;animation:drift 8s linear infinite;opacity:0;}
+  .motes i:nth-child(3n) {width:4px;height:4px;filter:blur(1.6px);}
+  .stage[data-playing=false] .motes i {animation-play-state:paused;}
+  @keyframes drift {0%{translate:20px 30px;} 33%{opacity:.74;} 74%{opacity:.32;} 100%{translate:-52px -52px;}}
+}

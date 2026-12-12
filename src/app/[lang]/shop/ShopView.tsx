@@ -36,7 +36,10 @@ export default function ShopView({ products }: ShopViewProps) {
           </p>
         </div>
         {guideItems.length > 0 && (
-          <a className={link + " py-2"} href="#veil-guide">{es ? "Encuentra tu estilo con la guía de velos" : "Find a style with the veil guide"}</a>
+          <div className="flex flex-wrap">
+            <Link href="/lookbook" className={link + " py-2 mr-6 inline-block"}>{es ? "Explora el catálogo" : "Open the lookbook"}</Link>
+            <a className={link + " py-2"} href="#veil-guide">{es ? "Encuentra tu estilo con la guía de velos" : "Find a style with the veil guide"}</a>
+          </div>
         )}
       </div>
       <CollectionIndex products={products} selected={catalog.collection} />

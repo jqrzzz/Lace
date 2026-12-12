@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useId, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { EDITIONS, localizeEdition, type Edition } from "@/lib/traveler";
+import { MetalThread, threads, type Thread } from "./MetalThread";
 import s from "./HemStudy.module.css";
 
 type Study = { slug?: string; lang: Locale; city?: string };
 type Detail = "hem" | "city" | "rosette";
+type Embroidery = { thread: Thread; name: string; note: string };
 type Placement = {
   path: string;
   maxWidth: number;
@@ -56,15 +58,44 @@ function lettering(name: string) {
   return [...result, letters.join("")];
 }
 
-function Textile({ place, name }: { place?: Placement; name?: string }) {
+function Textile({ edition, name, embroidery }: { edition?: Edition; name?: string; embroidery?: Embroidery }) {
   const id = useId();
   const paint = (part: string) => `url(#${id}-${part})`;
+  const place = edition && placements[edition.slug];
   const [x, y, angle] = place?.tab ?? [345, 275, 36];
   const lines = name ? lettering(name) : [];
-  const size = lines.length === 3 ? 19 : lines.length === 2 ? 26 : 35;
+  const note = embroidery?.note.trim();
+  const thread = embroidery?.thread ?? "gold";
+  // Build away from the motif. The Manila inscription sits above the flower,
+  // so its extra rows need to grow upwards, towards the edge of the cloth.
+  const above = edition?.slug === "manila";
+  const size = lines.length === 3 ? (above && note ? 16 : 19) : lines.length === 2 ? 26 : 35;
+  const height = size + 2;
+  const firstLine = !embroidery ? -(lines.length - 1) * height / 2
+    : above ? -(lines.length - 1) * height - (note ? 23 : 0)
+    : (size - 35) * .75 + (lines.length > 1 ? 4 : 0);
+  const noteLine = above || !lines.length ? 0 : firstLine + (lines.length - 1) * height + 25;
+  const { edge, mid, high } = threads[thread];
+  const gold = thread === "gold";
   return (
     <svg className={s.overlay} viewBox="0 0 758 502" aria-hidden="true" focusable="false">
+      {edition && !gold && <MetalThread edition={edition} thread={thread} />}
       <defs>
+        {!gold && (
+          <>
+            <linearGradient id={`${id}-metal`} x1="0" y1="1" x2=".85" y2=".15">
+              <stop stopColor={edge} />
+              <stop offset=".27" stopColor={high} />
+              <stop offset=".44" stopColor={mid} />
+              <stop offset=".75" stopColor={high} />
+              <stop offset="1" stopColor={mid} />
+            </linearGradient>
+            <pattern id={`${id}-fiber`} width="3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+              <path d="M.5 0V4" stroke={edge} strokeOpacity=".55" />
+              <path d="M2 0V4" stroke={high} strokeOpacity=".7" />
+            </pattern>
+          </>
+        )}
         <linearGradient id={`${id}-gold`} x1="0" y1="1" x2=".85" y2=".15">
           <stop stopColor="#8c4b12" />
           <stop offset=".21" stopColor="#efb861" />
@@ -100,22 +131,31 @@ function Textile({ place, name }: { place?: Placement; name?: string }) {
             <g id={`${id}-letters`}>
               {lines.map((line, i) => (
                 <text key={i} textAnchor="middle" fontFamily="var(--font-heading)" fontWeight={700} letterSpacing={2.4}
-                  fontSize={size} transform={`translate(0 ${(i - (lines.length - 1) / 2) * (size + 2)})`}>
+                  fontSize={size} transform={`translate(0 ${firstLine + i * height})`}>
                   <textPath href={`#${id}-fold`} startOffset="50%" lengthAdjust="spacingAndGlyphs"
                     textLength={Math.min(place.maxWidth, Array.from(line).length * size * .77)}>
                     {line}
                   </textPath>
                 </text>
               ))}
+              {note && (
+                <text textAnchor="middle" fontFamily="var(--font-heading)" fontWeight={700} letterSpacing={2}
+                  fontSize={21} transform={`translate(0 ${noteLine})`}>
+                  <textPath href={`#${id}-fold`} startOffset="50%" lengthAdjust="spacingAndGlyphs"
+                    textLength={Math.min(place.maxWidth, Array.from(note).length * 13)}>
+                    {note.toUpperCase()}
+                  </textPath>
+                </text>
+              )}
             </g>
           </>
         )}
       </defs>
       {place && (
         <g strokeLinejoin="round" className={s.letters}>
-          <use href={`#${id}-letters`} fill="#552903" stroke="#512608" strokeWidth="2" transform="translate(0 1)" />
-          <use href={`#${id}-letters`} fill={paint("gold")} stroke="#af6827" strokeWidth=".55" />
-          <use href={`#${id}-letters`} fill={paint("thread")} stroke="#fff0ba" strokeWidth=".6" transform="translate(0 -.55)" />
+          <use href={`#${id}-letters`} fill={edge} stroke={gold ? "#512608" : edge} strokeWidth="2" transform="translate(0 1)" />
+          <use href={`#${id}-letters`} fill={paint(gold ? "gold" : "metal")} stroke={gold ? "#af6827" : mid} strokeWidth=".55" />
+          <use href={`#${id}-letters`} fill={paint(gold ? "thread" : "fiber")} stroke={gold ? "#fff0ba" : high} strokeWidth=".6" transform="translate(0 -.55)" />
         </g>
       )}
       <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${place ? .69 : 1.54})`}>
@@ -136,18 +176,23 @@ function Textile({ place, name }: { place?: Placement; name?: string }) {
   );
 }
 
-export function HemArt({ slug, lang, city, detail = "hem" }: Study & { detail?: Detail }) {
+export function HemArt({ slug, lang, city, detail = "hem", embroidery }: Study & { detail?: Detail; embroidery?: Embroidery }) {
   const source = EDITIONS.find(item => item.slug === slug);
   const edition = source && localizeEdition(source, lang);
-  const name = edition && (city?.trim() || edition.city);
+  const name = edition && (embroidery?.name.trim() ?? (city?.trim() || edition.city));
+  const note = embroidery?.note.trim();
   const es = lang === "es";
   const place = edition && placements[edition.slug];
   const tab = es ? "Roseta dorada de Lace by La Luz sobre una pequeña etiqueta de tela" : "Gold Lace by La Luz rosette on a small fabric tab";
-  const alt = edition && detail !== "rosette"
-    ? es
+  let alt = es ? `Vista previa. ${tab}.` : `Design preview. ${tab}.`;
+  if (edition && detail !== "rosette") {
+    alt = es
       ? `Vista previa de la chalina. ${name} junto al bordado de ${edition.motif.toLowerCase()}. ${tab}.`
-      : `Veil preview. ${name} sewn beside the ${edition.motif.toLowerCase()} embroidery. ${tab}.`
-    : es ? `Vista previa. ${tab}.` : `Design preview. ${tab}.`;
+      : `Veil preview. ${name} sewn beside the ${edition.motif.toLowerCase()} embroidery. ${tab}.`;
+    if (embroidery) {
+      alt = [edition.color, edition.motif, threads[embroidery.thread][lang], name, note, tab].filter(Boolean).join(" · ");
+    }
+  }
   const scale = detail === "rosette" ? place ? 3 : 1.9 : detail === "city" ? 2 : 1;
   const [x, y] = detail === "rosette" ? place?.tab ?? [345, 275] : place?.center ?? [379, 251];
   // Keep the lens within the original photograph even near the edge.
@@ -159,7 +204,7 @@ export function HemArt({ slug, lang, city, detail = "hem" }: Study & { detail?: 
     <div className={s.photo} role="img" aria-label={alt}>
       <div className={s.lens} style={{ transform: `translate(${offset(x, 758)}%, ${offset(y, 502)}%) scale(${scale})` }}>
         <Image width={758} height={502} alt="" src={edition?.detail ?? "/images/shop/grace-detail.webp"} unoptimized />
-        <Textile place={place} name={name} />
+        <Textile edition={edition} name={name} embroidery={embroidery} />
       </div>
     </div>
   );
