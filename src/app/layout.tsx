@@ -4,6 +4,7 @@ import "@fontsource-variable/cormorant-garamond";
 import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "./globals.css";
 import "./studio.css";
+import "./atelier.css";
 import ShellWrapper from "@/components/layout/ShellWrapper";
 import CursorGlow from "@/components/ui/CursorGlow";
 import { AuthProvider } from "@/lib/auth";
@@ -15,6 +16,18 @@ import Analytics from "@/components/layout/Analytics";
 // theme. Reads the saved preference from localStorage, falling back to the
 // system color scheme.
 const themeInitScript = `(function(){try{var t=localStorage.getItem('theme');var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(!t&&m)){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+
+// Decide before first paint. When scripts or storage are unavailable the
+// storefront stays visible. CSS also ends the intro without hydration.
+const introScript = `(function () {
+  try {
+    if (location.pathname !== "/" || location.hash ||
+        !matchMedia("(prefers-reduced-motion: no-preference)").matches ||
+        sessionStorage.getItem("lace-intro")) return;
+    sessionStorage.setItem("lace-intro", "1");
+    document.documentElement.dataset.intro = "opening";
+  } catch {}
+})();`;
 
 export const metadata: Metadata = {
   title: {
@@ -69,6 +82,7 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body className="min-h-screen flex flex-col bg-ivory text-charcoal antialiased">
         {/* Skip-to-content link for keyboard / screen-reader users */}

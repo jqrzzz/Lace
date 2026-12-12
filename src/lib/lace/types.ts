@@ -185,6 +185,8 @@ export interface OrderGiftRow {
 }
 
 export interface OrderShippingAddress {
+  /** Older checkout snapshots have no recipient name. */
+  name?: string | null;
   line1: string | null;
   line2: string | null;
   city: string | null;
@@ -219,6 +221,7 @@ export interface OrderFull {
   total_cents: number;
   currency: string;
   shipping_address: OrderShippingAddress | null;
+  is_gift: boolean;
   gift_note: string | null;
   internal_notes: string | null;
   customer: OrderCustomerCard;

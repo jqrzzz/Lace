@@ -39,15 +39,24 @@ export function ContributeBand() {
   return (
     <section className="travel-band">
       <div className="studio-width">
-        <div>
+        <div className="travel-memories" aria-hidden="true">
+          {[EDITIONS[2], EDITIONS[1]].filter(Boolean).map(edition => (
+            <div className="travel-photo" key={edition.slug}>
+              <Image className="travel-scene" width={390} height={313} src={edition.portrait} alt="" unoptimized />
+              <span>{edition.city}</span>
+            </div>
+          ))}
+          <Stamp edition={EDITIONS[1] ?? EDITIONS[0]} />
+        </div>
+        <div className="travel-invite">
           <p className="studio-kicker">Traveling contributors</p>
           <h2>Which church should we visit <em>next?</em></h2>
           <p className="max-w-xl text-warm-gray leading-relaxed">
             Tell us about a church you know. A flower in the courtyard or the outline
             of a window could become the next detail we stitch.
           </p>
+          <Link className="studio-button" href="/traveler/contribute">Share a story or idea <ArrowRight size={18} /></Link>
         </div>
-        <Link className="studio-button" href="/traveler/contribute">Share a story or idea <ArrowRight size={18} /></Link>
       </div>
     </section>
   );

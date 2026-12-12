@@ -25,6 +25,24 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 | `/shop` and `/cart` | Choose a color and quantity, add a gift note and check shipping. |
 | `/press` | Download the logo, rosette and lookbook. |
 
+## Opening the studio
+
+The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge design** opens the embroidery, drape and label gallery.
+
+## A working day in the store
+
+In a local preview, [open the admin overview](http://localhost:3000/admin). The sample period ends on April 12, 2026. Demo inventory and deliveries are examples. Use **Quick switch** or Ctrl/⌘ + K to find a page or playbook.
+
+| Task | Where to go | What to check |
+| --- | --- | --- |
+| Review sales | `/admin` | Switch between 7 and 14 days. Select a day for its total or export the period as a CSV. Order count includes all orders placed. Sales sum paid, processing, shipped and delivered totals including shipping and taxes. Use Stripe for settlement and refunds. |
+| Pack orders | `/admin/orders?status=to-ship` | Start with the oldest paid or processing order. Search by name, order number, email or tracking number. Verify the recipient, note and quantities. **Print packing slip** omits prices. Older orders can lack a recipient name and require verification. |
+| Check stock | `/admin/products` | Search by SKU, color or product. Review low and sold-out colors. In a connected store, owners can set the count and warning threshold per color. Staff can view the catalog. Confirm any initial value of 999 against actual supply. |
+| Add a product | `/admin/products/new` | An owner creates a hidden draft, adds colors and quantities, checks pricing, then publishes it. All colors use one price. Featured styles get priority in the three available homepage positions, in catalog order. |
+| Review contributions | `/admin/inbox?filter=traveler` | Follow up manually. Ask for separate permission before publishing a story or using a proposed detail. |
+| Track gifts | `/admin/mission` | Pending, assigned and delivered quantities count individual veils. Assigned includes shipments still traveling. Open a list to inspect the corresponding gift records. |
+| Prepare assistant tasks | `/admin/playbooks` | Review and edit the prompt before sending. The preview leaves sending off. In the connected store, inspect the resulting chat and review proposed actions in Approvals. |
+
 ## Check a change
 
 ```sh

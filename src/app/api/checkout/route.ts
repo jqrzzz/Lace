@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCheckoutCatalog } from "@/lib/lace/queries";
+import { MAX_UNITS_PER_COLOR } from "@/lib/storefront-catalog";
 import { getStripe, sanitizeGiftMessage } from "./stripe";
 
 interface CartItem {
@@ -8,7 +9,6 @@ interface CartItem {
   quantity: number;
 }
 
-const MAX_QUANTITY_PER_LINE = 20;
 const MAX_LINES = 20;
 const unavailable = () =>
   NextResponse.json(
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
         typeof item.color !== "string" ||
         !Number.isInteger(item.quantity) ||
         item.quantity < 1 ||
-        item.quantity > MAX_QUANTITY_PER_LINE
+        item.quantity > MAX_UNITS_PER_COLOR
       ) {
         return NextResponse.json(
           { error: "Check each color and choose a quantity between 1 and 20." },

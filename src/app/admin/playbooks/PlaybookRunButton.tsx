@@ -1,71 +1,16 @@
-"use client";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { draftHref } from "./drafts";
 
-import { useState } from "react";
-import { Play, Check, Loader2 } from "lucide-react";
-import { adminFetchJSON } from "@/lib/admin-fetch";
-
-/**
- * A manual-trigger button for a playbook. In demo mode it simulates
- * a run (800ms spinner, fake "queued" result). When we wire the real
- * runner, POST to /api/agent/playbooks/run with the id.
- */
-export default function PlaybookRunButton({
-  id,
-  name,
-}: {
-  id: string;
-  name: string;
-}) {
-  const [state, setState] = useState<"idle" | "running" | "done">("idle");
-
-  async function run() {
-    if (state !== "idle") return;
-    setState("running");
-    try {
-      // We don't block on the result — the agent runs async and the
-      // new messages / approvals show up in their respective tabs.
-      await adminFetchJSON<{ session_id: string }>("/api/agent/playbooks/run", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-    } catch {
-      // swallow in demo mode
-    }
-    setState("done");
-    setTimeout(() => setState("idle"), 2200);
-  }
-
-  if (state === "done") {
-    return (
-      <button
-        disabled
-        className="inline-flex items-center gap-2 bg-green-50 text-green-700 border border-green-200 rounded-xl px-4 py-2 text-sm font-medium"
-      >
-        <Check className="w-4 h-4" />
-        Queued — watch chat & approvals
-      </button>
-    );
-  }
-
+// Following this link only opens a draft. The user edits and sends it in chat.
+export default function PlaybookRunButton({ id, name }: { id: string; name: string }) {
   return (
-    <button
-      onClick={run}
-      disabled={state === "running"}
-      className="inline-flex items-center gap-2 bg-burgundy text-white rounded-xl px-4 py-2 text-sm font-medium hover:bg-burgundy/90 transition-colors disabled:opacity-60"
-      aria-label={`Run playbook: ${name}`}
+    <Link
+      href={draftHref(id)}
+      className="inline-flex items-center gap-3 px-4 py-3 bg-burgundy text-white rounded-lg text-sm font-medium hover:bg-burgundy/90"
+      aria-label={`Review ${name} in chat`}
     >
-      {state === "running" ? (
-        <>
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Running…
-        </>
-      ) : (
-        <>
-          <Play className="w-4 h-4" />
-          Run now
-        </>
-      )}
-    </button>
+      Review in chat <ArrowRight size={15} />
+    </Link>
   );
 }

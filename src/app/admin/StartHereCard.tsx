@@ -68,16 +68,16 @@ const STEPS = [
   {
     n: 3,
     icon: Sparkles,
-    title: "Let Vela do the busywork",
-    body: "Ask her in plain words — draft a reply, look up an order, write a post.",
-    href: "/admin/chat",
-    cta: "Ask Vela",
+    title: "Ask Vela for a draft",
+    body: "Choose a playbook, then edit its prompt before sending it to Vela.",
+    href: "/admin/playbooks",
+    cta: "View playbooks",
   },
   {
     n: 4,
     icon: ShieldCheck,
     title: "Tap yes or no when she asks",
-    body: "Anything that spends money or changes a customer waits for you in Approvals.",
+    body: "Review requests from Vela before approving a change.",
     href: "/admin/approvals",
     cta: "See approvals",
   },
@@ -124,8 +124,7 @@ export default function StartHereCard() {
               Welcome — here&apos;s how we run things together
             </h2>
             <p className="text-sm text-warm-gray mt-1 max-w-xl">
-              Four steps to get going. I&apos;ll handle the day-to-day; you stay
-              in charge of anything that matters.
+              Review your settings and catalog, then try a draft in Vela.
             </p>
           </div>
         </div>

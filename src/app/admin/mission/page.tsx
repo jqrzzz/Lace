@@ -1,268 +1,163 @@
 import Link from "next/link";
-import { Heart, Gift, MapPin, PackageCheck, Sparkles } from "lucide-react";
-import {
-  isLiveData,
-  listMissionGifts,
-  listMissionRecipients,
-} from "@/lib/lace/queries";
-import { timeAgo } from "@/lib/format";
+import { Gift, Heart, MapPin, PackageCheck } from "lucide-react";
+import { getMissionPage, type MissionView } from "@/lib/lace/mission-data";
 import PendingGiftRow from "./PendingGiftRow";
 import AllocatedGiftRow from "./AllocatedGiftRow";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminMissionPage() {
-  const [pending, inflight, delivered, recipients] = await Promise.all([
-    listMissionGifts({ status: "pending", limit: 100 }),
-    listMissionGifts({ statuses: ["allocated", "shipped"], limit: 100 }),
-    listMissionGifts({ status: "delivered", limit: 10 }),
-    listMissionRecipients(),
-  ]);
-  const live = isLiveData();
+const headings = {
+  pending: "Awaiting assignment",
+  assigned: "Assigned and shipped",
+  delivered: "Delivered",
+  communities: "Active communities",
+};
+const empty = {
+  pending: "No gifts need a community right now.",
+  assigned: "No assigned gifts are awaiting delivery.",
+  delivered: "Confirmed deliveries will appear here.",
+  communities: "No active communities. Add one in the mission_recipients table in Supabase.",
+};
+const filters = Object.keys(headings) as MissionView[];
 
-  const totalCommitted =
-    pending.reduce((s, g) => s + g.quantity, 0) +
-    inflight.reduce((s, g) => s + g.quantity, 0) +
-    delivered.reduce((s, g) => s + g.quantity, 0);
-  const totalInFlight = inflight.reduce((s, g) => s + g.quantity, 0);
-  const totalDelivered = recipients.reduce((s, r) => s + r.veils_gifted, 0);
+function giftDate(value: string | null) {
+  if (!value) return "date unknown";
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short", day: value.length > 7 ? "numeric" : undefined, year: "numeric", timeZone: "UTC",
+  });
+}
+
+type Props = { searchParams: Promise<{ status?: string; page?: string }> };
+
+export default async function AdminMissionPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const view = filters.find((v) => v === params.status) ?? "pending";
+  const { totals, counts, page, pages, gifts, communities } = await getMissionPage(view, Number(params.page));
 
   const stats = [
-    {
-      icon: Gift,
-      label: "Committed",
-      value: totalCommitted,
-      hint:
-        pending.length > 0
-          ? `${pending.length} waiting for a home`
-          : "all matched up",
-    },
-    {
-      icon: PackageCheck,
-      label: "In flight",
-      value: totalInFlight,
-      hint: inflight.length === 0 ? "nothing on the road" : "on their way",
-    },
-    {
-      icon: Heart,
-      label: "Delivered",
-      value: totalDelivered,
-      hint: totalDelivered === 0 ? "your first is coming" : "to sister hands",
-    },
-    {
-      icon: MapPin,
-      label: "Communities",
-      value: recipients.length,
-      hint: recipients.length === 0 ? "add your first" : "active churches",
-    },
+    { icon: Gift, label: "Veils committed", value: totals.committed, hint: "All stages combined" },
+    { icon: MapPin, label: "Pending", value: totals.pending, hint: "Need a community" },
+    { icon: PackageCheck, label: "Assigned", value: totals.assigned, hint: "Includes shipped veils" },
+    { icon: Heart, label: "Delivered", value: totals.delivered, hint: "Confirmed arrivals" },
   ];
+  const pageHref = (n: number) => `/admin/mission?status=${view}&page=${n}`;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="font-heading text-3xl text-charcoal mb-1">
-            Mission
-          </h1>
-          <p className="text-sm text-warm-gray max-w-2xl">
-            One veil sold, one veil given. Match each new gift to a sister
-            community, then mark it delivered when it arrives so the original
-            buyer hears the story.
-          </p>
-        </div>
-        {!live && (
-          <span className="text-[10px] uppercase tracking-[0.18em] text-warm-gray bg-cream border border-border rounded-full px-3 py-1.5">
-            Demo mode · no DB connected
-          </span>
-        )}
-      </div>
-
-      {/* Stat tiles */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    <div className="wrap-anywhere">
+      <h1 className="font-heading text-3xl text-charcoal mb-1">Mission</h1>
+      <p className="text-sm text-warm-gray max-w-2xl mb-5">
+        Assign each gift to a community and record its arrival. Totals count veils.
+        Each gift below can include more than one veil.
+      </p>
+      {totals.demo && (
+        <p className="mb-5 text-sm bg-cream rounded-xl p-3">
+          Demo only. These are sample communities and deliveries.{" "}
+          <Link href="/admin/mission?status=delivered" className="underline text-burgundy">See sample gifts</Link>
+        </p>
+      )}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map((s) => (
-          <div
-            key={s.label}
-            className="bg-white rounded-2xl border border-border-light p-4"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] uppercase tracking-wide text-warm-gray">
-                {s.label}
-              </span>
-              <s.icon className="w-4 h-4 text-gold" />
+          <div key={s.label} className="bg-white rounded-2xl border border-border-light p-4">
+            <div className="flex items-center gap-1 justify-between mb-2">
+              <span className="text-xs uppercase tracking-wide text-warm-gray">{s.label}</span>
+              <s.icon aria-hidden className="size-4 shrink-0 text-gold-dark" />
             </div>
-            <p className="text-3xl font-heading text-charcoal">{s.value}</p>
+            <p className="text-3xl font-heading text-charcoal">{s.value.toLocaleString("en-US")}</p>
             <p className="text-xs text-warm-gray mt-1">{s.hint}</p>
           </div>
         ))}
       </div>
 
-      {/* Pending — needs you */}
-      <section className="mb-8">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-heading text-xl text-charcoal">
-            Waiting for a home
-          </h2>
-          {pending.length > 0 && (
-            <span className="text-xs text-burgundy bg-blush/40 px-2.5 py-1 rounded-full">
-              {pending.length} pending
+      <nav aria-label="Mission lists" className="flex flex-wrap gap-2 mb-5">
+        {filters.map((key) => (
+          <Link
+            key={key}
+            href={`/admin/mission?status=${key}`}
+            aria-current={key === view ? "page" : undefined}
+            className="rounded-full border border-border px-3 py-2 text-sm text-warm-gray hover:border-burgundy aria-[current=page]:text-burgundy aria-[current=page]:bg-blush/30 aria-[current=page]:border-burgundy"
+          >
+            <span className="capitalize">{key}</span> ({counts[key]})
+          </Link>
+        ))}
+      </nav>
+
+      <section>
+        <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+          <h2 className="font-heading text-xl text-charcoal">{headings[view]}</h2>
+          {counts[view] > 0 && view !== "communities" && (
+            <span className="text-xs text-warm-gray">
+              {counts[view]} {counts[view] === 1 ? "gift" : "gifts"} · {view === "delivered" ? "Newest first" : "Oldest first"}
             </span>
           )}
         </div>
-        {pending.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-border-light p-10 text-center">
-            <Sparkles className="w-7 h-7 text-gold mx-auto mb-2" />
-            <p className="text-sm text-charcoal mb-1">All matched up.</p>
-            <p className="text-xs text-warm-gray">
-              Every gift has a destination — beautiful work.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {pending.map((g) => (
-              <PendingGiftRow
-                key={g.id}
-                gift={{
-                  id: g.id,
-                  quantity: g.quantity,
-                  created_at: g.created_at,
-                  order_number: g.order_number,
-                  customer_email: g.customer_email,
-                }}
-                recipients={recipients.map((r) => ({
-                  id: r.id,
-                  community: r.community,
-                  city: r.city,
-                  country: r.country,
-                }))}
-              />
-            ))}
-          </div>
+        {counts[view] === 0 && (
+          <p className="bg-white rounded-2xl border border-border-light p-8 text-center text-sm text-warm-gray">
+            {empty[view]}
+          </p>
         )}
-      </section>
 
-      {/* In flight — allocated or shipped, not yet delivered */}
-      {inflight.length > 0 && (
-        <section className="mb-8">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-heading text-xl text-charcoal">On their way</h2>
-            <span className="text-xs text-warm-gray bg-cream px-2.5 py-1 rounded-full border border-border-light">
-              {inflight.length}
-            </span>
-          </div>
-          <div className="space-y-2">
-            {inflight.map((g) => (
-              <AllocatedGiftRow
-                key={g.id}
-                gift={{
-                  id: g.id,
-                  quantity: g.quantity,
-                  status: g.status as "allocated" | "shipped",
-                  allocated_at: g.allocated_at,
-                  shipped_at: g.shipped_at,
-                  order_number: g.order_number,
-                  customer_email: g.customer_email,
-                  recipient_community: g.recipient_community,
-                  recipient_city: g.recipient_city,
-                  recipient_country: g.recipient_country,
-                }}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Recipient communities */}
-      <section className="mb-8">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-heading text-xl text-charcoal">
-            Sister communities
-          </h2>
-          <span className="text-xs text-warm-gray">
-            {recipients.length} active
-          </span>
-        </div>
-        {recipients.length === 0 ? (
-          <div className="bg-white rounded-2xl border-2 border-dashed border-border p-10 text-center">
-            <MapPin className="w-7 h-7 text-soft-gray mx-auto mb-2" />
-            <p className="text-sm text-charcoal mb-1">
-              No communities set up yet
-            </p>
-            <p className="text-xs text-warm-gray max-w-sm mx-auto">
-              Recipients are stored in lace.mission_recipients. Add the first
-              church through Supabase Studio or ask Vela to add one for you.
-            </p>
-          </div>
-        ) : (
+        {view === "communities" ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {recipients.map((r) => (
-              <div
-                key={r.id}
-                className="bg-white rounded-2xl border border-border-light p-4"
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-lg">{r.flag_emoji ?? "🤍"}</span>
-                  <p className="text-sm font-medium text-charcoal truncate">
-                    {r.community}
-                  </p>
-                </div>
-                <p className="text-xs text-warm-gray mb-3">
-                  {r.city}, {r.country}
-                </p>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[10px] uppercase tracking-wide text-warm-gray">
-                    Veils gifted
-                  </span>
-                  <span className="text-2xl font-heading text-charcoal">
-                    {r.veils_gifted}
-                  </span>
-                </div>
-              </div>
+            {communities.map((r) => (
+              <article key={r.id} className="bg-white rounded-2xl border border-border-light p-4">
+                <h3 className="text-base text-charcoal">{r.flag_emoji} {r.community}</h3>
+                <p className="text-xs text-warm-gray mb-3">{r.city}, {r.country}</p>
+                <p className="text-sm text-burgundy">Veils delivered · {totals.byRecipient.get(r.id) ?? 0}</p>
+              </article>
             ))}
           </div>
-        )}
-      </section>
-
-      {/* Recently delivered — warmth */}
-      {delivered.length > 0 && (
-        <section>
-          <h2 className="font-heading text-xl text-charcoal mb-3">
-            Recently delivered
-          </h2>
-          <div className="space-y-2">
-            {delivered.slice(0, 5).map((g) => (
-              <div
-                key={g.id}
-                className="bg-blush/20 border border-rose/20 rounded-2xl p-4 flex items-center gap-3"
-              >
-                <Heart className="w-4 h-4 text-burgundy flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-charcoal">
-                    {g.quantity} veil{g.quantity === 1 ? "" : "s"} arrived in{" "}
-                    <span className="font-medium">
-                      {g.recipient_community ?? "the community"}
-                    </span>
-                    .
-                  </p>
-                  {g.story && (
-                    <p className="text-xs text-warm-gray italic mt-0.5 line-clamp-2">
-                      &ldquo;{g.story}&rdquo;
+        ) : (
+          <div className="space-y-3">
+            {gifts.map((g) => {
+              const order = g.orders;
+              const recipient = g.mission_recipients;
+              const date = g.status === "delivered" ? g.delivered_at
+                : g.status === "shipped" ? g.shipped_at
+                : g.status === "allocated" ? g.allocated_at : g.created_at;
+              return (
+                <article key={g.id} className="bg-white border border-border-light rounded-2xl p-4">
+                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                    <h3 className="text-lg text-charcoal">
+                      {g.quantity} {g.quantity === 1 ? "veil" : "veils"}
+                      {view !== "pending" && ` · ${recipient?.community ?? "Community unavailable"}`}
+                    </h3>
+                    <p className="text-xs text-warm-gray">
+                      {({ pending: "Committed", allocated: "Assigned", shipped: "Shipped", delivered: "Delivered" })[g.status]}
+                      {" · "}{giftDate(date)}
+                    </p>
+                  </div>
+                  {recipient && <p className="text-sm text-warm-gray">{recipient.city}, {recipient.country}</p>}
+                  {order && (
+                    <p className="mt-1 text-sm text-warm-gray">
+                      {order.order_number && (
+                        <Link className="underline underline-offset-2 text-burgundy mr-2"
+                          href={`/admin/orders/${encodeURIComponent(order.order_number)}`}>
+                          {order.order_number}
+                        </Link>
+                      )}
+                      {order.customer_name || order.customer_email}
                     </p>
                   )}
-                </div>
-                <span className="text-xs text-warm-gray whitespace-nowrap">
-                  {g.delivered_at && timeAgo(g.delivered_at)}
-                </span>
-              </div>
-            ))}
+                  {g.status === "pending" && <PendingGiftRow id={g.id} recipients={communities} />}
+                  {(g.status === "allocated" || g.status === "shipped") && <AllocatedGiftRow id={g.id} />}
+                  {g.status === "delivered" && g.story && (
+                    <p className="mt-3 text-sm text-warm-gray whitespace-pre-wrap">{g.story}</p>
+                  )}
+                </article>
+              );
+            })}
           </div>
-        </section>
-      )}
-
+        )}
+        {pages > 1 && (
+          <nav aria-label="Mission pages" className="mt-5 flex items-center gap-5 text-sm text-burgundy">
+            {page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}
+            <span className="text-warm-gray">Page {page} of {pages}</span>
+            {page < pages && <Link href={pageHref(page + 1)}>Next</Link>}
+          </nav>
+        )}
+      </section>
       <div className="mt-10 pt-6 border-t border-border-light text-center">
-        <Link
-          href="/mission"
-          className="text-xs text-warm-gray hover:text-charcoal"
-        >
+        <Link href="/mission" className="text-xs text-warm-gray hover:text-charcoal">
           See the public mission page →
         </Link>
       </div>

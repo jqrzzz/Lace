@@ -4,6 +4,7 @@ import { X, Plus, Minus, ShoppingBag, Heart, Lock } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import ProductPortrait from "@/components/shop/ProductPortrait";
+import { unitLimit } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/utils";
 
@@ -27,7 +28,7 @@ export default function CartDrawer() {
         if (event.target === event.currentTarget) cart.closeCart();
       }}
       aria-labelledby="cart-title"
-      className="ml-auto mr-0 h-dvh max-h-none w-full max-w-[420px] bg-ivory text-ink shadow-xl backdrop:bg-black/45"
+      className="studio-drawer ml-auto mr-0 h-dvh max-h-none w-full max-w-[420px] bg-ivory text-ink shadow-xl backdrop:bg-black/45"
     >
       <div className="h-full flex flex-col min-h-[460px]">
         {/* Header */}
@@ -110,7 +111,7 @@ export default function CartDrawer() {
                           cart.updateQuantity(item.productId, item.color, item.quantity + 1)
                         }
                         aria-label={`Increase quantity of ${item.name} in ${item.color}`}
-                        disabled={item.quantity >= 20}
+                        disabled={item.quantity >= unitLimit(item.stock)}
                         className="w-8 h-8 flex items-center justify-center border border-border text-warm-gray hover:border-burgundy hover:text-burgundy transition-colors duration-200"
                       >
                         <Plus className="w-3 h-3" />

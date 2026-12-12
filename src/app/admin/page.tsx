@@ -1,407 +1,146 @@
 import Link from "next/link";
-import {
-  ShoppingBag,
-  ShieldCheck,
-  Inbox,
-  Truck,
-  Sparkles,
-  ArrowUpRight,
-  Heart,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
-import {
-  getTodayBriefing,
-  isLiveData,
-  listApprovals,
-  listInbox,
-  listOrders,
-} from "@/lib/lace/queries";
-import { briefingProse } from "@/lib/agent/format";
-import { computeScorecard } from "@/lib/lace/scorecard";
-import { PLAYBOOKS } from "@/lib/agent/playbooks";
-import { formatCents, timeAgo } from "@/lib/format";
-import Sparkline from "@/components/ui/Sparkline";
+import { ArrowRight, ArrowUpRight, Box, Heart, Inbox, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { isLaceDbConfigured } from "@/lib/db";
+import { formatCentsExact } from "@/lib/format";
+import { readCatalog } from "@/lib/lace/catalog-data";
+import { getMissionTotals } from "@/lib/lace/mission-data";
+import { loadOrderQueue, orderQueue } from "@/lib/lace/order-queue";
+import { getSalesReport, getWorkCounts } from "@/lib/lace/overview";
+import { dayLabel } from "@/lib/lace/sales-report";
+import SalesReport from "./SalesReport";
 import StartHereCard from "./StartHereCard";
+import styles from "./Overview.module.css";
 
 export const dynamic = "force-dynamic";
 
+const toShip = "/admin/orders?status=to-ship";
+
+function Unavailable({ label }: { label: string }) {
+  return (
+    <div className={styles.surface}>
+      <h2>{label}</h2>
+      <p className="mt-3 text-sm text-warm-gray">
+        This section couldn’t load. <a href="/admin" className="underline">Try again</a>
+      </p>
+    </div>
+  );
+}
+
 export default async function AdminOverview() {
-  const [briefing, approvals, inbox, recent] = await Promise.all([
-    getTodayBriefing(),
-    listApprovals("pending"),
-    listInbox("new"),
-    listOrders({ limit: 5 }),
+  // Each report stands alone. Keep the shipping queue usable even if the
+  // analytics view or a separate service is unavailable.
+  const [report, queue, counts, mission, catalog] = await Promise.all([
+    getSalesReport().catch(() => null),
+    loadOrderQueue(orderQueue({ status: "to-ship" })).catch(() => null),
+    getWorkCounts().catch(() => null),
+    getMissionTotals().catch(() => null),
+    readCatalog().catch(() => null),
   ]);
-  const scorecard = computeScorecard();
-  const quickPlaybooks = PLAYBOOKS.filter((p) => p.trigger.kind !== "event").slice(0, 4);
-
-  const live = isLiveData();
-
-  const trends = briefing.trends;
-  const stats = [
-    {
-      label: "New orders today",
-      value: briefing.newOrders.toString(),
-      hint: formatCents(briefing.revenueCents) + " in revenue",
-      icon: ShoppingBag,
-      href: "/admin/orders",
-      series: trends.newOrders,
-      tone: "text-burgundy",
-    },
-    {
-      label: "Pending approvals",
-      value: briefing.pendingApprovals.toString(),
-      hint:
-        briefing.pendingApprovals > 0
-          ? "waiting on you"
-          : "all clear",
-      icon: ShieldCheck,
-      href: "/admin/approvals",
-      series: trends.pendingApprovals,
-      tone: "text-gold",
-    },
-    {
-      label: "New messages",
-      value: briefing.newInboxMessages.toString(),
-      hint: "customers waiting",
-      icon: Inbox,
-      href: "/admin/inbox",
-      series: trends.newInboxMessages,
-      tone: "text-gold-dark",
-    },
-    {
-      label: "To ship",
-      value: briefing.unshippedOrders.toString(),
-      hint: "still in the atelier",
-      icon: Truck,
-      href: "/admin/orders",
-      series: trends.unshippedOrders,
-      tone: "text-burgundy",
-    },
+  const demo = !isLaceDbConfigured();
+  const stock = catalog?.products.filter(p => p.active).flatMap(p => p.product_variants
+    .filter(v => v.stock <= v.low_stock_alert || v.stock === 0)
+    .map(v => ({ name: p.name, slug: p.slug, color: v.variant_name, stock: v.stock, id: v.id })))
+    .sort((a, b) => a.stock - b.stock);
+  const tasks = [
+    { title: "To ship", value: queue?.count, icon: Truck, href: toShip },
+    { title: "New messages", value: counts?.messages, icon: Inbox, href: "/admin/inbox" },
+    { title: "Approvals", value: counts?.approvals, icon: ShieldCheck, href: "/admin/approvals" },
+    { title: "Stock alerts", value: stock?.length, icon: Box, href: "/admin/products" },
   ];
 
   return (
-    <div>
-      <div className="mb-8 flex items-center justify-between flex-wrap gap-3">
+    <div className={styles.overview}>
+      <header className={styles.head}>
         <div>
-          <h1 className="font-heading text-3xl text-charcoal mb-1">Overview</h1>
-          <p className="text-sm text-warm-gray">
-            Welcome back. Here&apos;s your store at a glance.
+          <h1>Store overview</h1>
+          <p className="text-sm text-warm-gray mt-1">
+            {demo ? "Sample data" : "Store activity"}{report && ` · ${dayLabel(report[report.length - 1].day, true)}`}
           </p>
         </div>
-        {!live && (
-          <span className="text-[10px] uppercase tracking-[0.18em] text-warm-gray bg-cream border border-border rounded-full px-3 py-1.5">
-            Demo mode · no DB connected
-          </span>
-        )}
-      </div>
+        <Link className={styles.ask} href="/admin/chat"><Sparkles size={16} /> Ask Vela</Link>
+      </header>
 
-      <StartHereCard />
-
-      {/* Morning briefing — the AI-written one-paragraph summary */}
-      <div className="bg-brand-deep text-pearl rounded-2xl p-6 mb-6">
-        <div className="flex items-center gap-2 mb-3 text-gold">
-          <Sparkles className="w-4 h-4" />
-          <span className="text-[10px] uppercase tracking-[0.25em]">
-            Morning briefing
-          </span>
-        </div>
-        <p className="text-lg leading-relaxed">{briefingProse(briefing)}</p>
-        <div className="mt-5 flex gap-3 flex-wrap">
-          <Link
-            href="/admin/chat"
-            className="inline-flex items-center gap-2 bg-white text-charcoal text-sm font-medium px-4 py-2 rounded-full hover:bg-gold hover:text-charcoal transition-colors"
-          >
-            Ask Vela a question
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </Link>
-          {briefing.pendingApprovals > 0 && (
-            <Link
-              href="/admin/approvals"
-              className="inline-flex items-center gap-2 bg-gold/20 border border-gold/40 text-pearl text-sm font-medium px-4 py-2 rounded-full hover:bg-gold/30 transition-colors"
-            >
-              Review {briefing.pendingApprovals} approval
-              {briefing.pendingApprovals === 1 ? "" : "s"}
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* Autonomy scorecard — the "how much is Vela doing for us" card */}
-      <div className="grid md:grid-cols-[2fr_3fr] gap-4 mb-6">
-        <div className="bg-white rounded-2xl border border-border-light p-6">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-gold" />
-              <span className="text-[10px] uppercase tracking-[0.18em] text-warm-gray">
-                Autonomy · {scorecard.window_label}
-              </span>
-            </div>
-            <Link
-              href="/admin/settings"
-              className="text-[10px] text-warm-gray hover:text-charcoal"
-            >
-              tune →
-            </Link>
-          </div>
-          <div className="flex items-baseline gap-2 mb-2">
-            <p className="text-4xl font-heading text-charcoal">
-              {Math.round(scorecard.autonomous_share * 100)}%
-            </p>
-            <p className="text-xs text-warm-gray">of actions run by Vela</p>
-          </div>
-          <div className="mt-3 h-1.5 bg-cream rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-gold to-burgundy"
-              style={{ width: `${scorecard.autonomous_share * 100}%` }}
-            />
-          </div>
-          <p className="text-[11px] text-warm-gray mt-3 leading-relaxed">
-            {scorecard.total_actions} total actions · {scorecard.approvals_reviewed}{" "}
-            needed your tap
-          </p>
-        </div>
-
-        <div className="bg-gradient-to-br from-burgundy/5 to-gold/10 rounded-2xl border border-gold/20 p-6 flex flex-col sm:flex-row items-start gap-5">
-          <div className="w-10 h-10 rounded-xl bg-gold/20 flex items-center justify-center flex-shrink-0">
-            <Heart className="w-5 h-5 text-gold-dark" />
-          </div>
-          <div className="flex-1">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-gold-dark mb-1">
-              Mission impact
-            </p>
-            <p className="text-lg text-charcoal leading-snug mb-2">
-              Vela saved about{" "}
-              <span className="font-heading text-2xl text-burgundy">
-                ${scorecard.dollars_saved}
-              </span>{" "}
-              in labor this week — enough to fund{" "}
-              <span className="font-heading text-2xl text-burgundy">
-                {scorecard.veils_funded_by_savings}
-              </span>{" "}
-              more gifted veil{scorecard.veils_funded_by_savings === 1 ? "" : "s"}.
-            </p>
-            <p className="text-xs text-warm-gray">
-              {scorecard.minutes_saved} minutes of human CS time absorbed by the
-              agent. Every minute saved is a sister reached.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Stat tiles */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {stats.map((s) => (
-          <Link
-            key={s.label}
-            href={s.href}
-            className="group bg-white rounded-2xl border border-border-light p-5 hover:border-gold transition-colors"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-warm-gray uppercase tracking-wide">
-                {s.label}
-              </span>
-              <s.icon className="w-4 h-4 text-gold" />
-            </div>
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-3xl font-heading text-charcoal">{s.value}</p>
-                <p className="text-xs text-soft-gray mt-1 group-hover:text-charcoal transition-colors">
-                  {s.hint}
-                </p>
-              </div>
-              <Sparkline values={s.series} className={s.tone} />
-            </div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-warm-gray mt-3">
-              Last 7 days
-            </p>
+      <nav className={styles.tiles} aria-label="Open work">
+        {tasks.map(({ title, value, icon: Icon, href }) => (
+          <Link className={styles.tile} key={title} href={href}>
+            <span><Icon size={18} />{title}</span>
+            <strong data-unavailable={value === undefined}>{value ?? "Unavailable"}</strong>
+            <ArrowUpRight size={17} />
           </Link>
         ))}
-      </div>
+      </nav>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Approvals preview */}
-        <div className="bg-white rounded-2xl border border-border-light p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-xl text-charcoal">
-              Waiting on you
-            </h2>
-            <Link
-              href="/admin/approvals"
-              className="text-xs text-burgundy hover:underline"
-            >
-              See all →
-            </Link>
-          </div>
-          {approvals.length === 0 ? (
-            <p className="text-sm text-warm-gray py-8 text-center">
-              No approvals pending. Enjoy the quiet.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {approvals.slice(0, 3).map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-start gap-3 p-3 bg-cream rounded-xl"
-                >
-                  <div
-                    className={`mt-1 w-2 h-2 rounded-full ${
-                      a.risk === "money"
-                        ? "bg-burgundy"
-                        : a.risk === "destructive"
-                        ? "bg-red-600"
-                        : "bg-gold"
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-charcoal font-medium">
-                      {a.human_summary}
-                    </p>
-                    <p className="text-xs text-warm-gray mt-0.5">
-                      {a.requested_by_label} · {timeAgo(a.created_at)}
-                    </p>
-                  </div>
-                </div>
-              ))}
+      <div className={styles.sections}>
+        {report ? <SalesReport days={report} demo={demo} /> : <Unavailable label="Sales" />}
+        {queue ? (
+          <section className={styles.surface} aria-labelledby="fulfillment">
+            <div className={styles.head}>
+              <h2 id="fulfillment">Ready to ship</h2>
+              <Link href={toShip} className={styles.link}>View all <ArrowRight size={15} /></Link>
             </div>
-          )}
-        </div>
-
-        {/* Recent orders */}
-        <div className="bg-white rounded-2xl border border-border-light p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-xl text-charcoal">
-              Recent orders
-            </h2>
-            <Link
-              href="/admin/orders"
-              className="text-xs text-burgundy hover:underline"
-            >
-              See all →
-            </Link>
-          </div>
-          {recent.length === 0 ? (
-            <p className="text-sm text-warm-gray py-8 text-center">
-              No orders yet. Share your store to start receiving orders.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {recent.map((o) => (
-                <div
-                  key={o.id}
-                  className="flex items-center justify-between p-3 bg-cream rounded-xl"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-charcoal truncate">
-                      {o.customer_name}
-                    </p>
-                    <p className="text-xs text-warm-gray">
-                      {o.order_number} · {o.item_count} item
-                      {o.item_count === 1 ? "" : "s"}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-charcoal">
-                      {formatCents(o.total_cents)}
-                    </p>
-                    <p className="text-xs text-warm-gray capitalize">
-                      {o.status}
-                    </p>
-                  </div>
-                </div>
+            <p className={styles.note}>Paid and processing · Oldest first</p>
+            <div className={styles.rows}>
+              {queue.orders.slice(0, 4).map(order => (
+                <Link className={styles.row} key={order.id} href={`/admin/orders/${encodeURIComponent(order.order_number)}?status=to-ship`}>
+                  <span>
+                    {order.customer_name || order.customer_email}
+                    <small>{order.order_number} · {dayLabel(order.created_at)}</small>
+                  </span>
+                  <span>{formatCentsExact(order.total_cents)}</span>
+                  <ArrowUpRight size={16} />
+                </Link>
               ))}
+              {!queue.count && <p className={styles.note}>All caught up. New paid orders will appear here.</p>}
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Playbooks — quick launch */}
-      <div className="bg-white rounded-2xl border border-border-light p-6 mt-6">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <div>
-            <h2 className="font-heading text-xl text-charcoal flex items-center gap-2">
-              <Zap className="w-4 h-4 text-gold" />
-              Playbooks
-            </h2>
-            <p className="text-xs text-warm-gray mt-0.5">
-              Canned workflows Vela can run end-to-end. Money and destructive
-              steps still come back to you.
-            </p>
-          </div>
-          <Link
-            href="/admin/playbooks"
-            className="text-xs text-burgundy hover:underline"
-          >
-            See all →
+          </section>
+        ) : <Unavailable label="Shipping" />}
+        {stock ? (
+          <section className={styles.surface}>
+            <div className={styles.head}>
+              <h2>Stock alerts</h2>
+              <Link href="/admin/products" className={styles.link}>Catalog <ArrowRight size={15} /></Link>
+            </div>
+            <p className={styles.note}>Active colors at or below their stock threshold</p>
+            <div className={styles.rows}>
+              {stock.slice(0, 5).map(item => (
+                <Link className={styles.row} key={item.id} href={`/admin/products/${encodeURIComponent(item.slug)}/edit`}>
+                  <span>{item.name}<small>{item.color}</small></span>
+                  <span className={item.stock ? "text-amber-900" : "text-red-700"}>
+                    {item.stock ? `${item.stock} left` : "Out of stock"}
+                  </span>
+                  <ArrowUpRight size={16} />
+                </Link>
+              ))}
+              {!stock.length && <p className={styles.note}>No stock alerts.</p>}
+            </div>
+          </section>
+        ) : <Unavailable label="Stock alerts" />}
+        <div className={styles.stack}>
+          {mission ? (
+            <section className={styles.surface}>
+              <div className={styles.head}>
+                <h2>Giving</h2>
+                <Link className={styles.link} href="/admin/mission"><Heart size={16} /> Mission</Link>
+              </div>
+              <p className={styles.note}>All {mission.committed} pledged veils by delivery stage</p>
+              <div className={styles.ledger}>
+                {(["pending", "assigned", "delivered"] as const).map(status => (
+                  <Link href={`/admin/mission?status=${status}`} key={status}>
+                    <strong>{mission[status]}</strong>{status}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : <Unavailable label="Giving" />}
+          <Link href="/admin/inbox?filter=traveler" className={styles.traveler}>
+            <span>Traveler Collection</span>
+            <h2>Contributor inbox</h2>
+            <p>{counts ? `${counts.traveler} new · ` : ""}Review stories and church suggestions privately.</p>
+            <ArrowUpRight size={19} />
           </Link>
         </div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {quickPlaybooks.map((p) => (
-            <Link
-              key={p.id}
-              href={`/admin/playbooks?run=${p.id}`}
-              className="group flex items-start gap-3 p-4 bg-cream rounded-xl hover:bg-white hover:border-gold border border-transparent transition-all"
-            >
-              <div className="w-8 h-8 rounded-lg bg-white border border-border-light flex items-center justify-center flex-shrink-0">
-                <Zap className="w-3.5 h-3.5 text-gold" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-charcoal">{p.name}</p>
-                <p className="text-xs text-warm-gray mt-0.5 line-clamp-2">
-                  {p.description}
-                </p>
-                <p className="text-[10px] uppercase tracking-wide text-gold-dark mt-1.5">
-                  {p.trigger.kind === "scheduled"
-                    ? p.trigger.description
-                    : "Run anytime"}
-                </p>
-              </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-warm-gray group-hover:text-charcoal transition-colors" />
-            </Link>
-          ))}
-        </div>
       </div>
-
-      {/* Inbox preview */}
-      {inbox.length > 0 && (
-        <div className="bg-white rounded-2xl border border-border-light p-6 mt-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-xl text-charcoal">
-              New messages
-            </h2>
-            <Link
-              href="/admin/inbox"
-              className="text-xs text-burgundy hover:underline"
-            >
-              Open inbox →
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {inbox.slice(0, 3).map((m) => (
-              <div key={m.id} className="p-4 bg-cream rounded-xl">
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-sm font-medium text-charcoal">
-                    {m.name}{" "}
-                    <span className="text-warm-gray font-normal">
-                      · {m.email}
-                    </span>
-                  </p>
-                  <span className="text-xs text-warm-gray">
-                    {timeAgo(m.created_at)}
-                  </span>
-                </div>
-                {m.subject && (
-                  <p className="text-xs text-warm-gray mb-1">{m.subject}</p>
-                )}
-                <p className="text-sm text-charcoal line-clamp-2">
-                  {m.message}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <StartHereCard />
     </div>
   );
 }

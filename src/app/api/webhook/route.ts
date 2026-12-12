@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getLaceDb, type LaceServiceClient } from "@/lib/db";
+import type { OrderShippingAddress } from "@/lib/lace/types";
 import { sendEmail } from "@/lib/email";
 
 function getStripe() {
@@ -9,20 +10,13 @@ function getStripe() {
   });
 }
 
-interface ShippingAddressJson {
-  line1: string | null;
-  line2: string | null;
-  city: string | null;
-  state: string | null;
-  zip: string | null;
-  country: string | null;
-}
-
 function stripeAddrToJson(
   a: Stripe.Address | null | undefined,
-): ShippingAddressJson | null {
+  recipient?: string | null,
+): OrderShippingAddress | null {
   if (!a) return null;
   return {
+    name: recipient?.trim() || null,
     line1: a.line1 ?? null,
     line2: a.line2 ?? null,
     city: a.city ?? null,
@@ -88,10 +82,9 @@ export async function handleCheckoutCompleted(
       name?: string | null;
     } | null;
   };
-  const shippingAddress = stripeAddrToJson(
-    session.collected_information?.shipping_details?.address ??
-      legacySession.shipping_details?.address,
-  );
+  const destination =
+    session.collected_information?.shipping_details ?? legacySession.shipping_details;
+  const shippingAddress = stripeAddrToJson(destination?.address, destination?.name);
 
   const subtotal = session.amount_subtotal ?? 0;
   const total = session.amount_total ?? 0;

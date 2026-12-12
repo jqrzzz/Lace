@@ -14,6 +14,7 @@ import {
   Lock,
   Loader2,
 } from "lucide-react";
+import { unitLimit } from "@/lib/storefront-catalog";
 import { useCart, GIFT_MESSAGE_MAX } from "@/lib/cart";
 import { rememberCheckout } from "@/lib/checkout-cart";
 import { track } from "@/lib/analytics";
@@ -157,7 +158,7 @@ export default function CartPage() {
                       <button
                         onClick={() => cart.updateQuantity(item.productId, item.color, item.quantity + 1)}
                         aria-label={`Increase quantity of ${item.name} in ${item.color}`}
-                        disabled={item.quantity >= 20}
+                        disabled={item.quantity >= unitLimit(item.stock)}
                         className="w-9 h-9 flex items-center justify-center text-warm-gray hover:text-charcoal hover:bg-pearl/50 transition-all duration-200"
                       >
                         <Plus className="w-3 h-3" strokeWidth={1.5} />

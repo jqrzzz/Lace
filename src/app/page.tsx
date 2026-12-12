@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import ProductCard from "@/components/shop/ProductCard";
+import { featuredProducts } from "@/lib/storefront-catalog";
 import Hero from "@/components/traveler/Hero";
 import { ContributeBand, DestinationGrid } from "@/components/traveler/Collection";
 import { listProducts } from "@/lib/lace/queries";
@@ -9,7 +10,7 @@ import { listProducts } from "@/lib/lace/queries";
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const featured = (await listProducts()).slice(0, 3);
+  const featured = featuredProducts(await listProducts());
   return (
     <>
       <Hero />

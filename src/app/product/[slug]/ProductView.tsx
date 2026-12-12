@@ -11,6 +11,7 @@ import {
   Check,
   Share2,
 } from "lucide-react";
+import { remainingUnits } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
 import { formatPrice, cn } from "@/lib/utils";
 import ProductCard from "@/components/shop/ProductCard";
@@ -51,11 +52,14 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
     const requested = product.variants.find((v) => v.inStock && v.color === color);
     return requested?.color ?? product.variants.find((v) => v.inStock)?.color;
   });
-  const [quantity, setQuantity] = useState(1);
+  const [requestedQuantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
   const variant = product.variants.find((v) => v.inStock && v.color === selectedColor)
     ?? product.variants.find((v) => v.inStock);
+  const inCart = cart.items.find(item => item.productId === product.id && item.color === variant?.color)?.quantity ?? 0;
+  const limit = remainingUnits(variant, inCart);
+  const quantity = Math.min(limit, requestedQuantity);
   const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -65,17 +69,16 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
   }, []);
 
   const handleAddToCart = () => {
-    if (!variant || added) return;
-    for (let i = 0; i < quantity; i++) {
-      cart.addItem({
-        productId: product.id,
-        name: product.name,
-        price: product.price,
-        color: variant.color,
-        slug: product.slug,
-        gradient: product.placeholder.gradient,
-      });
-    }
+    if (!variant || added || !quantity) return;
+    cart.addItem({
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      color: variant.color,
+      slug: product.slug,
+      gradient: product.placeholder.gradient,
+      stock: variant.stock,
+    }, quantity);
     setAdded(true);
     toast(
       `${product.name} in ${variant.color} added to your bag.`,
@@ -205,7 +208,7 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
                       <button
                         type="button"
                         key={v.color}
-                        onClick={() => setSelectedColor(v.color)}
+                        onClick={() => { setSelectedColor(v.color); setAdded(false); setQuantity(1); }}
                         disabled={!v.inStock}
                         aria-pressed={variant?.color === v.color}
                         className={cn(
@@ -231,7 +234,7 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
               </p>
 
               <div className="mb-7 flex flex-wrap items-center gap-2 sm:gap-3">
-                {variant && (
+                {quantity > 0 && (
                   <div className="inline-flex items-center border border-border max-[410px]:order-2">
                     <button
                       aria-label="Decrease quantity"
@@ -244,7 +247,7 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
                     <span aria-live="polite" className="w-7 text-center text-sm">{quantity}</span>
                     <button
                       aria-label="Increase quantity"
-                      disabled={quantity >= 20}
+                      disabled={quantity >= limit}
                       onClick={() => setQuantity(quantity + 1)}
                       className="size-11 grid place-items-center text-warm-gray hover:bg-pearl disabled:opacity-40"
                     >
@@ -254,7 +257,7 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
                 )}
                 <button
                   onClick={handleAddToCart}
-                  disabled={!variant}
+                  disabled={!quantity || added}
                   className={cn(
                     "flex min-h-12 flex-1 max-[410px]:flex-[1_1_100%] items-center justify-center gap-2 px-3 py-3 text-sm whitespace-nowrap text-white transition-colors",
                     added ? "bg-green-700" : "bg-burgundy hover:bg-burgundy/90",
@@ -265,7 +268,7 @@ function ProductDetail({ product, related, color }: ProductViewProps & { color?:
                     <>
                       <Check size={16} /> Added to Cart
                     </>
-                  ) : (
+                  ) : !limit ? "Maximum in bag" : (
                     <>
                       <ShoppingBag size={16} strokeWidth={1.5} />
                       {product.preOrder ? "Pre-Order" : "Add to Cart"} · {formatPrice(product.price * quantity)}

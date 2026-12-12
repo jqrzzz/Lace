@@ -1,13 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
-import type { Product } from "@/lib/products";
+import { Eye, ShoppingBag } from "lucide-react";
+import type { Product, ProductVariant } from "@/lib/products";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/components/ui/Toast";
 import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/utils";
 import ProductPortrait from "./ProductPortrait";
+import QuickView from "./QuickView";
+import { remainingUnits } from "@/lib/storefront-catalog";
 
 export default function ProductCard({
   product,
@@ -16,39 +19,70 @@ export default function ProductCard({
   product: Product;
   color?: string;
 }) {
-  const addItem = useCart((state) => state.addItem);
+  const [preview, setPreview] = useState(false);
   const { toast } = useToast();
   const variant = product.variants.find((v) => v.inStock && (!color || color === v.color));
   const available = product.variants.filter((v) => v.inStock);
 
-  function handleQuickAdd() {
-    if (!variant) return;
-    addItem({
+  function add(selection: ProductVariant, quantity: number, source: "quick_add" | "quick_view") {
+    const cart = useCart.getState();
+    const current = cart.items.find(
+      (item) => item.productId === product.id && item.color === selection.color,
+    )?.quantity ?? 0;
+    if (quantity > remainingUnits(selection, current)) {
+      cart.openCart();
+      toast(`You already have the maximum available in ${selection.color}.`, "info");
+      return;
+    }
+    cart.addItem({
       productId: product.id,
       name: product.name,
       price: product.price,
-      color: variant.color,
+      color: selection.color,
       slug: product.slug,
       gradient: product.placeholder.gradient,
-    });
-    toast(`${product.name} in ${variant.color} added to your bag.`);
+      stock: selection.stock,
+    }, quantity);
+    toast(`${product.name} in ${selection.color} added to your bag.`);
     track("add_to_cart", {
       item_id: product.slug,
       item_name: product.name,
       price: product.price,
-      color: variant.color,
-      quantity: 1,
-      source: "quick_add",
+      color: selection.color,
+      quantity,
+      source,
     });
   }
 
   return (
     <article className="group relative">
-      <ProductPortrait
-        slug={product.slug}
-        gradient={product.placeholder.gradient}
-        className="aspect-[3/4]"
-      />
+      <div className="relative">
+        <ProductPortrait
+          slug={product.slug}
+          gradient={product.placeholder.gradient}
+          className="aspect-[3/4]"
+        />
+        <button
+          type="button"
+          aria-label={`Quick view ${product.name}`}
+          aria-haspopup="dialog"
+          className="absolute z-10 right-3 top-3 flex h-11 items-center gap-2 rounded-[3px] bg-[#fffcf7]/90 px-3 text-xs font-medium text-[#58232e] backdrop-blur-md hover:bg-[#fffcf7] focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setPreview(true);
+          }}
+        >
+          <Eye aria-hidden="true" size={17} strokeWidth={1.5} /> Quick view
+        </button>
+      </div>
+      {preview && (
+        <QuickView
+          product={product}
+          initialColor={variant?.color}
+          onAdd={(selection, quantity) => add(selection, quantity, "quick_view")}
+          onDismiss={() => setPreview(false)}
+        />
+      )}
       <div className="mt-4 flex items-start justify-between gap-2">
         <div>
           <p className="text-[10px] tracking-[0.18em] uppercase text-burgundy font-medium">
@@ -68,7 +102,7 @@ export default function ProductCard({
         {variant && (
           <button
             type="button"
-            onClick={handleQuickAdd}
+            onClick={() => add(variant, 1, "quick_add")}
             className="relative size-11 shrink-0 border border-border text-burgundy hover:text-white hover:bg-burgundy transition-colors grid place-items-center"
             aria-label={`Add ${product.name} in ${variant.color} to cart`}
             title={`Add ${variant.color} to cart`}

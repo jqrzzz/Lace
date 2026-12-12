@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { Brand } from "./Brand";
 import { usePathname } from "next/navigation";
 import { Heart, Menu, ShoppingBag, User, X } from "lucide-react";
 import { useRef } from "react";
@@ -41,7 +41,7 @@ export default function Header({ showConcierge }: { showConcierge: boolean }) {
             <Menu />
           </button>
           <Link href="/" className="studio-logo">
-            <Image src="/brand/lace-by-la-luz.svg" alt="Lace by La Luz" width={162} height={51} unoptimized />
+            <Brand />
           </Link>
           <nav aria-label="Main">
             {links.map(([href, label]) => (
@@ -68,7 +68,10 @@ export default function Header({ showConcierge }: { showConcierge: boolean }) {
           if (e.target === e.currentTarget) menu.current?.close();
         }}>
           <div>
-            <button className="ml-auto block p-2" aria-label="Close menu" onClick={() => menu.current?.close()}><X /></button>
+            <div className="mb-4 flex items-center justify-between">
+              <span className="studio-logo"><Brand /></span>
+              <button className="p-2" aria-label="Close menu" onClick={() => menu.current?.close()}><X /></button>
+            </div>
             {[...mobileLinks, user ? ["/account", "My account"] : ["/login", "Sign in"]].map(([href, label]) => (
               <Link key={href} href={href} onClick={() => menu.current?.close()}>{label}</Link>
             ))}

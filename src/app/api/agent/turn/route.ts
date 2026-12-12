@@ -14,15 +14,13 @@
 //          (we tell Claude "approval pending" and stop)
 //   5. Append the final assistant message(s) and return them.
 //
-// If ANTHROPIC_API_KEY is missing we fall back to a canned demo
-// reply so the UI stays functional in zero-config dev.
+// Keep fabricated sample replies out of the business transcript.
 // ─────────────────────────────────────────────────────────────
 
 import { NextRequest } from "next/server";
 import { ALL_TOOLS, getTool, toolsForClaude } from "@/lib/agent/tools";
 import { routeToolCall, MOM_DEFAULT_POLICY } from "@/lib/agent/router";
 import { buildSystemPrompt } from "@/lib/agent/knowledge";
-import { getDemoReply } from "@/lib/agent/demo-replies";
 import { humanSummary } from "@/lib/agent/format";
 import { fail, ok } from "@/lib/api";
 import {
@@ -66,13 +64,18 @@ export async function POST(req: NextRequest) {
   try {
     const actor = await getAdminActor(req);
     if (!actor) return fail("Not signed in.", { status: 401 });
-    const body = await req.json();
-    const sessionId: string = body.sessionId;
-    const userText: string = body.userText;
-    const actorLabel: string = buildActorLabel(actor);
-    if (!sessionId || !userText) {
-      return fail("sessionId and userText are required.", { status: 400 });
+    if (actor.role !== "owner" && actor.role !== "staff") {
+      return fail("Staff access required.", { status: 403 });
     }
+    const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+    if (!apiKey) return fail("Vela is not connected.", { status: 503 });
+    const body = await req.json().catch(() => null);
+    const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
+    const userText = typeof body?.userText === "string" ? body.userText.trim() : "";
+    if (!sessionId || !userText) {
+      return fail("A session and message are required.", { status: 400 });
+    }
+    const actorLabel = buildActorLabel(actor);
 
     const priorMessages = await listMessagesStore(sessionId);
     const turn = (priorMessages.at(-1)?.turn ?? 0) + 1;
@@ -86,21 +89,6 @@ export async function POST(req: NextRequest) {
       tool_output: null,
       approval_id: null,
     });
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      const msg = await appendMessage({
-        session_id: sessionId,
-        turn: turn + 1,
-        role: "assistant",
-        content: getDemoReply("agent", userText),
-        tool_name: null,
-        tool_input: null,
-        tool_output: null,
-        approval_id: null,
-      });
-      return ok({ messages: [msg] }, { mode: "demo" });
-    }
 
     // Real Claude call with tool use.
     const system = buildSystemPrompt({

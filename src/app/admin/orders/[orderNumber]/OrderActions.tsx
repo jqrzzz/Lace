@@ -10,13 +10,18 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
-import { adminFetch } from "@/lib/admin-fetch";
+import { adminFetchJSON } from "@/lib/admin-fetch";
+import { ApiClientError } from "@/lib/client";
+import { useAdminActor } from "../../AdminContext";
 import type { OrderStatus } from "@/lib/lace/types";
 
 interface OrderActionsProps {
   orderNumber: string;
   status: OrderStatus;
   totalCents: number;
+  trackingNumber: string | null;
+  carrier: string | null;
+  stripeReady: boolean;
 }
 
 type Mode = null | "ship" | "track" | "refund";
@@ -32,22 +37,32 @@ export default function OrderActions({
   orderNumber,
   status,
   totalCents,
+  trackingNumber,
+  carrier,
+  stripeReady,
 }: OrderActionsProps) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(null);
-  const [pending, startTransition] = useTransition();
+  const { actor, refreshCounts } = useAdminActor();
+  const [refreshing, startTransition] = useTransition();
+  const [saving, setSaving] = useState(false);
+  const pending = refreshing || saving;
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const canShip = !FINAL.has(status) && status !== "shipped";
-  const canTrack = !FINAL.has(status);
-  const canRefund = !FINAL.has(status);
+  const canShip = status === "paid" || status === "processing";
+  const canTrack = canShip || status === "shipped";
+  const canRefund = canTrack && actor?.role === "owner" && stripeReady;
+
+  if (status === "pending") {
+    return <p className="p-4 text-sm text-warm-gray">Wait for payment before shipping.</p>;
+  }
 
   if (FINAL.has(status)) {
     return (
       <div className="bg-cream/50 rounded-2xl border border-border-light p-5 text-center">
         <p className="text-sm text-warm-gray">
-          This order is wrapped up — nothing more to do here.
+          {success || "No shipping actions available for this status."}
         </p>
       </div>
     );
@@ -58,46 +73,48 @@ export default function OrderActions({
     body: Record<string, unknown>,
     successText: string,
   ) {
+    if (pending) return;
     setError(null);
     setSuccess(null);
-    const res = await adminFetch(
-      `/api/admin/orders/${encodeURIComponent(orderNumber)}/${path}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      },
-    );
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({}));
-      setError(
-        json?.error ?? "Something didn't go through — try again in a moment.",
+    setSaving(true);
+    try {
+      const { data } = await adminFetchJSON<{ effects?: string[] }>(
+        `/api/admin/orders/${encodeURIComponent(orderNumber)}/${path}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
       );
-      return;
+      setSuccess(data.effects?.[0] || successText);
+      setMode(null);
+      startTransition(() => router.refresh());
+      void refreshCounts();
+    } catch (err) {
+      setError(err instanceof ApiClientError && err.status
+        ? err.message
+        : "We couldn’t confirm the update. Refresh this order before trying again.");
+    } finally {
+      setSaving(false);
     }
-    setSuccess(successText);
-    setMode(null);
-    startTransition(() => {
-      router.refresh();
-    });
   }
 
   return (
     <div className="bg-white rounded-2xl border border-border-light p-5">
       <div className="flex items-center gap-2 mb-3">
         <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
-          What needs doing?
+          Order actions
         </h2>
       </div>
 
       {success && (
-        <div className="mb-3 flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-sm">
+        <div role="status" className="mb-3 flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-sm">
           <Check className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>{success}</span>
         </div>
       )}
       {error && (
-        <div className="mb-3 flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 rounded-xl px-3 py-2 text-sm">
+        <div role="alert" className="mb-3 flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 rounded-xl px-3 py-2 text-sm">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -117,8 +134,8 @@ export default function OrderActions({
           {canTrack && (
             <ActionButton
               icon={Package}
-              title="Add tracking number"
-              hint="When you have a number to give them."
+              title={trackingNumber ? "Edit tracking" : "Add tracking number"}
+              hint="Save tracking without changing the order status."
               onClick={() => setMode("track")}
             />
           )}
@@ -134,31 +151,22 @@ export default function OrderActions({
         </div>
       )}
 
-      {mode === "ship" && (
-        <ShipForm
+      {((mode === "ship" && canShip) || (mode === "track" && canTrack)) && (
+        <ShipmentForm
+          shipping={mode === "ship"}
+          trackingNumber={trackingNumber}
+          initialCarrier={carrier}
           pending={pending}
           onSubmit={(payload) =>
-            submit(
-              "mark-shipped",
-              payload,
-              "Order marked shipped. Customer can see the update.",
-            )
+            mode === "ship"
+              ? submit("mark-shipped", payload, "Order marked shipped.")
+              : submit("add-tracking", payload, "Tracking saved.")
           }
           onCancel={() => setMode(null)}
         />
       )}
 
-      {mode === "track" && (
-        <TrackForm
-          pending={pending}
-          onSubmit={(payload) =>
-            submit("add-tracking", payload, "Tracking saved.")
-          }
-          onCancel={() => setMode(null)}
-        />
-      )}
-
-      {mode === "refund" && (
+      {mode === "refund" && canRefund && (
         <RefundForm
           pending={pending}
           totalCents={totalCents}
@@ -189,7 +197,7 @@ function ActionButton({
     tone === "primary"
       ? "bg-burgundy text-white hover:bg-burgundy/90 border-burgundy"
       : tone === "caution"
-        ? "bg-amber-50 text-amber-900 hover:bg-amber-100 border-amber-200"
+        ? "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200"
         : "bg-cream text-charcoal hover:bg-white border-border-light";
   return (
     <button
@@ -202,9 +210,9 @@ function ActionButton({
         <p
           className={`text-xs mt-0.5 ${
             tone === "primary"
-              ? "text-pearl/80"
+              ? "text-white/90"
               : tone === "caution"
-                ? "text-amber-800/70"
+                ? "text-amber-800"
                 : "text-warm-gray"
           }`}
         >
@@ -222,6 +230,7 @@ function FormShell({
   onCancel,
   submitText,
   submitTone = "primary",
+  valid = true,
 }: {
   title: string;
   children: React.ReactNode;
@@ -229,15 +238,16 @@ function FormShell({
   onCancel: () => void;
   submitText: string;
   submitTone?: "primary" | "caution";
+  valid?: boolean;
 }) {
   return (
     <>
       <div className="text-sm text-charcoal font-medium mb-3">{title}</div>
       {children}
-      <div className="flex items-center gap-2 mt-4">
+      <div className="flex flex-wrap items-center gap-2 mt-4">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !valid}
           className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
             submitTone === "caution"
               ? "bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-60"
@@ -253,115 +263,70 @@ function FormShell({
           disabled={pending}
           className="px-4 py-2.5 rounded-xl text-sm text-warm-gray hover:text-charcoal transition-colors"
         >
-          Nevermind
+          Cancel
         </button>
       </div>
     </>
   );
 }
 
-function ShipForm({
+function ShipmentForm({
+  shipping,
+  trackingNumber,
+  initialCarrier,
   pending,
   onSubmit,
   onCancel,
 }: {
+  shipping: boolean;
+  trackingNumber: string | null;
+  initialCarrier: string | null;
   pending: boolean;
   onSubmit: (p: { tracking_number?: string; carrier?: string }) => void;
   onCancel: () => void;
 }) {
-  const [tracking, setTracking] = useState("");
-  const [carrier, setCarrier] = useState("");
+  const [tracking, setTracking] = useState(trackingNumber ?? "");
+  const [carrier, setCarrier] = useState(initialCarrier?.toLowerCase() ?? "");
+  const valid = (shipping && !trackingNumber) || Boolean(tracking.trim());
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (!valid || pending) return;
         onSubmit({
           tracking_number: tracking.trim() || undefined,
-          carrier: carrier.trim() || undefined,
+          carrier: carrier || undefined,
         });
       }}
     >
       <FormShell
-        title="Mark this order shipped?"
+        title={shipping ? "Mark this order shipped?" : "Shipment tracking"}
         pending={pending}
+        valid={valid}
         onCancel={onCancel}
-        submitText="Yes, mark shipped"
+        submitText={shipping ? "Mark shipped" : "Save tracking"}
       >
-        <p className="text-xs text-warm-gray mb-3">
-          The customer will see the update on their order page. Tracking is
-          optional — you can add it later.
-        </p>
-        <Field label="Tracking number (optional)">
+        {shipping && (
+          <p className="text-xs text-warm-gray mb-3">
+            Confirm the recipient and package contents before marking this order shipped.
+          </p>
+        )}
+        <Field label={shipping && !trackingNumber ? "Tracking number (optional)" : "Tracking number"}>
           <input
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
-            placeholder="e.g. 9405511899223456789001"
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal focus:outline-none focus:border-gold"
+            maxLength={120}
+            placeholder="Enter tracking number"
+            className="bg-paper w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal"
           />
         </Field>
-        <Field label="Carrier (optional)">
+        <Field label="Carrier">
           <select
             value={carrier}
             onChange={(e) => setCarrier(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal focus:outline-none focus:border-gold bg-white"
+            className="w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal bg-paper"
           >
-            <option value="">—</option>
-            <option value="usps">USPS</option>
-            <option value="ups">UPS</option>
-            <option value="fedex">FedEx</option>
-            <option value="dhl">DHL</option>
-          </select>
-        </Field>
-      </FormShell>
-    </form>
-  );
-}
-
-function TrackForm({
-  pending,
-  onSubmit,
-  onCancel,
-}: {
-  pending: boolean;
-  onSubmit: (p: { tracking_number: string; carrier?: string }) => void;
-  onCancel: () => void;
-}) {
-  const [tracking, setTracking] = useState("");
-  const [carrier, setCarrier] = useState("");
-  const canSubmit = tracking.trim().length > 0;
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!canSubmit) return;
-        onSubmit({
-          tracking_number: tracking.trim(),
-          carrier: carrier.trim() || undefined,
-        });
-      }}
-    >
-      <FormShell
-        title="Add a tracking number?"
-        pending={pending || !canSubmit}
-        onCancel={onCancel}
-        submitText="Save tracking"
-      >
-        <Field label="Tracking number">
-          <input
-            value={tracking}
-            onChange={(e) => setTracking(e.target.value)}
-            placeholder="Paste it here"
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal focus:outline-none focus:border-gold"
-            autoFocus
-          />
-        </Field>
-        <Field label="Carrier (optional)">
-          <select
-            value={carrier}
-            onChange={(e) => setCarrier(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal focus:outline-none focus:border-gold bg-white"
-          >
-            <option value="">—</option>
+            {!initialCarrier && <option value="">Choose later</option>}
             <option value="usps">USPS</option>
             <option value="ups">UPS</option>
             <option value="fedex">FedEx</option>
@@ -388,9 +353,9 @@ function RefundForm({
   const [reason, setReason] = useState("");
   const dollars = amount.trim();
   const cents =
-    dollars === "" ? undefined : Math.round(parseFloat(dollars) * 100);
+    dollars === "" ? undefined : Math.round(Number(dollars) * 100);
   const amountOk =
-    cents === undefined || (Number.isFinite(cents) && cents > 0 && cents <= totalCents);
+    cents === undefined || (/^\d+(?:\.\d{1,2})?$/.test(dollars) && Number.isFinite(cents) && cents > 0 && cents <= totalCents);
   const canSubmit = reason.trim().length > 0 && amountOk;
   return (
     <form
@@ -405,7 +370,8 @@ function RefundForm({
     >
       <FormShell
         title="Issue a refund?"
-        pending={pending || !canSubmit}
+        pending={pending}
+        valid={canSubmit}
         onCancel={onCancel}
         submitText={cents ? `Refund $${(cents / 100).toFixed(2)}` : "Refund in full"}
         submitTone="caution"
@@ -419,7 +385,7 @@ function RefundForm({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder={`Up to ${(totalCents / 100).toFixed(2)}`}
-            inputMode="decimal"
+            inputMode="decimal" autoComplete="off"
             className="w-full px-3 py-2 border border-border rounded-lg text-sm text-charcoal focus:outline-none focus:border-gold"
           />
           {!amountOk && (

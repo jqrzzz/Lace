@@ -135,12 +135,14 @@ function toProduct(row: ProductDbRow): Product {
       color: v.variant_name,
       colorHex: colorHexFor(v.variant_name),
       inStock: v.stock > 0,
+      stock: v.stock,
     }));
   return {
     // Storefront treats slug as the public identifier (cart items
     // reference it, the URL uses it). Keep id===slug for compat with
     // the existing checkout / cart flow.
     id: row.slug,
+    featured: row.featured,
     slug: row.slug,
     name: row.name,
     tagline: row.subtitle ?? row.hero_copy ?? "",
@@ -234,7 +236,7 @@ export async function getProductBySlug(
 
 // ── Orders ─────────────────────────────────────────────────────
 
-interface OrderRow {
+export interface OrderRow {
   id: string;
   order_number: string | null;
   customer_name: string | null;
@@ -244,10 +246,13 @@ interface OrderRow {
   created_at: string;
   shipped_at: string | null;
   tracking_number: string | null;
-  order_items: { id: string }[] | null;
+  order_items: { quantity: number }[] | null;
 }
 
-function toOrderSummary(r: OrderRow): OrderSummary {
+export const ORDER_SUMMARY_COLS =
+  "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(quantity)";
+
+export function toOrderSummary(r: OrderRow): OrderSummary {
   return {
     id: r.id,
     order_number: r.order_number ?? r.id.slice(0, 8),
@@ -255,7 +260,7 @@ function toOrderSummary(r: OrderRow): OrderSummary {
     customer_email: r.customer_email,
     status: r.status,
     total_cents: r.total_cents,
-    item_count: r.order_items?.length ?? 0,
+    item_count: r.order_items?.reduce((n, item) => n + item.quantity, 0) ?? 0,
     created_at: r.created_at,
     shipped_at: r.shipped_at,
     tracking_number: r.tracking_number,
@@ -276,9 +281,7 @@ export async function listOrders(opts?: {
 
   let q = db
     .from("orders")
-    .select(
-      "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(id)",
-    )
+    .select(ORDER_SUMMARY_COLS)
     .order("created_at", { ascending: false });
   if (opts?.status) q = q.eq("status", opts.status);
   if (opts?.limit) q = q.limit(opts.limit);
@@ -306,6 +309,7 @@ interface OrderFullDbRow {
   total_cents: number;
   currency: string;
   shipping_address: OrderShippingAddress | null;
+  gift_flag: string | null;
   gift_note: string | null;
   internal_notes: string | null;
   customer_id: string | null;
@@ -349,6 +353,7 @@ const ORDER_FULL_COLS = `
   tracking_number, carrier,
   subtotal_cents, shipping_cents, tax_cents, discount_cents, total_cents, currency,
   shipping_address, gift_note, internal_notes,
+  gift_flag:metadata->stripe_session_metadata->>is_gift,
   customer_id, customer_email, customer_name,
   order_items ( id, sku, name, variant_name, unit_price_cents, quantity, line_total_cents ),
   mission_gifts ( id, quantity, status, allocated_at, shipped_at, delivered_at,
@@ -408,6 +413,7 @@ function toOrderFull(r: OrderFullDbRow): OrderFull {
     total_cents: r.total_cents,
     currency: r.currency,
     shipping_address: r.shipping_address,
+    is_gift: r.gift_flag === "true" || Boolean(r.gift_note),
     gift_note: r.gift_note,
     internal_notes: r.internal_notes,
     customer,
@@ -440,6 +446,7 @@ export async function getOrderFull(
       total_cents: summary.total_cents,
       currency: "USD",
       shipping_address: null,
+      is_gift: false,
       gift_note: null,
       internal_notes: null,
       customer: {
@@ -475,9 +482,7 @@ export async function getOrder(
   }
   const { data, error } = await db
     .from("orders")
-    .select(
-      "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(id)",
-    )
+    .select(ORDER_SUMMARY_COLS)
     .eq("order_number", orderNumber)
     .maybeSingle();
   if (error) {

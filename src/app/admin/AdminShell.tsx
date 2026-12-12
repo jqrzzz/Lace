@@ -1,40 +1,36 @@
 "use client";
 
-// Client-side admin chrome: sidebar, mobile header, nav, sign-out
-// button. Mounted by the server `/admin/layout.tsx` only after that
-// layout has validated the actor against lace.app_users.
-
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
-  LayoutDashboard,
-  ShoppingBag,
+  ArrowUpRight,
+  BookOpen,
   ClipboardList,
+  Compass,
   Heart,
-  Sparkles,
-  ArrowLeft,
-  ShieldCheck,
-  MessageSquare,
   Inbox,
-  Users,
-  Zap,
-  Settings,
-  ScrollText,
+  LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
+  ScrollText,
+  Search,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CommandPalette from "@/components/ui/CommandPalette";
 import { useAuth } from "@/lib/auth";
-import {
-  AdminProvider,
-  useAdminActor,
-  type AdminCounts,
-} from "./AdminContext";
+import { AdminProvider, useAdminActor, type AdminCounts } from "./AdminContext";
 import type { AdminActor } from "@/lib/admin-auth";
+import styles from "./AdminShell.module.css";
 
 type NavItem = {
   href: string;
@@ -43,34 +39,28 @@ type NavItem = {
   badgeKey?: keyof AdminCounts;
 };
 
-const NAV: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  {
-    href: "/admin/approvals",
-    label: "Approvals",
-    icon: ShieldCheck,
-    badgeKey: "approvals_pending",
-  },
-  { href: "/admin/chat", label: "Agent Chat", icon: MessageSquare },
-  { href: "/admin/playbooks", label: "Playbooks", icon: Zap },
-  {
-    href: "/admin/inbox",
-    label: "Inbox",
-    icon: Inbox,
-    badgeKey: "inbox_new",
-  },
-  { href: "/admin/orders", label: "Orders", icon: ClipboardList },
-  { href: "/admin/customers", label: "Customers", icon: Users },
-  { href: "/admin/products", label: "Products", icon: ShoppingBag },
-  {
-    href: "/admin/mission",
-    label: "Mission",
-    icon: Heart,
-    badgeKey: "mission_pending",
-  },
-  { href: "/admin/audit", label: "Activity", icon: ScrollText },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+const NAV: NavItem[][] = [
+  [
+    { href: "/admin", label: "Overview", icon: LayoutDashboard },
+    { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+    { href: "/admin/inbox", label: "Inbox", icon: Inbox, badgeKey: "inbox_new" },
+    { href: "/admin/approvals", label: "Approvals", icon: ShieldCheck, badgeKey: "approvals_pending" },
+  ],
+  [
+    { href: "/admin/products", label: "Products", icon: ShoppingBag },
+    { href: "/admin/customers", label: "Customers", icon: Users },
+    { href: "/admin/mission", label: "Mission", icon: Heart, badgeKey: "mission_pending" },
+    { href: "/admin/inbox?filter=traveler", label: "Traveler review", icon: Compass },
+  ],
+  [
+    { href: "/admin/chat", label: "Ask Vela", icon: Sparkles },
+    { href: "/admin/playbooks", label: "Playbooks", icon: BookOpen },
+    { href: "/admin/audit", label: "Activity", icon: ScrollText },
+    { href: "/admin/settings", label: "Settings", icon: Settings },
+  ],
 ];
+
+const destinations = NAV.flat();
 
 export default function AdminShell({
   initialActor,
@@ -88,21 +78,6 @@ export default function AdminShell({
   );
 }
 
-const PRELAUNCH_DISMISS_KEY = "lace.prelaunch_banner_dismissed.v1";
-
-function subscribeDismissal(notify: () => void) {
-  window.addEventListener("storage", notify);
-  return () => window.removeEventListener("storage", notify);
-}
-
-function readDismissal() {
-  try {
-    return localStorage.getItem(PRELAUNCH_DISMISS_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 function Chrome({
   isPrelaunch,
   children,
@@ -111,31 +86,46 @@ function Chrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
-  const { actor, counts } = useAdminActor();
+  const { actor, counts, countsUnavailable, refreshCounts } = useAdminActor();
   const { signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const [drawerPath, setDrawerPath] = useState<string | null>(null);
-  const drawerOpen = drawerPath === pathname;
-  if (drawerPath && !drawerOpen) setDrawerPath(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const palette = useRef<HTMLDialogElement>(null);
+  const active = pathname === "/admin/inbox" && params.get("filter") === "traveler"
+    ? "/admin/inbox?filter=traveler"
+    : destinations.find(({ href }) =>
+        pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")),
+      )?.href;
 
-  const [dismissedHere, setDismissedHere] = useState(false);
-  const dismissedBefore = useSyncExternalStore(subscribeDismissal, readDismissal, () => true);
-  const bannerDismissed = dismissedHere || dismissedBefore;
-
-  function dismissBanner() {
-    setDismissedHere(true);
-    try {
-      window.localStorage.setItem(PRELAUNCH_DISMISS_KEY, "1");
-    } catch {
-      /* ignore — banner will show again next session, no harm */
-    }
+  function openPalette() {
+    drawer.current?.close();
+    palette.current?.showModal();
   }
 
-  // The server layout guarantees actor is present by the time this
-  // mounts. If it ever isn't (e.g. an in-flight sign-out), keep the
-  // chrome blank rather than crashing.
-  if (!actor) return null;
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeDrawer = () => drawer.current?.close();
+    function onKeyDown(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (palette.current?.open) palette.current.close();
+      else openPalette();
+    }
+    desktop.addEventListener("change", closeDrawer);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      desktop.removeEventListener("change", closeDrawer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    drawer.current?.close();
+    palette.current?.close();
+  }, [pathname, active]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -146,296 +136,155 @@ function Chrome({
     }
   }
 
-  const displayName = actor.name || actor.email;
-  const initials = displayName
-    .split(/[\s@]+/)
-    .map((s) => s[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  if (!actor) return null;
+  const name = actor.name || actor.email;
+  const demo = actor.id === "demo";
 
-  return (
-    <div className="min-h-screen bg-cream flex">
-      {/* Sidebar */}
-      <aside className="w-64 bg-charcoal text-pearl flex-shrink-0 hidden lg:flex flex-col">
-        <div className="px-6 py-6 border-b border-white/10">
-          <div className="flex flex-col">
-            <span className="font-heading text-xl tracking-[0.15em] uppercase text-white">
-              Lace
-            </span>
-            <span className="text-[9px] tracking-[0.25em] uppercase text-rose-gold -mt-0.5">
-              Admin Console
-            </span>
-          </div>
+  function rail(mobile: boolean) {
+    const close = () => drawer.current?.close();
+    return (
+      <div className={styles.rail}>
+        <div className="flex items-center justify-between px-6 py-5">
+          <Link href="/admin" aria-label="Lace by La Luz overview" onClick={close}>
+            <Image src="/brand/lace-by-la-luz-ivory.svg" width={153} height={48} alt="Lace by La Luz" />
+          </Link>
+          {mobile && (
+            <button onClick={close} aria-label="Close menu" className="p-2 -mr-2">
+              <X size={20} />
+            </button>
+          )}
         </div>
 
-        <div className="px-3 pt-3 pb-1">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
-            <span className="w-9 h-9 rounded-full bg-gold/20 text-gold flex items-center justify-center text-xs font-medium flex-shrink-0">
-              {initials || "•"}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm text-white truncate">{displayName}</p>
-              <p className="text-[10px] uppercase tracking-[0.18em] text-rose-gold">
-                {actor.role}
-              </p>
-            </div>
-          </div>
-        </div>
+        <button
+          onClick={openPalette}
+          aria-haspopup="dialog"
+          className="mx-4 px-3 py-2.5 flex items-center gap-3 rounded-lg bg-white/5 border border-white/20 hover:bg-white/10 text-[13px] text-white/90"
+        >
+          <Search size={16} />
+          Quick switch
+          {!mobile && <kbd aria-hidden className="ml-auto text-xs text-[#f1d4a6]">⌘ / Ctrl K</kbd>}
+        </button>
 
-        <div className="px-3 pt-2 pb-1">
-          <div className="flex items-center justify-between gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-soft-gray">
-              Quick switch
-            </span>
-            <kbd className="text-[10px] bg-white/10 text-pearl border border-white/15 rounded px-1.5 py-0.5">
-              ⌘K
-            </kbd>
-          </div>
-        </div>
-
-        <nav className="flex-1 px-3 py-3 space-y-1">
-          {NAV.map((item) => {
-            const badge = item.badgeKey ? counts[item.badgeKey] : 0;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-colors",
-                  active
-                    ? "bg-white/10 text-white"
-                    : "text-soft-gray hover:text-white hover:bg-white/5",
-                )}
-              >
-                <item.icon className="w-4 h-4" />
-                <span className="flex-1">{item.label}</span>
-                {badge > 0 && (
-                  <span
+        <nav aria-label="Administration" className="my-3 min-h-28 flex-1 overflow-y-auto overscroll-contain px-4">
+          {NAV.map((section) => (
+            <div key={section[0].href} className="space-y-0.5 py-2 border-b border-white/15 last:border-none">
+              {section.map(({ href, icon: Icon, label, badgeKey }) => {
+                const badge = badgeKey ? counts[badgeKey] : 0;
+                const current = active === href;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={close}
+                    aria-current={current ? "page" : undefined}
                     className={cn(
-                      "text-[10px] font-medium rounded-full px-1.5 py-0.5 min-w-[18px] text-center",
-                      active
-                        ? "bg-gold text-charcoal"
-                        : "bg-burgundy/80 text-pearl",
+                      "flex items-center gap-3 px-3 rounded-lg transition-colors text-sm",
+                      mobile ? "min-h-11" : "min-h-9",
+                      current ? "text-white font-medium bg-white/15" : "text-white/85 hover:bg-white/10 hover:text-white",
                     )}
                   >
-                    {badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+                    <Icon size={17} strokeWidth={1.55} className="text-[#f1d4a6]" />
+                    {label}
+                    {badge > 0 && (
+                      <span className="ml-auto bg-[#f6d8bf] text-[#45142a] text-xs font-medium rounded-full min-w-5 text-center px-1.5">
+                        {badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+          {countsUnavailable && (
+            <button className="text-xs text-[#f6d8bf] underline px-3 py-2" onClick={refreshCounts}>
+              Retry loading counts
+            </button>
+          )}
         </nav>
 
-        <div className="px-3 pb-4">
-          <Link
-            href="/admin/chat"
-            className="block bg-gold/10 rounded-xl px-4 py-3 border border-gold/20 hover:bg-gold/15 transition-colors"
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-gold" />
-              <span className="text-xs font-medium text-gold">Ask Vela</span>
-            </div>
-            <p className="text-[10px] text-soft-gray">
-              Your AI assistant — ask anything about the store, customers, or
-              write something for you.
-            </p>
-          </Link>
-        </div>
-
-        <div className="border-t border-white/10 grid grid-cols-2 divide-x divide-white/10">
-          <Link
-            href="/"
-            className="flex items-center justify-center gap-2 py-3 text-xs text-soft-gray hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Store
-          </Link>
-          <button
-            onClick={handleSignOut}
-            disabled={signingOut}
-            className="flex items-center justify-center gap-2 py-3 text-xs text-soft-gray hover:text-white transition-colors disabled:opacity-60"
-          >
-            {signingOut ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <LogOut className="w-3.5 h-3.5" />
-            )}
-            Sign out
-          </button>
-        </div>
-      </aside>
-
-      {/* Mobile drawer + backdrop */}
-      <div
-        className={cn(
-          "lg:hidden fixed inset-0 z-40 transition-opacity",
-          drawerOpen ? "opacity-100" : "opacity-0 pointer-events-none",
-        )}
-        aria-hidden={!drawerOpen}
-      >
-        <button
-          onClick={() => setDrawerPath(null)}
-          aria-label="Close menu"
-          className="absolute inset-0 bg-charcoal/60"
-        />
-        <aside
-          className={cn(
-            "absolute top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-charcoal text-pearl flex flex-col shadow-2xl transition-transform",
-            drawerOpen ? "translate-x-0" : "-translate-x-full",
-          )}
+        <Link
+          href="/"
+          onClick={close}
+          className="mx-4 flex items-center gap-3 px-3 py-3 text-sm text-white/90 hover:bg-white/10 rounded-lg"
         >
-          <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-            <span className="font-heading text-lg tracking-[0.15em] uppercase text-white">
-              Lace
-            </span>
-            <button
-              onClick={() => setDrawerPath(null)}
-              aria-label="Close menu"
-              className="p-1.5 text-soft-gray hover:text-white"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="px-3 pt-3 pb-1">
-            <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-white/5 border border-white/10">
-              <span className="w-9 h-9 rounded-full bg-gold/20 text-gold flex items-center justify-center text-xs font-medium flex-shrink-0">
-                {initials || "•"}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm text-white truncate">{displayName}</p>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-rose-gold">
-                  {actor.role}
-                </p>
-              </div>
-            </div>
-          </div>
-          <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-            {NAV.map((item) => {
-              const badge = item.badgeKey ? counts[item.badgeKey] : 0;
-              const active = pathname === item.href;
-              return (
-                <Link
-                  onClick={() => setDrawerPath(null)}
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors",
-                    active
-                      ? "bg-white/10 text-white"
-                      : "text-soft-gray hover:text-white hover:bg-white/5",
-                  )}
-                >
-                  <item.icon className="w-4 h-4" />
-                  <span className="flex-1">{item.label}</span>
-                  {badge > 0 && (
-                    <span
-                      className={cn(
-                        "text-[10px] font-medium rounded-full px-1.5 py-0.5 min-w-[18px] text-center",
-                        active
-                          ? "bg-gold text-charcoal"
-                          : "bg-burgundy/80 text-pearl",
-                      )}
-                    >
-                      {badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="border-t border-white/10 grid grid-cols-2 divide-x divide-white/10">
-            <Link
-              href="/"
-              className="flex items-center justify-center gap-2 py-3 text-xs text-soft-gray hover:text-white transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Store
-            </Link>
-            <button
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="flex items-center justify-center gap-2 py-3 text-xs text-soft-gray hover:text-white transition-colors disabled:opacity-60"
-            >
-              {signingOut ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <LogOut className="w-3.5 h-3.5" />
-              )}
-              Sign out
-            </button>
-          </div>
-        </aside>
-      </div>
-
-      {/* Main */}
-      <div className="flex-1 flex flex-col min-h-screen">
-        {/* Mobile header */}
-        <div className="lg:hidden bg-charcoal text-white px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
-          <button
-            onClick={() => setDrawerPath(pathname)}
-            aria-label="Open menu"
-            className="p-1.5 -ml-1.5 text-soft-gray hover:text-white"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <div className="min-w-0 text-center flex-1">
-            <span className="font-heading text-lg tracking-wide block leading-none">
-              {pageLabel(pathname)}
-            </span>
-            <span className="text-[10px] text-rose-gold uppercase tracking-[0.2em] truncate block">
-              {displayName}
-            </span>
+          <Store size={17} strokeWidth={1.6} className="text-[#f1d4a6]" />
+          View store
+          <ArrowUpRight size={15} className="ml-auto" />
+        </Link>
+        <div className="border-t border-white/15 mt-2 px-6 py-4 flex gap-3 items-center">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm" title={name}>{name}</p>
+            <p className="text-xs text-[#f1d4a6] mt-0.5">
+              {demo ? "Demo · Sample data" : <span className="capitalize">{actor?.role}</span>}
+              {!demo && isPrelaunch && " · Payments offline"}
+            </p>
           </div>
           <button
             onClick={handleSignOut}
             disabled={signingOut}
-            aria-label="Sign out"
-            className="p-1.5 -mr-1.5 text-soft-gray hover:text-white disabled:opacity-60"
+            aria-label={demo ? "Leave demo" : "Sign out"}
+            title={demo ? "Leave demo" : "Sign out"}
+            className="p-2 -mr-2 rounded-lg hover:bg-white/10 disabled:opacity-60"
           >
-            {signingOut ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <LogOut className="w-4 h-4" />
-            )}
+            {signingOut ? <Loader2 size={17} className="animate-spin" /> : <LogOut size={17} />}
           </button>
         </div>
+      </div>
+    );
+  }
 
-        {/* Pre-launch banner — only when env is missing AND not yet
-            dismissed this browser. Auto-hides as soon as Stripe +
-            Supabase are wired in production. */}
-        {isPrelaunch && !bannerDismissed && (
-          <div className="bg-gold/10 border-b border-gold/20 px-4 py-2.5 flex items-center justify-center gap-4">
-            <p className="text-xs text-gold-dark text-center">
-              <span className="font-medium">Pre-launch mode</span> — Connect
-              Stripe and Supabase in your Vercel environment to go live.
+  return (
+    <div className="min-h-dvh bg-cream flex">
+      <aside className="hidden lg:block sticky top-0 w-64 h-dvh shrink-0">
+        {rail(false)}
+      </aside>
+      <dialog
+        ref={drawer}
+        aria-label="Admin menu"
+        className={cn(styles.modal, "fixed m-0 h-dvh max-h-dvh w-72 max-w-[90vw] bg-transparent")}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        {rail(true)}
+      </dialog>
+
+      <div className="min-w-0 flex-1 flex flex-col">
+        <header className="lg:hidden flex items-center gap-2 sticky top-0 z-30 px-2 py-1.5 bg-[#491c2c] text-white">
+          <button
+            onClick={() => drawer.current?.showModal()}
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            className="p-3"
+          >
+            <Menu size={20} />
+          </button>
+          <div className="flex-1 min-w-0">
+            <p className="truncate font-heading text-xl font-semibold leading-tight">
+              {destinations.find(({ href }) => href === active)?.label ?? "Admin"}
             </p>
-            <button
-              onClick={dismissBanner}
-              aria-label="Dismiss banner"
-              className="text-gold-dark/70 hover:text-gold-dark"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            {isPrelaunch && (
+              <p className="text-[11px] text-[#f6d8bf]">
+                {demo ? "Demo · Sample data" : "Payments offline"}
+              </p>
+            )}
           </div>
-        )}
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+          <button
+            onClick={openPalette}
+            aria-label="Quick switch"
+            aria-haspopup="dialog"
+            className="p-3"
+          >
+            <Search size={19} />
+          </button>
+          <Link href="/" aria-label="View store" className="p-3">
+            <Store size={19} />
+          </Link>
+        </header>
+        <main id="main" className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
 
-      <CommandPalette />
+      <CommandPalette dialogRef={palette} destinations={destinations} demo={demo} className={styles.modal} />
     </div>
   );
-}
-
-function pageLabel(pathname: string | null): string {
-  if (!pathname) return "Admin";
-  const item = NAV.find(
-    (n) =>
-      pathname === n.href ||
-      (n.href !== "/admin" && pathname.startsWith(n.href + "/")),
-  );
-  return item?.label ?? "Admin";
 }

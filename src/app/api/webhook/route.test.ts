@@ -249,7 +249,9 @@ describe("handleCheckoutCompleted", () => {
 
     const order = calls.find((c) => c.table === "orders" && c.op === "insert");
     expect(order?.payload).toMatchObject({
+      customer_name: "Maria López",
       shipping_address: {
+        name: "Recipient",
         line1: "123 Example Lane",
         line2: null,
         city: "Austin",

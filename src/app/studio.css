@@ -50,7 +50,7 @@
 .header-actions { display: flex; justify-self: end; margin-right: -10px; gap: 4px; }
 .header-actions > :is(button, a), .menu-trigger { display: grid; place-items: center; width: 44px; height: 44px; position: relative; }
 .header-actions > :is(button, a):hover { color: var(--color-burgundy); }
-.header-inner :is(button, a) svg { height: 23px; width: 23px; stroke-width: 1.5; }
+.header-inner :is(button, a) svg:not(.brand-rosette) { height: 23px; width: 23px; stroke-width: 1.5; }
 .bag-count {
   background: #682839;
   position: absolute;
@@ -232,7 +232,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .header-actions { gap: 0; }
   .header-actions > :is(button, a) { width: 36px; }
   .header-inner { min-height: 64px; gap: 2px; }
-  .header-inner :is(button, a) svg { width: 21px; height: 21px; }
+  .header-inner :is(button, a) svg:not(.brand-rosette) { width: 21px; height: 21px; }
   .studio-logo { width: clamp(118px, 32vw, 145px); }
   .campaign-image { position: relative; height: clamp(270px, 78vw, 385px); }
   .campaign-image img { object-position: 82% 45%; }

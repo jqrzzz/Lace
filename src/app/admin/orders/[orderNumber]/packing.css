@@ -1,0 +1,35 @@
+[data-packing-slip] {
+  display: none;
+}
+
+@media print {
+  /* Keep the slip in normal document flow for multi-page orders. Remove all
+     other branches of the admin shell including the private notes panel. */
+  body:has([data-packing-slip]) *:not(:has([data-packing-slip]), [data-packing-slip], [data-packing-slip] *) {
+    display: none !important;
+  }
+  html:has([data-packing-slip]),
+  body:has([data-packing-slip]),
+  body :has([data-packing-slip]),
+  [data-packing-slip] {
+    display: block !important;
+    background: white !important;
+    color: black !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  body:has([data-packing-slip])::before {
+    display: none;
+  }
+  [data-packing-slip] {
+    font-size: 11pt;
+    overflow-wrap: anywhere;
+  }
+  [data-packing-slip] :is(td, th) {
+    padding: 0.65rem 0.4rem;
+  }
+}

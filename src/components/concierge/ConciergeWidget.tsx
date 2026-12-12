@@ -102,7 +102,7 @@ export default function ConciergeWidget() {
       </button>
       <dialog ref={dialog} aria-label="Chat with Vela"
         onClick={event => { if (event.currentTarget === event.target) dialog.current?.close(); }}
-        className="m-auto w-[390px] max-w-[calc(100vw-2rem)] text-ink bg-paper shadow-2xl backdrop:bg-black/40">
+        className="studio-chat m-auto w-[390px] max-w-[calc(100vw-2rem)] text-ink bg-paper shadow-2xl backdrop:bg-black/40">
         <div className="h-[560px] max-h-[85dvh] flex flex-col overflow-hidden">
           {/* Header */}
           <div className="bg-brand-deep text-white px-5 py-4 flex items-start gap-3">

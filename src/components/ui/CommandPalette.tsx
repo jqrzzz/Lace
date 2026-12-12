@@ -1,289 +1,147 @@
-// ─────────────────────────────────────────────────────────────
-// Cmd+K / Ctrl+K command palette for the admin console.
-//
-// Opens a modal with a filtered, keyboard-driven list of actions:
-//   - Jump to any admin page
-//   - Run any playbook
-//   - Toggle theme
-//
-// Mounted once from the admin layout. Listens globally for the
-// keyboard shortcut; no page-level wiring needed.
-// ─────────────────────────────────────────────────────────────
-
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-} from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
-import {
-  LayoutDashboard,
-  ShieldCheck,
-  MessageSquare,
-  Zap,
-  Inbox,
-  ClipboardList,
-  ShoppingBag,
-  Heart,
-  Settings,
-  Search,
-  Moon,
-  Sun,
-  Home,
-  Play,
-  ArrowRight,
-} from "lucide-react";
+import { ArrowRight, BookOpen, Moon, Search, Store, Sun, X, type LucideIcon } from "lucide-react";
 import { PLAYBOOKS } from "@/lib/agent/playbooks";
 import { useTheme } from "@/lib/theme";
-import { useToast } from "@/components/ui/Toast";
-import { adminFetchJSON } from "@/lib/admin-fetch";
+import { draftFor, draftHref } from "@/app/admin/playbooks/drafts";
+import { cn } from "@/lib/utils";
 
-interface Command {
-  id: string;
+type Destination = { href: string; label: string; icon: LucideIcon };
+type Command = {
   label: string;
+  icon: LucideIcon;
   hint?: string;
-  icon: ComponentType<{ className?: string }>;
-  section: "Navigate" | "Playbooks" | "Actions";
-  run: () => void | Promise<void>;
+  run: () => void;
+};
+
+interface PaletteProps {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  destinations: Destination[];
+  demo: boolean;
+  className?: string;
 }
 
-export default function CommandPalette() {
-  const [open, setOpen] = useState(false);
+export default function CommandPalette({ dialogRef, destinations, demo, className }: PaletteProps) {
+  const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
-  const { theme, setTheme } = useTheme();
-  const { toast } = useToast();
+  const selected = useRef<HTMLButtonElement>(null);
 
-  // Global shortcut. Opening resets query+cursor inline so the open effect
-  // below only needs to handle the imperative focus call.
-  useEffect(() => {
-    function handler(e: KeyboardEvent) {
-      const isMac = navigator.platform.toLowerCase().includes("mac");
-      const mod = isMac ? e.metaKey : e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((wasOpen) => {
-          if (!wasOpen) {
-            setQuery("");
-            setCursor(0);
-          }
-          return !wasOpen;
-        });
-      } else if (e.key === "Escape") {
-        setOpen(false);
-      }
-    }
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
+  // Navigation and playbooks only open a destination. Even a saved
+  // workflow needs an explicit Send from the chat composer.
+  const commands: Command[] = [
+    ...destinations.map(({ label, icon, href }) => ({
+      label, icon, run: () => router.push(href),
+    })),
+    { label: "View store", icon: Store, run: () => router.push("/") },
+    {
+      label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      icon: theme === "dark" ? Sun : Moon,
+      run: toggleTheme,
+    },
+    ...PLAYBOOKS.filter((play) => draftFor(play.id)).map((play) => ({
+      label: play.name,
+      hint: demo ? "Preview playbook in chat" : "Review playbook in chat",
+      icon: BookOpen,
+      run: () => router.push(draftHref(play.id)),
+    })),
+  ];
+  const search = query.trim().toLowerCase();
+  const matches = commands.filter(({ label, hint }) =>
+    [label, hint].some((text) => text?.toLowerCase().includes(search)),
+  );
 
   useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => inputRef.current?.focus(), 20);
-    return () => clearTimeout(t);
-  }, [open]);
+    selected.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [cursor, query]);
 
-  const close = useCallback(() => setOpen(false), []);
-
-  const commands = useMemo<Command[]>(() => {
-    const nav: Command[] = [
-      { id: "nav:overview", label: "Overview", icon: LayoutDashboard, section: "Navigate", run: () => router.push("/admin") },
-      { id: "nav:approvals", label: "Approvals", icon: ShieldCheck, section: "Navigate", run: () => router.push("/admin/approvals") },
-      { id: "nav:chat", label: "Agent Chat", icon: MessageSquare, section: "Navigate", run: () => router.push("/admin/chat") },
-      { id: "nav:playbooks", label: "Playbooks", icon: Zap, section: "Navigate", run: () => router.push("/admin/playbooks") },
-      { id: "nav:inbox", label: "Inbox", icon: Inbox, section: "Navigate", run: () => router.push("/admin/inbox") },
-      { id: "nav:orders", label: "Orders", icon: ClipboardList, section: "Navigate", run: () => router.push("/admin/orders") },
-      { id: "nav:products", label: "Products", icon: ShoppingBag, section: "Navigate", run: () => router.push("/admin/products") },
-      { id: "nav:mission", label: "Mission", icon: Heart, section: "Navigate", run: () => router.push("/admin/mission") },
-      { id: "nav:audit", label: "Audit log", icon: ShieldCheck, section: "Navigate", run: () => router.push("/admin/audit") },
-      { id: "nav:settings", label: "Settings", icon: Settings, section: "Navigate", run: () => router.push("/admin/settings") },
-    ];
-
-    const plays: Command[] = PLAYBOOKS.map((p) => ({
-      id: `play:${p.id}`,
-      label: `Run: ${p.name}`,
-      hint: p.description,
-      icon: Play,
-      section: "Playbooks" as const,
-      run: async () => {
-        try {
-          await adminFetchJSON<{ session_id: string }>("/api/agent/playbooks/run", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ id: p.id }),
-          });
-          toast(`Queued: ${p.name}`, "success");
-        } catch {
-          toast(`Could not start "${p.name}".`, "error");
-        }
-      },
-    }));
-
-    const actions: Command[] = [
-      {
-        id: "action:theme",
-        label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme",
-        icon: theme === "dark" ? Sun : Moon,
-        section: "Actions",
-        run: () => setTheme(theme === "dark" ? "light" : "dark"),
-      },
-      {
-        id: "action:store",
-        label: "Back to storefront",
-        icon: Home,
-        section: "Actions",
-        run: () => router.push("/"),
-      },
-    ];
-
-    return [...nav, ...plays, ...actions];
-  }, [router, theme, setTheme, toast]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return commands;
-    return commands.filter((c) => {
-      const hay = `${c.label} ${c.hint ?? ""} ${c.section}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [commands, query]);
-
-  // Clamp the cursor to the visible range at render time so a shrinking
-  // filter list never points off the end. We keep `cursor` in storage as the
-  // user pressed it; reads use `safeCursor`.
-  const safeCursor =
-    filtered.length === 0 ? 0 : Math.min(cursor, filtered.length - 1);
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, Command[]>();
-    filtered.forEach((c) => {
-      const arr = map.get(c.section) ?? [];
-      arr.push(c);
-      map.set(c.section, arr);
-    });
-    return Array.from(map.entries());
-  }, [filtered]);
-
-  async function runAt(index: number) {
-    const cmd = filtered[index];
-    if (!cmd) return;
-    close();
-    await cmd.run();
+  function choose(command: Command) {
+    dialogRef.current?.close();
+    command.run();
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setCursor((c) => Math.min(filtered.length - 1, c + 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setCursor((c) => Math.max(0, c - 1));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      void runAt(safeCursor);
+  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (!matches.length || event.nativeEvent.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      choose(matches[cursor]);
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setCursor((current) => (current + direction + matches.length) % matches.length);
     }
   }
-
-  if (!open) return null;
-
-  let flatIndex = -1;
 
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-start justify-center pt-24 px-4"
-      onClick={close}
+    <dialog
+      ref={dialogRef}
+      aria-label="Quick switch"
+      className={cn(className, "fixed mx-auto mt-[10dvh] w-[calc(100%-2rem)] max-w-lg max-h-[80dvh] bg-paper text-ink shadow-2xl rounded-xl")}
+      onClose={() => {
+        setQuery("");
+        setCursor(0);
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
     >
-      <div className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" />
-      <div
-        className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-border-light overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2 px-4 border-b border-border-light">
-          <Search className="w-4 h-4 text-warm-gray flex-shrink-0" />
+      <div>
+        <div className="flex items-center gap-3 px-4 border-b border-border">
+          <Search size={18} className="text-warm-gray" />
           <input
-            ref={inputRef}
+            role="combobox"
+            aria-label="Quick switch"
+            aria-controls="admin-switch-results"
+            aria-expanded="true"
+            aria-autocomplete="list"
+            aria-activedescendant={matches.length ? `admin-switch-${cursor}` : undefined}
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
+            onChange={(event) => {
+              setQuery(event.target.value);
               setCursor(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="Jump to a page, run a playbook…"
-            className="flex-1 py-3 text-sm bg-transparent focus:outline-none text-charcoal placeholder:text-warm-gray"
+            placeholder="Find a page or action"
+            className="min-w-0 flex-1 py-4 bg-transparent! text-base sm:text-sm focus:outline-none text-ink placeholder:text-warm-gray"
           />
-          <kbd className="hidden sm:inline text-[10px] text-warm-gray bg-cream border border-border-light rounded-md px-1.5 py-0.5">
-            ESC
-          </kbd>
+          <button onClick={() => dialogRef.current?.close()} aria-label="Close quick switch" className="p-3 -mr-3">
+            <X size={18} />
+          </button>
         </div>
-
-        <div className="max-h-[60vh] overflow-y-auto py-2">
-          {filtered.length === 0 ? (
-            <p className="text-sm text-warm-gray px-4 py-6 text-center">
-              No matches for &ldquo;{query}&rdquo;.
-            </p>
-          ) : (
-            grouped.map(([section, items]) => (
-              <div key={section} className="px-2 pb-1">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-warm-gray px-2 py-1.5">
-                  {section}
-                </p>
-                {items.map((cmd) => {
-                  flatIndex += 1;
-                  const active = flatIndex === safeCursor;
-                  return (
-                    <button
-                      key={cmd.id}
-                      onClick={() => void runAt(filtered.indexOf(cmd))}
-                      onMouseEnter={() => setCursor(filtered.indexOf(cmd))}
-                      className={`w-full flex items-center gap-3 px-2 py-2 rounded-lg text-left transition-colors ${
-                        active ? "bg-cream" : "hover:bg-cream/60"
-                      }`}
-                    >
-                      <cmd.icon className="w-4 h-4 text-warm-gray flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-charcoal truncate">
-                          {cmd.label}
-                        </p>
-                        {cmd.hint && (
-                          <p className="text-xs text-warm-gray truncate">
-                            {cmd.hint}
-                          </p>
-                        )}
-                      </div>
-                      {active && (
-                        <ArrowRight className="w-3.5 h-3.5 text-gold flex-shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))
-          )}
+        <div
+          id="admin-switch-results"
+          role="listbox"
+          aria-label="Pages and actions"
+          className="max-h-[55dvh] overflow-y-auto overscroll-contain p-2"
+        >
+          {matches.map((command, index) => (
+            <button
+              key={command.label}
+              role="option"
+              id={`admin-switch-${index}`}
+              tabIndex={-1}
+              aria-selected={cursor === index}
+              ref={cursor === index ? selected : undefined}
+              onClick={() => choose(command)}
+              className="flex items-center gap-3 w-full text-left px-3 min-h-11 rounded-md hover:bg-cream aria-selected:bg-pearl"
+            >
+              <command.icon size={16} className="text-burgundy shrink-0" />
+              <span className="flex-1 text-sm py-2">
+                {command.label}
+                {command.hint && <span className="block text-xs text-warm-gray">{command.hint}</span>}
+              </span>
+              {cursor === index && <ArrowRight size={15} className="text-burgundy" />}
+            </button>
+          ))}
         </div>
-
-        <div className="px-4 py-2 border-t border-border-light bg-cream text-[10px] text-warm-gray flex items-center gap-4">
-          <span>
-            <kbd className="bg-white border border-border-light rounded px-1">↑</kbd>{" "}
-            <kbd className="bg-white border border-border-light rounded px-1">↓</kbd>{" "}
-            navigate
-          </span>
-          <span>
-            <kbd className="bg-white border border-border-light rounded px-1">↵</kbd>{" "}
-            select
-          </span>
-          <span className="ml-auto">
-            <kbd className="bg-white border border-border-light rounded px-1">⌘K</kbd>{" "}
-            to toggle
-          </span>
-        </div>
+        {!matches.length && <p role="status" className="px-5 pb-5 text-sm text-warm-gray">No matches. Try a different search.</p>}
+        <p className="hidden sm:block px-5 py-3 text-xs text-warm-gray border-t border-border">
+          ↑ ↓ Navigate &nbsp; · &nbsp; Enter to select &nbsp; · &nbsp; Esc to close
+        </p>
       </div>
-    </div>
+    </dialog>
   );
 }
