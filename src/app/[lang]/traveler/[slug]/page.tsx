@@ -4,6 +4,7 @@ import JsonLd from "@/components/JsonLd";
 import Link from "@/components/StoreLink";
 import { SaveButton } from "@/components/traveler/Passport";
 import { ContributeBand, PassportLink, Stamp } from "@/components/traveler/Collection";
+import Pendant, { finishes } from "@/components/traveler/Pendant";
 import HemStudy from "@/components/traveler/HemStudy";
 import { TRAVELER_PRICE } from "@/lib/collections";
 import { getLocale, localize } from "@/lib/i18n";
@@ -32,9 +33,10 @@ export async function generateMetadata(props: Props) {
   const title = es
     ? `Chalina de encaje de ${edition.city} · Colección Viajera`
     : `${edition.city} Lace Veil · Traveler Collection`;
+  const metal = finishes[edition.finish][lang].toLowerCase();
   const description = embroideryAlt(edition, lang) + (es
-    ? `. Descubre la chalina con el nombre de ${edition.city} bordado junto al motivo y una roseta de hilo dorado.`
-    : `. Explore the veil design with ${edition.city} stitched next to the motif and a gold-thread rosette at the hem.`);
+    ? `. Descubre la chalina corta con el nombre de ${edition.city} bordado y un dije de 19 mm en tono ${metal}.`
+    : `. Explore a short chalina with ${edition.city} stitched along the hem and a 19 mm pendant in a ${metal} finish.`);
   return pageMetadata(edition.href, title, description, edition.href + "/opengraph-image", lang);
 }
 
@@ -44,6 +46,10 @@ export default async function EditionPage(props: Props) {
   const next = EDITIONS[(index + 1) % EDITIONS.length];
   const collection = es ? "Colección Viajera" : "Traveler Collection";
   const lace = es ? `Encaje color ${edition.color.toLowerCase()}` : `${edition.color} lace`;
+  const metal = finishes[edition.finish][lang];
+  const inscription = es
+    ? `Dije de 19 mm en tono ${metal.toLowerCase()} con la roseta de Lace by La Luz grabada.`
+    : `A 19 mm pendant with a ${metal.toLowerCase()} finish, engraved with the Lace by La Luz rosette.`;
   const stitching = es
     ? `Al borde de la chalina, las letras de «${edition.city}» siguen la curva del encaje junto al motivo de la ciudad.`
     : `Along the edge of the chalina, the letters of “${edition.city}” follow the curve of the lace beside the city’s motif.`;
@@ -57,7 +63,7 @@ export default async function EditionPage(props: Props) {
           inLanguage: es ? "es-MX" : "en-US", creativeWorkStatus: es ? "Diseño en desarrollo" : "Design preview",
           creator: { "@id": absoluteUrl("/#organization") },
           isPartOf: { "@type": "CollectionPage", url: absoluteUrl(localize("/traveler", lang)) },
-          description: [edition.story, edition.stitch, stitching].join(" "),
+          description: [edition.story, edition.stitch, stitching, inscription].join(" "),
           image: [absoluteUrl(edition.detail), absoluteUrl(edition.portrait)],
         },
       ]} />
@@ -66,7 +72,7 @@ export default async function EditionPage(props: Props) {
           <Link href="/traveler" className="studio-link">{es ? "Todos los destinos" : "All destinations"}</Link>
           <PassportLink lang={lang} />
         </nav>
-        <div className="edition-spread">
+        <div className={"edition-spread " + s.spread}>
           <Gallery edition={edition} />
           <div>
             <div className="edition-heading">
@@ -76,21 +82,23 @@ export default async function EditionPage(props: Props) {
               </div>
               <Stamp edition={edition} lang={lang} />
             </div>
-            <Link className={s.atlas} href={`/traveler?church=series-${edition.slug}#atlas`}>
-              {es ? "Ver en el globo" : "Find on the globe"}
-            </Link>
             <p className="edition-text">{edition.story}</p>
             <div className="stitch-notes">
               <p className="studio-kicker">{edition.motif} · {lace}</p>
               <p className="text-sm leading-relaxed text-warm-gray mt-2">{edition.stitch}</p>
+              <a href="#hem" className={s.jewel}>
+                <Pendant finish={edition.finish} />
+                <span>{es ? "Dije de la colección" : "Collection pendant"}<small>{metal} · 19 mm</small></span>
+                <span>{es ? "Acercar" : "Inspect"}</span>
+              </a>
               <div className={s.estimate}>
                 <span>{es ? "Precio estimado" : "Estimated price"} · ${TRAVELER_PRICE} USD</span>
-                <a href="#hem">{es ? "Ver el dobladillo" : "Explore the hem"}</a>
+                <Link href={`/traveler?church=series-${edition.slug}#atlas`}>{es ? "Ver en el globo" : "Find on the globe"}</Link>
               </div>
             </div>
-            <div className="flex items-center flex-wrap gap-x-6 gap-y-3">
+            <div className={s.shop}>
+              <Link className="studio-button" href={`/design?church=series-${edition.slug}&design=${edition.slug}`}>{es ? "Personalizar chalina" : "Personalize this chalina"}</Link>
               <SaveButton edition={edition} />
-              <PrintCard />
             </div>
             <p className="text-sm leading-relaxed text-warm-gray mt-5">
               {es ? "Este diseño sigue en desarrollo. El velo aún no está a la venta." : "Design preview only. This veil is still in development."}{" "}
@@ -103,9 +111,10 @@ export default async function EditionPage(props: Props) {
             <p className="studio-kicker">{es ? "Detalles de la chalina" : "Chalina details"}</p>
             <h2 id="hem-title">{es ? <>Un nombre <em>bordado</em></> : <>A name in the <em>lace</em></>}</h2>
             <p>{stitching}</p>
-            <p>{es
-              ? "Queremos que todas las colecciones lleven nuestra roseta en hilo metálico color oro champaña. Irá en una pequeña etiqueta reforzada, cosida al borde."
-              : "We’re planning a tiny rosette in metallic champagne-gold thread for every collection. It sits on a reinforced fabric tab sewn to the edge."}</p>
+            <p>{inscription} {es
+              ? "Dos puntadas pasan por los ojillos y lo sujetan al borde reforzado de la chalina corta. El dije queda al ras del encaje."
+              : "Two fine stitches pass through the eyelets into the reinforced edge of the short chalina, keeping the pendant flat against the lace."}</p>
+            <PrintCard />
           </div>
           <HemStudy lang={lang} slug={edition.slug} />
           <div className={s.notes}>
@@ -129,6 +138,7 @@ export default async function EditionPage(props: Props) {
           <h2>{edition.city}, {edition.country}</h2>
           <p>{es ? "Diseño de chalina" : "Chalina design"}</p>
           <p>{edition.motif} · {lace}</p>
+          <p>{es ? "Dije" : "Pendant"} · {metal} · 19 mm</p>
           <p className="keepsake-note">{es ? "Un recuerdo de este lugar" : "A memory from this place"}</p>
           <Image width={122} height={39} src="/brand/lace-by-la-luz.svg" alt="Lace by La Luz" unoptimized loading="eager" />
         </div>

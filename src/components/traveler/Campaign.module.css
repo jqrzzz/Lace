@@ -1,33 +1,141 @@
-.stage[data-opening=true] { background: #111615; }
+.stage {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:#240d0b;color:#fff9ef;
+  --edge:max(6.25vw, (100vw - 1500px)/2);
+}
+.stage :global(.campaign-image) {container-type:size;position:absolute;inset:0;z-index:-1;}
+.stage :global(.campaign-image) img {object-fit:cover;object-position:64% 15%;}
+.stage :global(.campaign-image) .light {object-position:63% 12%;}
+.stage :global(.campaign-image)::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#200c0bf2,#200d0bba 31%,#200d0b47 49%,transparent 66%),linear-gradient(0deg,#220908ef,transparent 26%);
+}
 .stage[data-opening=true] :global(.campaign-image)::after {
-  background:linear-gradient(90deg,#0c111465,transparent 59%),linear-gradient(0deg,#0c0808c9,transparent 22%);
+  background:linear-gradient(90deg,#19070252,transparent 65%),linear-gradient(0deg,#1a060ac7,transparent 23%);
 }
-.stage :global(.campaign-image) .light {object-position:54% 40%;}
-.stage :global(.campaign-inner) {min-height:clamp(570px, min(79svh, 47vw), 895px);}
-.stage :global(.campaign-copy) h1 {font-size:clamp(66px,7.1vw,125px);}
-.stage :global(.campaign-copy) p {font-size:clamp(16px,1.14vw,19px);max-width:min(36vw,440px);}
-.stage :global(.campaign-progress) div {width:clamp(72px,9vw,162px);}
-.stage :global(.campaign-caption) small {color:#fbe3bc;}
+.stage :global(.campaign-inner) {
+  margin:auto;position:relative; min-height:clamp(570px, min(81svh,48vw),910px);
+  display:flex;align-items:center;
+  padding:clamp(60px,5.4vw,123px) var(--edge) clamp(108px,7.8vw,162px);
+}
+.stage :global(.campaign-copy) {min-width:0;}
+.stage :global(.studio-kicker) {color:#ffe4ba;font-size:clamp(10px,.78vw,13px);letter-spacing:.28em;}
+.stage h1 {
+  color:inherit;line-height:.88;letter-spacing:-.052em;font-size:clamp(68px,7.25vw,134px);
+  font-weight:400;margin:clamp(21px,1.9vw,38px) 0 25px;
+}
+.stage h1 em {
+  color:#ffdda4;display:block;font-size:1.105em;line-height:.95;
+  letter-spacing:-.036em;font-weight:400;
+}
+.stage :global(.campaign-copy) p {font-size:clamp(15px,1.12vw,20px);line-height:1.68;max-width:min(35vw,43ch);text-wrap:pretty;color:#fff8ef;}
+.stage :global(.campaign-links) {display:flex;align-items:center;gap:clamp(24px,2.2vw,44px);margin-top:30px;}
+.stage :global(.studio-link),.stage :global(.studio-button) {
+  font-size:clamp(11px,.81vw,14px);letter-spacing:.13em;text-transform:uppercase;
+}
+.stage :global(.studio-link) {color:#fff9ec;text-underline-offset:7px;}
+.stage :global(.studio-button) {min-width:clamp(153px,13.5vw,262px);background:#fcf1dc;color:#301413;position:relative;overflow:hidden;}
+.stage :global(.studio-button):hover {background:white;}
+.stage :is(a,button):focus-visible {outline-color:#fff9ef;}
+.stage :global(.campaign-controls),.stage :global(.campaign-caption) {position:absolute;bottom:clamp(24px,2.4vw,54px);}
+.stage :global(.campaign-controls),.stage :global(.campaign-progress) {display:flex;align-items:center;gap:18px;}
+.stage :global(.campaign-controls) button {width:44px;height:46px;display:grid;place-items:center;color:#ffedd0;}
+.stage :global(.campaign-controls) svg {width:34px;fill:none;stroke:currentColor;stroke-width:1.15;}
+.stage :global(.campaign-controls) button:hover {color:white;}
+.stage :global(.campaign-progress) {font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.07em;gap:16px;}
+.stage :global(.campaign-progress) div {width:clamp(72px,8vw,150px);background:#ffffff55;height:1px;}
+.stage :global(.campaign-progress) span {display:block;height:1px;background:#ffebbd;transition:width .5s;}
+.stage :global(.campaign-play) svg {width:16px;stroke-width:1.65;}
+.stage :global(.campaign-caption) {right:var(--edge);}
+.stage :global(.campaign-caption) a {display:flex;align-items:center;gap:16px;text-align:right;font:italic 450 clamp(24px,2.05vw,42px)/1.06 var(--font-heading);}
+.stage :global(.campaign-caption) small {display:block;font:500 10px/1.35 var(--font-body);text-transform:uppercase;letter-spacing:.18em;color:#ffe8c4;margin-bottom:5px;}
+.jewel {width:clamp(46px,4.2vw,76px);filter:drop-shadow(1px 3px 8px #22090888);transition:transform .6s;}
+.stage a:hover .jewel {transform:rotate(18deg) scale(1.08);}
 .motes {display:none;}
-@media(min-width:721px) and (max-width:1100px){
-  .stage :global(.campaign-image) .light {object-position:56% center;}
-  .stage :global(.campaign-inner) {min-height:clamp(500px,54vw,570px);}
-  .stage :global(.campaign-copy) h1 {font-size:7vw;}
-  .stage :global(.campaign-copy) p {font-size:15px;max-width:38vw;}
-  .stage[data-opening=true] :global(.campaign-image)::after {background:linear-gradient(90deg,#0c1114d9,#12171391 40%, transparent 60%),linear-gradient(0deg,#0c0808d9,transparent 25%);}
+@media(min-width:761px) and (max-width:1120px){
+  .stage {--edge:5vw;}
+  .stage :global(.campaign-inner) {min-height:clamp(520px,57vw,650px);}
+  .stage :global(.campaign-image) .light {object-position:55% center;}
+  .stage[data-frame="3"] :global(.campaign-image) img,.stage[data-frame="4"] :global(.campaign-image) img {object-position:46% top;}
+  .stage h1 {font-size:7.2vw;}
+  .stage :global(.campaign-copy) p {font-size:14px;max-width:39vw;}
+  .stage :global(.campaign-image)::after {background:linear-gradient(90deg,#1b0b08f5,#1b0b08ab 38%,transparent 62%),linear-gradient(0deg,#200607ee,transparent 28%);}
 }
-@media(max-width:720px){
-  .stage :global(.campaign-inner) {min-height:0;}
-  .stage :global(.campaign-image) .light {object-position:83% center;}
-  .stage :global(.campaign-copy) h1 {font-size:clamp(46px,13.9vw,76px);}
-  .stage :global(.campaign-copy) p {font-size:14px;max-width:370px;}
-  .stage[data-opening=true] :global(.campaign-image)::after {background:linear-gradient(0deg,#111615,#10080775 20%,transparent 38%);}
-  .stage :global(.campaign-caption) small {font-size:8px;}
+@media(max-width:760px) {
+  .stage {--edge:6vw;}
+  .stage :global(.campaign-image) {height:clamp(320px,100vw,485px);}
+  .stage :global(.campaign-image) img, .stage :global(.campaign-image) .light {object-position:81% 14%;}
+  .stage[data-frame="3"] :global(.campaign-image) img,.stage[data-frame="4"] :global(.campaign-image) img {object-position:74% top;}
+  .stage[data-frame="5"] :global(.campaign-image) img {object-position:100% center;}
+  .stage :global(.campaign-image)::after,.stage[data-opening=true] :global(.campaign-image)::after {
+    background:linear-gradient(0deg,#240d0b,#240d0be0 12%,#240d0b5e 29%,transparent 48%);
+  }
+  .stage :global(.campaign-inner) {min-height:0;padding-top:clamp(240px,76vw,365px);padding-bottom:96px;}
+  .stage h1 {font-size:clamp(53px,14.5vw,80px);margin:16px 0;}
+  .stage :global(.campaign-copy) p {font-size:14px;max-width:43ch;line-height:1.6;min-height:4.8em;}
+  .stage :global(.campaign-links) {margin-top:22px;gap:22px;}
+  .stage :global(.studio-button) {min-width:0;min-height:47px;padding-inline:20px;}
+  .stage :global(.studio-button),.stage :global(.studio-link) {font-size:10px;}
+  .stage :global(.campaign-controls),.stage :global(.campaign-caption) {bottom:18px;gap:5px;}
+  .stage :global(.campaign-controls) {left:calc(var(--edge) - 9px);}
+  .stage :global(.campaign-controls) svg {width:25px;}
+  .stage :global(.campaign-play) svg {width:14px;}
+  .stage :global(.campaign-progress) {font-size:10px;gap:6px;}
+  .stage :global(.campaign-progress) div {width:8vw;}
+  .stage :global(.campaign-caption) a {font-size:21px;gap:8px;min-height:46px;}
+  .stage :global(.campaign-caption) small {display:none;}
+  .jewel {width:36px;}
+}
+@media(max-width:445px) {
+  .stage :global(.campaign-progress) {display:none;}
+  .stage :global(.campaign-links) {gap:17px;}
+  .stage :global(.campaign-caption) a {font-size:18px;}
+}
+@media(max-width:345px) {
+  .stage :global(.studio-button),.stage :global(.studio-link) {font-size:9px;letter-spacing:.08em;}
+  .stage :global(.campaign-controls) {gap:0;}
+  .stage :global(.campaign-caption) a {max-width:139px;}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .motes {display:block;position:absolute;inset:15% -4% 5% 34%;z-index:2;pointer-events:none;overflow:hidden;}
-  .motes i {position:absolute;width:2px;height:2px;border-radius:50%;background:#ffeabd;box-shadow:0 0 4px #ffe2a2;animation:drift 8s linear infinite;opacity:0;}
+  .motes {display:block;position:absolute;inset:8% 0 6% 30%;z-index:2;pointer-events:none;overflow:hidden;}
+  .motes i {position:absolute;width:2px;height:2px;border-radius:50%;background:#ffeabd;box-shadow:0 0 4px #ffe2a2;animation:drift 9s linear infinite;opacity:0;}
   .motes i:nth-child(3n) {width:4px;height:4px;filter:blur(1.6px);}
   .stage[data-playing=false] .motes i {animation-play-state:paused;}
   @keyframes drift {0%{translate:20px 30px;} 33%{opacity:.74;} 74%{opacity:.32;} 100%{translate:-52px -52px;}}
+  .stage :global(.studio-button)::after {content:"";position:absolute;inset:0;background:linear-gradient(102deg,transparent 30%,#fff8,transparent 70%);transform:translateX(-100%);transition:transform .76s;}
+  .stage :global(.studio-button):hover::after {transform:translateX(100%);}
+}
+
+/* Match the photographic rim in the original 1983 × 793 composition.
+   In cover mode the long dimension is the larger of the two projections. */
+@media(prefers-reduced-motion:no-preference) {
+  .stage[data-playing=true] .glint {
+    --pan: .63;
+    --lift: .12;
+    position:absolute;
+    left:calc(100% * var(--pan) + (.772 - var(--pan)) * max(100cqw,250cqh));
+    top:calc(100% * var(--lift) + (.241 - var(--lift)) * max(100cqh,40cqw));
+    translate:-50% -50%;
+    pointer-events:none;
+    z-index:3;
+    width:clamp(28px,5vw,94px);
+    aspect-ratio:1;
+    opacity:0;
+    background:radial-gradient(circle, #fff 2%, #ffe0a18a 12%, transparent 55%);
+    mix-blend-mode:screen;
+    animation:glint 7s 2s infinite;
+  }
+  .glint::before,.glint::after {position:absolute;content:"";height:1.5px;top:50%;width:100%;background:linear-gradient(90deg,transparent,#fffef4,transparent);}
+  .glint::after {rotate:90deg;scale:.66;}
+  @keyframes glint {
+    0%,30%,100% {opacity:0;transform:scale(.18) rotate(-10deg);}
+    12% {opacity:.97;transform:scale(1) rotate(18deg);}
+    22% {opacity:.21;transform:scale(.48) rotate(35deg);}
+  }
+}
+@media(min-width:761px) and (max-width:1120px) {
+  .stage[data-playing=true] .glint {--pan:.55;--lift:.5;}
+}
+@media(max-width:760px) {
+  .stage[data-playing=true] .glint {--pan:.81;--lift:.14;}
 }

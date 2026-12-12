@@ -171,7 +171,7 @@ export const FAQ: Question[] = [
   {
     topic: "fit",
     q: "What size are the veils?",
-    a: "Our veils come in one size with a generous drape. For extra length, try the cathedral-length Serena.",
+    a: "Our short chalinas come in one size and are designed to fall just above the shoulders. Fit varies with your hair and where you place the edge. Ask the studio for measurements before ordering.",
     match: /\b(sizes?|sizing|fit|big|lengths?|measurements?|dimensions?|coverage|how long)\b/,
   },
   {

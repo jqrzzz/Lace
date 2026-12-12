@@ -24,6 +24,15 @@ describe("Spanish storefront catalog", () => {
     expect(product).toEqual(before);
   });
 
+  it.each(PRODUCTS)("describes $name as a short chalina in both languages", product => {
+    for (const lang of ["en", "es"] as const) {
+      const copy = productCopy(product, lang);
+      expect(copy.description).toMatch(/chalina/i);
+      expect(copy.features).toContain(lang === "es" ? "Talla única · Arriba de los hombros" : "One size · Above the shoulders");
+      expect(JSON.stringify(copy)).not.toMatch(/cathedral|catedral|mantilla|full coverage|caída larga/i);
+    }
+  });
+
   it("uses actual merchant copy for unknown or changed products", () => {
     const update = { ...PRODUCTS[0], name: "Custom lace", description: "Custom description", care: ["Dry clean"] };
     expect(productCopy(update, "es")).toMatchObject({ name: update.name, description: update.description, care: update.care });

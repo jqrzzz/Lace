@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { HemArt } from "@/components/traveler/HemStudy";
+import { finishes, type Finish } from "@/components/traveler/Pendant";
 import { threads, type Thread } from "@/components/traveler/MetalThread";
 import { EDITIONS, localizeEdition } from "@/lib/traveler";
 import DesignPage, { generateMetadata } from "./page";
@@ -16,6 +17,8 @@ describe("Traveler design studio", () => {
     expect(html.match(/>BOGOTÁ<\/textPath>/g)).toHaveLength(2);
     for (const edition of EDITIONS) expect(html).toContain(localizeEdition(edition, lang).motif);
     for (const thread of Object.values(threads)) expect(html).toContain(thread[lang]);
+    for (const metal of Object.values(finishes)) expect(html).toContain(metal[lang]);
+    expect(html).toContain(lang === "es" ? "Oro rosa · 19 mm" : "Rose gold · 19 mm");
     expect(html).toContain(lang === "es" ? "Rosa antiguo · Sampaguita" : "Dusty rose · Sampaguita");
     expect(html).toContain(lang === "es" ? "/es/traveler/manila" : "/traveler/manila");
     expect(html).not.toMatch(/ignored-name|ignored-note|<form/);
@@ -36,7 +39,7 @@ describe("Traveler design studio", () => {
   });
 
   it.each(Object.keys(threads) as Thread[])("renders %s lettering and motif without recoloring the rosette", thread => {
-    for (const { slug, detail } of EDITIONS) {
+    for (const { slug, detail, finish } of EDITIONS) {
       const html = renderToStaticMarkup(createElement(HemArt, {
         lang: "en", slug, embroidery: { thread, name: "Luz & María", note: "22 · vi · 20" },
       }));
@@ -44,7 +47,8 @@ describe("Traveler design studio", () => {
       expect(html).toContain(">22 · VI · 20</textPath>");
       expect(html).toContain(threads[thread].edge);
       expect(html).toContain("/brand/rosette.svg");
-      expect(html).toContain("Gold Lace by La Luz rosette");
+      expect(html).toContain(`19 mm Lace by La Luz rosette pendant with a ${finishes[finish].en.toLowerCase()} finish`);
+      expect(html).toContain(`data-finish="${finish}"`);
       if (thread === "gold") {
         expect(html).not.toContain("feColorMatrix");
       } else {
@@ -52,6 +56,15 @@ describe("Traveler design studio", () => {
         expect(html).toContain(`href="${detail}"`);
         expect(html).toContain("-motif)");
       }
+    }
+  });
+
+  it.each(Object.keys(finishes) as Finish[])("can override the default pendant with %s in the enlarged view", finish => {
+    for (const { slug } of EDITIONS) {
+      const html = renderToStaticMarkup(createElement(HemArt, { lang: "es", slug, finish, detail: "rosette" }));
+      expect(html).toContain(`data-finish="${finish}"`);
+      expect(html).toContain(finishes[finish].es + " · 19 mm");
+      expect(html).not.toContain("etiqueta de tela");
     }
   });
 

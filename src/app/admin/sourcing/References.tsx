@@ -5,8 +5,6 @@ const sources = [
     "Fabric Wholesale Direct · $3.99/yd, 58–60 in, polyester, 45 GSM. Essentials uses that rate. Verify color availability."],
   ["Bouquet Chantilly", "https://fabricwholesaledirect.com/products/bouquet-chantilly-lace-fabric",
     "Fabric Wholesale Direct · $14.99 per 3 m pack, 59–60 in, nylon, 100 GSM. Signature and Traveler use this rate. Check scallops and pattern repeat. Limited allows $21 per pack for metallic detail as a working estimate."],
-  ["Woven logo labels", "https://wunderlabel.com/logo-labels/woven-labels-with-your-logo/",
-    "Wunderlabel · $92.50 per 100 custom labels before tax and shipping. Request separate pricing for metallic yarn, reinforcement, samples and larger lots."],
   ["City embroidery", "https://threadlogic.com/pages/frequently-asked-questions",
     "Thread Logic · $50 setup and $6 per additional logo placement on apparel. Traveler assumes one combined design. Ask for a lace-specific quote, digitizing, backing and any small-order fees."],
   ["Card processing", "https://stripe.com/pricing",
@@ -35,11 +33,10 @@ export default function References() {
         ))}
       </dl>
       <p className="mt-2 text-[13px] leading-relaxed text-warm-gray">
-        Other inputs are planning assumptions. Replace the example cuts, loss, fully loaded labor, freight,
-        duty, packaging and delivered gift allowance with written quotes. For a retail comparison, Veils by Lily lists a{" "}
-        <a className="underline underline-offset-2" href="https://veilsbylily.com/french-floral-mantillas/" rel="noreferrer" target="_blank">French floral mantilla at $56.95</a>
-        {" "}and an <a className="underline underline-offset-2" href="https://veilsbylily.com/our-lady-of-fatima-italian-devotional-veils/" rel="noreferrer" target="_blank">Italian devotional veil at $68.95</a>.
-        Size, workmanship and giving programs vary.
+        For the 19 mm pendant, request a sample and a written quote for each finish. Ask for the base metal, plating, skin-contact documentation, weight, edge polish, tooling, engraving and minimum lot. Check both eyelets for sharp edges. Test that the reinforced hem hangs straight and stays smooth after washing. Reject any sample that snags, stains the lace or pulls loose.
+      </p>
+      <p className="mt-2 text-[13px] leading-relaxed text-warm-gray">
+        Other inputs are estimates. Verify the cut, loss, labor, freight, duty, packaging and full cost of the delivered gift before approving a run.
       </p>
     </section>
   );

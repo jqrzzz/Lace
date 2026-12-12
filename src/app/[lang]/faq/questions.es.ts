@@ -41,7 +41,7 @@ export const preguntas: Question[] = [
   {
     topic: "fit",
     q: "¿Qué tallas manejan?",
-    a: "Nuestros velos son de talla única y tienen una caída amplia. Si prefieres un velo más largo, te recomendamos Serena, de largo catedral.",
+    a: "Nuestras chalinas cortas son de talla única y llegan justo arriba de los hombros. La caída varía según tu peinado y cómo coloques la orilla. Antes de comprar, puedes pedirnos las medidas.",
   },
   {
     topic: "fit",

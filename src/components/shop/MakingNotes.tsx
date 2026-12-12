@@ -6,7 +6,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { collectionName, displayPrice } from "@/lib/catalog-i18n";
 import type { Product } from "@/lib/products";
 import { studyFor } from "@/lib/veil-images";
-import styles from "./Collections.module.css";
+import { finishFor, finishes } from "@/components/traveler/Pendant";
+import styles from "./MakingNotes.module.css";
 
 // Each note applies to a particular combination of design details. Fall back
 // to the catalog for new or revised styles rather than guessing fabric content.
@@ -27,14 +28,14 @@ const notes = new Map([
     es: "En el encaje rosa, los pétalos están tejidos en toda la tela. El dibujo continúa a lo largo de la caída del velo, más allá del borde.",
   }],
   ["serena-veil", {
-    features: ["Extended cathedral-length drape", "Intricate lace border detail"],
-    en: "A cathedral-length cut calls for more fabric and a longer run of detailed lace at the edge. That extra length lets the pattern fall down the back.",
-    es: "El corte de largo catedral requiere más tela y un borde de encaje más largo. Esa extensión deja que el dibujo caiga por la espalda.",
+    features: ["Curved leaf motif", "Intricate lace border detail"],
+    en: "Look at the leaves as they curl around the scallops. The tighter stitches give Serena a fuller edge at the nape, while open lace keeps the crown light.",
+    es: "Sigue las hojas que rodean los festones. Las puntadas más juntas le dan a Serena una orilla más tupida en la nuca. En la coronilla, la malla abierta mantiene ligero el encaje.",
   }],
   ["hermosa-veil", {
-    features: ["Mantilla-style generous cut", "All-over floral lace pattern", "Soft rolled edges"],
-    en: "This generous mantilla cut carries floral lace across the full width of the veil. A rolled finish softens the long outer edge.",
-    es: "El corte amplio de mantilla lleva encaje floral en todo el ancho del velo. El dobladillo enrollado suaviza el contorno de la pieza.",
+    features: ["Large embroidered blooms", "All-over floral lace pattern", "Soft rolled edges"],
+    en: "Wide flowers fill the spaces between smaller embroidered leaves on Hermosa. The outer edge turns under in a fine roll that follows the petals.",
+    es: "En este acercamiento se aprecia el tamaño de las flores de Hermosa. Un dobladillo fino y enrollado sigue la curva de los pétalos.",
   }],
   ["esperanza-veil", {
     features: ["Gold-kissed lace threading", "Warm ivory base"],
@@ -43,20 +44,21 @@ const notes = new Map([
   }],
 ]);
 
-export default function MakingNotes({ product }: { product: Product }) {
+export default function MakingNotes({ product, color }: { product: Product; color?: string }) {
   const lang = useLocale();
   const es = lang === "es";
   const note = notes.get(product.slug);
   const matched = note && note.features.every(feature => product.features.includes(feature));
-  const study = matched && studyFor(product.slug);
+  const study = matched && studyFor(product.slug, color);
+  const finish = finishes[finishFor(color ?? "")][lang].toLowerCase();
   const price = displayPrice(product.price, lang);
 
   return (
-    <section className={"studio-width " + styles.making} aria-labelledby="making-title">
+    <section className={styles.making} aria-labelledby="making-title">
       {study && (
         <div className={styles.detail}>
           <Image src={study.detail} alt={study.caption[lang]} fill
-            sizes="(min-width: 800px) 40vw, 92vw" className="object-cover" />
+            sizes="(min-width: 800px) 50vw, 100vw" className="object-cover" />
         </div>
       )}
       <div className={styles.copy}>
@@ -66,8 +68,8 @@ export default function MakingNotes({ product }: { product: Product }) {
             {collectionName(product.collection, lang)}
           </Link>
         )}
-        <h2 id="making-title" className="mt-4 mb-5 text-[clamp(2rem,3vw,3.5rem)] leading-none tracking-tight">
-          {es ? "Qué incluye el precio de" : "What goes into"} <em className="text-burgundy">{price}</em>
+        <h2 id="making-title">
+          {es ? "Detrás del precio de" : "What goes into"} <em className="text-burgundy">{price}</em>
         </h2>
         <p>{matched ? note[lang] : (
           <Link className="underline underline-offset-4" href="/contact">
@@ -76,13 +78,16 @@ export default function MakingNotes({ product }: { product: Product }) {
         )}</p>
         <p>{es ? "El precio refleja la cantidad de encaje y el trabajo de acabado. Por cada velo que compras, destinamos otro para una hermana."
           : "The price reflects how much lace the cut requires and how we finish the edge. For every veil you buy, we set aside another for a sister."}</p>
-        <div className={styles.signature}>
-          <p>{es ? "Para futuros diseños estamos estudiando una roseta de hilo metálico en tono oro champaña sobre una etiqueta de tela reforzada. Es una propuesta y este velo no la incluye."
-            : "For future designs, we’re considering a rosette in champagne-gold metallic thread on a reinforced fabric tab. This proposed detail isn’t included with this veil."}</p>
-          <Link href="/#signature" className="inline-block mt-2 text-burgundy underline underline-offset-4">
-            {es ? "Ver la propuesta de la roseta" : "Explore the proposed rosette"}
-          </Link>
-        </div>
+        {study && color && (
+          <div className={styles.signature}>
+            <p>{es
+              ? `Proponemos un dije de 19 mm en tono ${finish}, con nuestra roseta grabada. Dos ojillos permiten coserlo a la orilla reforzada. El dije no está incluido en el precio.`
+              : `Our proposed 19 mm pendant pairs this lace with a ${finish} finish. Two eyelets let us stitch the engraved rosette flat against the reinforced edge. This proposed detail isn’t included in the price.`}</p>
+            <Link href="/#signature" className="studio-link">
+              {es ? "Ver la propuesta de la roseta" : "Explore the proposed rosette"}
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

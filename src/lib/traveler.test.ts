@@ -17,9 +17,25 @@ describe("Traveler Collection", () => {
     }
   });
 
-  it.each(["traveler-collection", "coleccion-viajera"])("ships the %s lookbook as a PDF", file => {
+  it("pairs each edition with a standalone engraved pendant and a macro illustration", () => {
+    expect(EDITIONS.map(item => item.finish)).toEqual(["gold", "rose", "copper", "silver"]);
+    for (const { slug, finish, city } of EDITIONS) {
+      const svg = readFileSync(`public/brand/${slug}-label.svg`, "utf8");
+      expect(svg).toContain(city);
+      expect(svg).toContain(`data-finish="${finish}"`);
+      expect(svg).toContain("Ø 19 mm");
+      expect(svg).not.toMatch(/<image|<script|<foreignObject|woven label/i);
+      expect(existsSync(`public/images/pendant/${finish}.webp`)).toBe(true);
+    }
+  });
+
+  it.each(["traveler-collection", "coleccion-viajera"])("ships a localized %s PDF with working destinations", file => {
     const bytes = readFileSync(`public/brand/${file}.pdf`);
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    const prefix = file === "coleccion-viajera" ? "/es" : "";
+    for (const path of [...EDITIONS.map(edition => edition.href), "/design", "/traveler/contribute"]) {
+      expect(bytes.includes(`https://lacebylaluz.com${prefix}${path}`), path).toBe(true);
+    }
   });
 
   it("localizes design details without changing saved editions or the catalog", () => {
@@ -34,7 +50,7 @@ describe("Traveler Collection", () => {
       expect(edition.story).not.toBe(original.story);
       expect(edition.stitch).not.toBe(original.stitch);
       expect(embroideryAlt(edition, "es")).toContain("hilo dorado sobre encaje");
-      for (const key of ["slug", "number", "href", "communityId", "detail", "portrait"] as const) {
+      for (const key of ["slug", "number", "href", "communityId", "detail", "portrait", "finish"] as const) {
         expect(edition[key]).toBe(original[key]);
       }
     }

@@ -5,25 +5,25 @@ import type { Locale } from "./i18n";
 // below are studio proposals, deliberately outside the checkout catalog.
 const designs = [
   {
-    number: "01", slug: "guadalajara", communityId: "mx-gdl",
+    number: "01", slug: "guadalajara", communityId: "mx-gdl", finish: "gold",
     motif: "Morning sun", color: "Ivory",
     story: "The first stop is Guadalajara, where our veils are finished. Picture the light spilling across the steps before morning worship. On this veil, that light becomes a tiny sun at the edge of the lace.",
     stitch: "Fine rays alternate with curling ones around a circle of open ivory mesh.",
   },
   {
-    number: "02", slug: "manila", communityId: "ph-man",
+    number: "02", slug: "manila", communityId: "ph-man", finish: "rose",
     motif: "Sampaguita", color: "Dusty rose",
     story: "In Manila, strands of white sampaguita are often sold along the streets. For the sisters here, we picked a single jasmine blossom, small enough to sit between two scallops.",
     stitch: "Five petals in white thread meet at a gold center. Two leaves follow the curve of the hem.",
   },
   {
-    number: "03", slug: "nairobi", communityId: "ke-nai",
+    number: "03", slug: "nairobi", communityId: "ke-nai", finish: "copper",
     motif: "Acacia", color: "Olive",
     story: "The wide crown of an acacia is a familiar sight on the plains outside Nairobi. Its spreading branches reminded us of the way sisters make room for one more person beside them.",
     stitch: "A narrow trunk divides into fine branches, with tiny knots of gold across the canopy.",
   },
   {
-    number: "04", slug: "bogota", communityId: "co-bog",
+    number: "04", slug: "bogota", communityId: "co-bog", finish: "silver",
     motif: "Andean peaks", color: "Periwinkle",
     story: "The mountains east of Bogotá help people find their way through the city. We traced a little stretch of that skyline for anyone who knows the way to church by heart.",
     stitch: "Three peaks overlap in a fine gold outline. Short, sloping stitches catch the light along each ridge.",
@@ -32,7 +32,7 @@ const designs = [
 
 type Design = (typeof designs)[number];
 type EditionCopy = Record<"motif" | "color" | "story" | "stitch", string>;
-export type Edition = Pick<Design, "number" | "slug" | "communityId"> & EditionCopy & {
+export type Edition = Pick<Design, "number" | "slug" | "communityId" | "finish"> & EditionCopy & {
   city: string;
   country: string;
   church: string;

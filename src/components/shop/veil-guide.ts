@@ -16,7 +16,7 @@ export const questions: { prompt: Label; options: GuideOption[] }[] = [
     prompt: { en: "When will you wear your veil?", es: "¿Cuándo usarás tu velo?" },
     options: [
       { label: { en: "Sunday service", es: "Servicio dominical" }, tags: ["classic", "soft"] },
-      { label: { en: "First communion", es: "Primera comunión" }, tags: ["pure", "minimal", "soft"] },
+      { label: { en: "Morning prayer", es: "Oración de la mañana" }, tags: ["pure", "minimal", "soft"] },
       { label: { en: "Quinceañera", es: "Quinceañera" }, tags: ["floral", "warm", "soft"] },
       { label: { en: "Wedding", es: "Boda" }, tags: ["classic", "warm", "special"] },
       { label: { en: "Centennial", es: "Centenario" }, tags: ["special", "limited", "warm"] },

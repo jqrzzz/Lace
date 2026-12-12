@@ -45,7 +45,10 @@ describe("Traveler pages in Mexican Spanish", () => {
       expect(html).toContain(`href="/es/journey#${item.communityId}"`);
       expect(html).toContain("Guardar en el pasaporte");
       expect(html).toContain("Imprimir tarjeta de recuerdo");
-      expect(html).toContain("Etiqueta tejida");
+      expect(html).toContain("Dije de la colección");
+      expect(html).toContain("19 mm");
+      expect(html).toContain(`data-finish="${item.finish}"`);
+      expect(html).not.toContain("Etiqueta tejida");
       expect(html).toContain("Un recuerdo de este lugar");
       expect(html).toContain("El velo aún no está a la venta");
       expect(html).toContain('"inLanguage":"es-MX"');

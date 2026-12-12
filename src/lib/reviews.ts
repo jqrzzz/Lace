@@ -72,8 +72,8 @@ const SAMPLE_REVIEWS: Review[] = [
     location: "Houston, TX",
     rating: 4,
     date: "January 2026",
-    title: "Lovely — size was generous",
-    body: "The lace is stunning. The drape is more generous than I expected — wonderful for coverage. I had to fold mine but that is a small thing.",
+    title: "A soft rolled edge",
+    body: "The large flowers show up beautifully against my hair. I like how the lace ends above my collar.",
     verified: true,
   },
   {

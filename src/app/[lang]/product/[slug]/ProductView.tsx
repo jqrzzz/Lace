@@ -9,7 +9,8 @@ import { colorName, displayPrice, productCopy } from "@/lib/catalog-i18n";
 import { Minus, Plus } from "lucide-react";
 import { remainingUnits } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
-import { cn } from "@/lib/utils";
+import FinishStudy from "@/components/shop/FinishStudy";
+import s from "./Product.module.css";
 import ProductCard from "@/components/shop/ProductCard";
 import { useToast } from "@/components/ui/Toast";
 import { track } from "@/lib/analytics";
@@ -121,27 +122,27 @@ export default function ProductView({ product, related, color }: ProductViewProp
             <span aria-hidden>/</span>
             <span aria-current="page" className="text-ink">{copy.name}</span>
           </nav>
-          <div className="grid gap-7 lg:grid-cols-2 lg:gap-16 xl:gap-20 items-start">
+          <div className={s.spread}>
             <figure>
               <ProductGallery
                 slug={product.slug}
                 color={variant?.color}
                 gradient={product.placeholder.gradient}
-                className="w-full aspect-[3/4] max-h-[82vh]"
+                className="w-full aspect-[4/5]"
                 size="detail"
               />
               <figcaption className="mt-3 text-xs leading-relaxed text-warm-gray">
-                {es ? "Ilustración de la caída del velo. Los detalles del encaje y los colores pueden variar."
-                  : "Illustration of the drape. Lace details and colors may vary."}
+                {es ? "Imágenes ilustrativas. El encaje y los colores pueden variar."
+                  : "Illustrations only. Lace details and colors may vary."}
               </figcaption>
             </figure>
 
-            <div className="lg:pt-2">
+            <div className={s.copy}>
               <p className="studio-kicker mb-4">
                 {[copy.collection, copy.style].filter(Boolean).join(" · ")}
               </p>
-              <h1 className="font-heading text-[clamp(3rem,4.8vw,5rem)] tracking-tight leading-none">{copy.name}</h1>
-              {copy.tagline && <p className="text-2xl text-burgundy mt-2 italic font-heading">{copy.tagline}</p>}
+              <h1 className={s.title}>{copy.name}</h1>
+              {copy.tagline && <p className={s.tagline}>{copy.tagline}</p>}
               <div className="flex gap-x-5 gap-y-1 items-center flex-wrap py-5 mb-5 border-b border-border">
                 <p className="text-xl">{displayPrice(product.price, lang)}</p>
                 <p className="text-[13px] text-warm-gray">
@@ -153,8 +154,8 @@ export default function ProductView({ product, related, color }: ProductViewProp
               {copy.description && <p className="text-warm-gray leading-relaxed text-[15px] mb-6">{copy.description}</p>}
 
               {product.variants.length > 0 && (
-                <fieldset className="mb-6">
-                  <legend className="text-[13px] font-medium text-ink mb-3">
+                <fieldset className={s.shades}>
+                  <legend className="text-[13px] font-medium text-ink mb-1">
                     Color
                   </legend>
                   <div className="flex flex-wrap gap-2">
@@ -165,12 +166,7 @@ export default function ProductView({ product, related, color }: ProductViewProp
                         onClick={() => chooseColor(v.color)}
                         disabled={!remainingUnits(v, 0)}
                         aria-pressed={variant?.color === v.color}
-                        className={cn(
-                          "inline-flex min-h-11 items-center gap-2 border px-3 py-2 text-[13px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
-                          variant?.color === v.color
-                            ? "border-burgundy bg-burgundy/5 text-burgundy"
-                            : "border-border enabled:hover:border-rose-gold",
-                        )}
+                        className={s.swatch}
                       >
                         <span
                           className="size-5 border border-black/20"
@@ -183,11 +179,7 @@ export default function ProductView({ product, related, color }: ProductViewProp
                 </fieldset>
               )}
 
-              {product.features.some(feature => feature.startsWith("One size")) && (
-                <p className="mb-5 text-sm text-warm-gray">
-                  {es ? "Talla única con caída amplia" : "One size with a generous drape"}
-                </p>
-              )}
+              <FinishStudy slug={product.slug} color={variant?.color} />
 
               <div className="flex flex-wrap items-center gap-3">
                 {quantity > 0 && (
@@ -260,7 +252,7 @@ export default function ProductView({ product, related, color }: ProductViewProp
                         strokeWidth={1.5}
                       />
                     </summary>
-                    <ul className="pb-5 space-y-2 list-disc pl-4 marker:text-rose-gold">
+                    <ul className="pb-5 space-y-2">
                       {section.items.map((item) => (
                         <li
                           key={item}
@@ -282,7 +274,7 @@ export default function ProductView({ product, related, color }: ProductViewProp
         </div>
       </section>
 
-      <MakingNotes product={product} />
+      <MakingNotes product={product} color={variant?.color} />
       <Reviews productName={copy.name} productSlug={product.slug} />
 
       {related.length > 0 && (

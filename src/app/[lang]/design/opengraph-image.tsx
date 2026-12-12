@@ -10,7 +10,7 @@ export default async function Image({ params }: { params: Promise<{ lang: string
   return shareImage({
     label: "Lace by La Luz",
     title: es ? "Diseña una chalina" : "Design a chalina",
-    caption: es ? "Elige un lugar, un símbolo y un hilo metálico" : "Try a place, a motif and a metallic thread",
+    caption: es ? "Elige encaje, dije y bordado" : "Choose the lace, pendant and embroidery",
     image: "/images/traveler/guadalajara.webp",
   });
 }

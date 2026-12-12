@@ -44,18 +44,18 @@ function Gallery({ views, frame }: { views: View[]; frame?: string }) {
       <button type="button" className={styles.frame + " " + (frame ?? "")}
         aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
         <Image key={current.src} src={current.src} alt={current.alt} fill
-          preload={index === 0} sizes="(min-width: 1024px) 44vw, 90vw"
+          preload={index === 0} unoptimized
           className={index === 0 ? "object-cover object-top" : "object-cover"} />
         <span>{es ? "Ampliar" : "Enlarge"}</span>
       </button>
       <div className={styles.choices}>
         {views.map((view, i) => (
           <button key={view.label} type="button" aria-pressed={i === index} onClick={() => setIndex(i)}>
-            <Image src={view.src} width={40} height={51} alt="" />{view.label}
+            <Image src={view.src} width={40} height={51} unoptimized alt="" />{view.label}
           </button>
         ))}
       </div>
-      <p aria-live="polite" className="mt-3 text-sm text-warm-gray">{current.alt}</p>
+      <p aria-live="polite" className="sr-only">{current.alt}</p>
       <dialog ref={dialog} className="design-viewer" aria-label={label}
         onClick={e => { if (e.target === dialog.current) dialog.current?.close(); }}>
         <div>

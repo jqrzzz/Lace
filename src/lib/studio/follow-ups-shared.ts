@@ -27,7 +27,7 @@ export const starters: Partial<Record<Topic, Pick<StudioDraft, "title" | "detail
   },
   production: {
     title: "Review the sample before cutting",
-    details: "Compare the sample with the approved measurements, lace, color, place lettering and mark. Record inspection results and flag any changes before approving a batch.",
+    details: "Check the short cut, color, city lettering and 19 mm rosette pendant. Record the metal, weight and finish. Test the two eyelet stitches, drape, snagging and washing before approving a batch.",
   },
   marketing: {
     title: "Review campaign copy in English and Spanish",

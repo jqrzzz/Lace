@@ -23,12 +23,12 @@ const descriptions = {
     es: "Una madre y su hija de espaldas en la iglesia, una con velo marfil y la otra con velo rosa claro",
   },
   dressing: {
-    en: "An older woman adjusts a younger woman’s veil just above her ear",
-    es: "Una mujer mayor le acomoda el velo a una joven a la altura de la sien",
+    en: "A mother adjusts a pink lace chalina over her daughter’s hair",
+    es: "Una madre acomoda una chalina de encaje rosa en el cabello de su hija",
   },
   walk: {
-    en: "Two women in lace veils walk arm in arm past sunlit columns",
-    es: "Dos mujeres con velos de encaje caminan del brazo por un corredor con columnas",
+    en: "Two women in short lace chalinas walk together past sunlit columns",
+    es: "Dos mujeres con chalinas cortas de encaje caminan juntas por un corredor con columnas",
   },
   hymn: {
     en: "A floral veil beside a worn hymnal on a wooden pew",

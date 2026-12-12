@@ -11,6 +11,7 @@ import source from "@/lib/atlas/source.json";
 import AtlasGlobe from "./AtlasGlobe";
 import ChurchFinder from "./ChurchFinder";
 import HemStudy from "./HemStudy";
+import { finishes } from "./Pendant";
 import s from "./Atlas.module.css";
 
 export default function TravelerAtlas({ lang, church, design }: {lang: Locale; church?: string; design?: string}) {
@@ -58,8 +59,8 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
             <p className={s.eyebrow}>{es ? "Atlas de iglesias · Serie 01" : "Church atlas · Series 01"}</p>
             <h1 id="atlas-title">{es ? <>Colección <em>Viajera</em></> : <>The Traveler <em>Collection</em></>}</h1>
             <p>{es
-              ? "Busca una iglesia en el mundo. Prueba el nombre de su ciudad junto a un pequeño bordado en el borde de una chalina."
-              : "Choose a church anywhere on the globe. See its city stitched beside a small symbol on the hem of a lace chalina."}</p>
+              ? "Busca una iglesia y descubre cómo se ve el nombre de su ciudad bordado en la orilla de una chalina corta."
+              : "Choose a church on the globe. Trace the name of its city beside a tiny embroidered symbol on a short lace chalina."}</p>
             <div className={s.actions}>
               <ChurchFinder lang={lang} onChoose={select} />
               <a className={s.lightLink} href="#series">{es ? "Ver los cuatro diseños" : "See all four designs"}</a>
@@ -104,11 +105,20 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
               </button>;
             })}
           </div>
-          <div aria-live="polite" className={s.estimate}>
+          <div className={s.pair} aria-live="polite">
+            <Image key={edition.finish} alt="" src={`/images/pendant/${edition.finish}.webp`} width={110} height={110} unoptimized />
+            <div>
+              <h3>{es ? "Dije" : "Pendant"} · {finishes[edition.finish][lang]}</h3>
+              <p>{es
+                ? "La roseta grabada en un dije de 19 mm, cosido al ras sobre la orilla del encaje."
+                : "A 19 mm disc engraved with our rosette sits flush with the scalloped edge."}</p>
+            </div>
+          </div>
+          <div className={s.estimate}>
             <strong>{es ? "Precio estimado" : "Estimated price"} · ${TRAVELER_PRICE} USD</strong>
             <p>{es
-              ? "El cálculo incluye el encaje, el bordado del nombre y del símbolo, el acabado a mano y un segundo velo para regalar. Es una propuesta ilustrada, aún sin venta."
-              : "The estimate covers lace, the city and motif embroidery, hand finishing and a second veil to give. This illustrated concept is still in development."}</p>
+              ? "El cálculo incluye el encaje, el bordado, el acabado a mano y un segundo velo para regalar. Es una propuesta ilustrada, aún sin venta."
+              : "The estimate includes lace, embroidery, hand finishing and a second veil to give. This illustrated concept is still in development."}</p>
           </div>
           <div className={s.actions}>
             {isOriginal

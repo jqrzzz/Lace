@@ -117,7 +117,7 @@ const entries: JournalEntry[] = [
           { type: "illustration", alt: "Ivory lace, scissors and spools of thread on a wooden worktable" },
           { type: "heading", text: "Finishing in Guadalajara" },
           { type: "paragraph", text: "In Guadalajara, where we finish our veils, the eye travels to the border. On the Grace Veil, the scallops carry the pattern into a row of shallow curves. Each one casts a small shadow when the lace rests against the face." },
-          { type: "paragraph", text: "Compare that silhouette with the simple edge of the Luz Veil. Both use Bali lace. One draws your attention to each little curve, the other lets your eye follow a single line all the way to the shoulder." },
+          { type: "paragraph", text: "Compare that silhouette with the simple edge of the Luz Veil. Both use Bali lace. Each little curve on the Grace catches the light. On the Luz, one clean line curves around the bun and stops at the nape." },
         ],
       },
       es: {
@@ -139,7 +139,7 @@ const entries: JournalEntry[] = [
           { type: "illustration", alt: "Encaje marfil, tijeras y carretes de hilo sobre una mesa de trabajo de madera" },
           { type: "heading", text: "Los acabados en Guadalajara" },
           { type: "paragraph", text: "En Guadalajara, donde terminamos los velos a mano, nos detenemos en la orilla. En el Velo Grace, el dibujo remata en una serie de curvas suaves que llamamos festones. Cada una proyecta una pequeña sombra cuando el encaje roza la cara." },
-          { type: "paragraph", text: "Compara esas curvas con la orilla sencilla del Velo Luz. Los dos llevan encaje de Bali. En el Grace, la mirada se detiene en cada festón. En el Luz sigue una sola línea hasta el hombro." },
+          { type: "paragraph", text: "Compara esas curvas con la orilla sencilla del Velo Luz. Los dos llevan encaje de Bali. En el Grace, la mirada se detiene en cada festón. En el Luz sigue una sola línea que rodea el chongo y termina en la nuca." },
         ],
       },
     },

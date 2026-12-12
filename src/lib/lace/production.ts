@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { collections, examples, fields, projectRun, type Collection, type Field, type Run, type Trial } from "./sourcing";
+import { collections, examples, fields, pendantFinishes, projectRun, type Collection, type Field, type Run, type Trial } from "./sourcing";
 
 export const stages = {
   sample: "Sampling", approved: "Approved", cutting: "In production", inspected: "Inspected", cancelled: "Cancelled",
@@ -7,9 +7,13 @@ export const stages = {
 const required = (max: number) => z.string().trim().min(1).max(max);
 const amount = z.string().regex(/^\d{1,6}(?:\.\d{1,2})?$/);
 const count = z.string().regex(/^[1-9]\d{0,3}$/);
+const finishes = Object.keys(pendantFinishes) as (keyof typeof pendantFinishes)[];
 const trialSchema = z.strictObject({
   ...Object.fromEntries(fields.map(field => [field, required(9)])) as Record<Field, z.ZodString>,
   fabric: z.enum(["pack", "yard"]),
+  // Older production records do not have a separate tooling charge.
+  tooling: required(9).default("0"),
+  pendant: z.enum(finishes).optional(),
 });
 
 const quoteSchema = z.strictObject({

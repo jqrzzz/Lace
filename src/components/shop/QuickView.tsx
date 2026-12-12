@@ -11,6 +11,7 @@ import { useCart } from "@/lib/cart";
 import type { Product, ProductVariant } from "@/lib/products";
 import { cn } from "@/lib/utils";
 import ProductPortrait from "./ProductPortrait";
+import FinishStudy from "./FinishStudy";
 import styles from "./QuickView.module.css";
 
 interface Props {
@@ -112,7 +113,9 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
             </fieldset>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          <FinishStudy slug={product.slug} color={variant?.color} />
+
+          <div className="mt-5 flex flex-wrap gap-3">
             {quantity > 0 && (
               <div role="group" aria-label={es ? "Cantidad" : "Quantity"} className="inline-flex items-center border border-border">
                 <button type="button" aria-label={es ? "Disminuir cantidad" : "Decrease quantity"} className={styles.step} disabled={quantity <= 1} onClick={() => setRequested(quantity - 1)}>

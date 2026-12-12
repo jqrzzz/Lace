@@ -25,16 +25,11 @@ export default function ProductPortrait({
     <div className={cn("relative overflow-hidden bg-cream", className)}>
       {study ? (
         <Image
+          key={study.src}
           src={study.src}
           alt={size === "thumbnail" ? "" : study.alt(lang)}
           fill
-          sizes={
-            size === "thumbnail"
-              ? "112px"
-              : size === "detail"
-                ? "(min-width: 1024px) 560px, 100vw"
-                : "(min-width: 1660px) 480px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
-          }
+          unoptimized
           preload={size === "detail"}
           className="object-cover object-top transition-transform duration-700 motion-safe:group-hover:scale-[1.03]"
         />

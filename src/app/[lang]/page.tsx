@@ -5,7 +5,8 @@ import AtelierStory from "@/components/layout/AtelierStory";
 import ProductCard from "@/components/shop/ProductCard";
 import { featuredProducts } from "@/lib/storefront-catalog";
 import Hero from "@/components/traveler/Hero";
-import { CollectionEdit, Signature } from "@/components/layout/CollectionEdit";
+import Signature from "@/components/layout/Signature";
+import { CollectionEdit } from "@/components/layout/CollectionEdit";
 import CityPreview from "@/components/traveler/CityPreview";
 import { listProducts } from "@/lib/lace/queries";
 import { getLocale, type LocaleParams } from "@/lib/i18n";
@@ -19,8 +20,8 @@ export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
   const es = lang === "es";
   return pageMetadata("/", es ? "Velos de encaje para la iglesia" : "Handcrafted Lace Veils for Church",
-    es ? "Descubre nuestros velos de encaje con acabados a mano en Guadalajara y la Colección Viajera. Por cada velo que compras, apartamos otro para una hermana."
-      : "Shop lace veils finished by hand in Guadalajara and discover the Traveler Collection. For each veil you buy, we set one aside for a sister at another church.",
+    es ? "Descubre nuestras chalinas cortas de encaje con acabados a mano en Guadalajara y la Colección Viajera. Por cada velo que compras, apartamos otro para una hermana."
+      : "Shop short lace chalinas finished by hand in Guadalajara and discover the Traveler Collection. For each veil you buy, we set one aside for a sister at another church.",
     undefined, lang);
 }
 

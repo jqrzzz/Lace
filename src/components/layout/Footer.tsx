@@ -14,13 +14,13 @@ import styles from "./Footer.module.css";
 const sections = [
   ["Collections", "Colecciones", [
     ["Lookbook", "Catálogo", "/lookbook"], ["Gift dedications", "Dedicatorias", "/gift"],
-    ["Shop all veils", "Todos los velos", "/shop"], ["Our collections", "Colecciones", "/#collections"],
+    ["Shop chalinas", "Ver chalinas", "/shop"], ["Our collections", "Colecciones", "/#collections"],
     ["Design a chalina", "Diseña una chalina", "/design"], ["Find your veil", "Elige tu velo", "/shop#veil-guide"],
     ["Traveler Collection", "Colección Viajera", "/traveler"], ["My passport", "Mi pasaporte", "/traveler/passport"],
     ["Suggest a church", "Sugiere una iglesia", "/traveler/contribute"], ["Centennial", "Centenario", "/centennial"],
   ]],
   ["Our studio", "Nuestro taller", [
-    ["Our craft", "Nuestro oficio", "/craft"], ["Giving report", "Informe de entregas", "/impact"],
+    ["The pendant", "El dije", "/#signature"], ["Our craft", "Nuestro oficio", "/craft"], ["Giving report", "Informe de entregas", "/impact"],
     ["Our story", "Nuestra historia", "/story"], ["Founder’s letter", "Carta de la fundadora", "/founder"],
     ["Buy one, give one", "Compra uno, regala otro", "/mission"], ["Giving journey", "El viaje de un velo", "/journey"],
     ["Journal", "Diario", "/journal"], ["Press", "Prensa", "/press"],
@@ -100,7 +100,7 @@ export default function Footer() {
             <Link href="/" aria-label={es ? "Lace by La Luz, inicio" : "Lace by La Luz home"}>
               <Image width={174} height={55} src="/brand/lace-by-la-luz-ivory.svg" alt="Lace by La Luz" unoptimized />
             </Link>
-            <p>{es ? "Encaje de Bali, terminado a mano en Guadalajara." : "Bali lace, finished by hand in Guadalajara."}<br />{es ? "Por cada velo que compras, regalamos otro." : "One veil given for every veil purchased."}</p>
+            <p>{es ? "Encaje de Bali, terminado a mano en Guadalajara." : "Bali lace, finished by hand in Guadalajara."}<br />{es ? "Por cada chalina, apartamos una para regalar." : "One veil set aside for every veil purchased."}</p>
             <a className={styles.email} href="mailto:hello@lacebylaluz.com">hello@lacebylaluz.com</a>
             <div className={styles.social}>
               {social.map(([label, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}

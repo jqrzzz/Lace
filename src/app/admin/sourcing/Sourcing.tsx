@@ -6,17 +6,18 @@ import { useState } from "react";
 import { ArrowUpRight, Download, RotateCcw } from "lucide-react";
 import { FREE_SHIPPING_CENTS, STANDARD_SHIPPING_CENTS } from "@/lib/lace/delivery";
 import {
-  collections, examples, fabrics, fieldValue, labels, projectRun, trialIssue, unit,
+  collections, examples, fabrics, fieldValue, labels, pendantFinishes, projectRun, trialIssue, unit,
   type Collection, type Field, type Run, type Trial,
 } from "@/lib/lace/sourcing";
 import { money } from "../margins/Projection";
 import { download, quoteRequest, trialCSV } from "./download";
 import { useDraft } from "./useDraft";
 import References from "./References";
+import PendantChoice from "./PendantChoice";
 
 const scenarios = {
-  essentials: ["Essentials", "shop/luz-detail", "Lightweight lace with a simple, clean edge."],
-  signature: ["Signature", "shop/rosa-detail", "Floral lace with a scalloped edge and a longer cut."],
+  essentials: ["Essentials", "shop/luz-detail", "Short chalina in lightweight lace with a clean edge."],
+  signature: ["Signature", "shop/rosa-detail", "Scalloped floral lace that frames the face and ends above the shoulders."],
   limited: ["Limited", "shop/esperanza-detail", "A smaller run with gold-toned lace and extra finishing time."],
   traveler: ["Traveler", "traveler/guadalajara", "A design preview for one city. Price the place name and symbol as one embroidery placement."],
 };
@@ -83,7 +84,8 @@ function RunSheet({ run, trial, onTry }: { run: Run; trial: Trial; onTry: (value
   const { recommended } = sale;
   const lines = [
     [run.laceCount + " × " + fabrics[trial.fabric].unit + " lace", run.fabric],
-    [run.tabCount + " rosette tabs", run.tabs],
+    [run.tabCount + " rosette pendants" + (trial.pendant ? " · " + pendantFinishes[trial.pendant] : ""), run.tabs],
+    ...(v.tooling ? [["Pendant tooling", v.tooling] as const] : []),
     ...(run.stitching ? [["City embroidery + setup", run.stitching] as const] : []),
     ["Inbound freight + duty", v.inbound],
     ["Finishing labor", run.labor],
@@ -112,7 +114,7 @@ function RunSheet({ run, trial, onTry }: { run: Run; trial: Trial; onTry: (value
         <span>Materials + labor</span><span>{money(run.landed + run.labor)}</span>
       </div>
       <p className={note + " mt-1"}>
-        All lot minimums go into this run. Allow another {money(v.units * v.gift)} for {v.units} delivered {v.units === 1 ? "gift" : "gifts"} if it sells out.
+        Include the full lot and tooling costs in this run. Verify the example pendant budget with your maker. Allow another {money(v.units * v.gift)} for {v.units} delivered {v.units === 1 ? "gift" : "gifts"} if it sells out.
       </p>
       <h2 className="text-3xl mt-5 mb-2">One US order</h2>
       <div className="flex justify-between flex-wrap gap-x-2 text-sm mb-3">
@@ -249,7 +251,7 @@ export default function Sourcing() {
                 <option value="pack">{fabrics.pack.name}</option>
               </select>
             </label>
-            <p className={note}>Changing format resets the lace price and minimum. Include hems in the cut. Allow extra length for matching and defects.</p>
+            <p className={note}>Test a short fit above the shoulders. The 20 × 30 in example includes hems. Confirm the cut and pattern repeat on a sample. Changing format resets the lace price and minimum.</p>
             {controls("lace", "minimum", "width", "loss", "across", "length")}
             {run && <p className={note + " bg-cream p-3 rounded-xl"}>
               {run.perRow} across × {run.rows} rows.
@@ -258,11 +260,12 @@ export default function Sourcing() {
             </p>}
           </>}
           {panel === 1 && <>
-            <p className={note}>Allow one small reinforced fabric tab with a champagne-gold metallic thread rosette per veil. Include attachment in finishing time.</p>
-            {controls("lot", "tab")}
+            <PendantChoice finish={trial.pendant} choose={pendant => change({ pendant })} />
+            <p className={note}>The $125 allowance for 50 pendants is a planning example. Replace it with the engraved lot price, add one-time tooling separately and count reinforcement and stitching in finishing time.</p>
+            {controls("lot", "tab", "tooling")}
             {collection === "traveler" && controls("setup", "motif")}
             {controls("minutes", "wage", "inbound")}
-            {run && <p className={note}>Buy {run.tabCount} tabs. {run.tabCount - run.v.units} left after this run.</p>}
+            {run && <p className={note}>Buy {run.tabCount} {run.tabCount === 1 ? "pendant" : "pendants"}. {run.tabCount - run.v.units} left after this run.</p>}
           </>}
           {panel === 2 && <>
             <p className={note}>One paid veil funds one separate gift. Include the gift’s finished cost, packaging and delivery in its allowance.</p>

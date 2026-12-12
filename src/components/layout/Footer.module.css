@@ -1,10 +1,10 @@
 .footer {
-  background: #401722;
+  background: radial-gradient(ellipse at 15% 0%, #591f2f, #34101b 68%);
   color: #fffbf4;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  font-size: 14px;
+  font-size: clamp(13px, .96vw, 16px);
   --rule: 1px solid #efd9c438;
 }
 .footer::before {
@@ -31,7 +31,7 @@
   padding: clamp(40px,4.6vw,82px) 0;
   border-bottom: var(--rule);
 }
-.letters h2 { font-weight: 450; font-size: clamp(40px,4.1vw,74px); line-height: 1; letter-spacing: -.04em; }
+.letters h2 { font-weight: 450; font-size: clamp(40px,4.75vw,84px); line-height: 1; letter-spacing: -.04em; }
 .letters em { color: #f4d3ac; }
 .letters p, .signature p { color: #ecd8d4; line-height: 1.7; margin-top: 12px; }
 .letters p.thanks { margin: 0; font: italic 28px/1.2 var(--font-heading); }

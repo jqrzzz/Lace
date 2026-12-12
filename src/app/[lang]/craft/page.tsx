@@ -12,8 +12,8 @@ type Props = { params: LocaleParams };
 export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
   return pageMetadata("/craft", lang === "es" ? "Nuestro oficio en Guadalajara" : "Our Craft in Guadalajara",
-    lang === "es" ? "Mira cómo elegimos, cortamos y terminamos el encaje de nuestros velos para la iglesia. Descubre la propuesta de la roseta en hilo dorado."
-      : "Explore how our lace church veils are selected, cut and finished by hand in Guadalajara. See the proposed gold-thread rosette in motion.",
+    lang === "es" ? "Mira cómo elegimos, cortamos y terminamos el encaje de nuestros velos para la iglesia. Explora el diseño de nuestro dije de roseta."
+      : "Explore how our lace church veils are selected, cut and finished by hand in Guadalajara. See our rosette pendant design in motion.",
     "/craft/opengraph-image", lang);
 }
 
@@ -36,11 +36,11 @@ export default async function CraftPage({ params }: Props) {
       <section id="rosette" className={s.finale}>
         <div>
           <p className="studio-kicker">{es ? "Una prueba de luz" : "A study in light"}</p>
-          <h2>{es ? <>Doce pétalos, <em>un solo hilo</em></> : <>Twelve petals, <em>one thread</em></>}</h2>
+          <h2>{es ? <>Doce pétalos, <em>un destello</em></> : <>Twelve petals, <em>one glint</em></>}</h2>
           <p>{es
-            ? "Imagina la roseta de Lace by La Luz al moverse la tela. Esta animación amplía el diseño que estamos estudiando para la etiqueta de los velos."
-            : "Watch the light move across the Lace by La Luz rosette. This animation magnifies the metallic detail we’re exploring for a small veil label."}</p>
-          <Link className="studio-link" href="/#signature">{es ? "Ver la propuesta en el encaje" : "See the proposed mark on lace"}</Link>
+            ? "Al moverse la luz sobre el metal, aparece el grabado de nuestra flor. En esta animación ampliamos el diseño del dije de La Luz."
+            : "Follow the light across the polished rim and into the fine lines of each petal. This short film magnifies the engraving we’re developing for the La Luz pendant."}</p>
+          <Link className="studio-link" href="/#signature">{es ? "Ver el dije sobre el encaje" : "See the pendant on lace"}</Link>
         </div>
         <ThreadFilm lang={lang} />
       </section>

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EDITIONS, localizeEdition } from "@/lib/traveler";
 import HemStudy from "./HemStudy";
+import { finishFor } from "./Pendant";
 
 describe("Chalina embroidery", () => {
   it.each(["en", "es"] as const)("gives each motif its city name, lettering view and rosette in %s", lang => {
@@ -14,9 +15,20 @@ describe("Chalina embroidery", () => {
       expect(html).toContain(">" + edition.city.toUpperCase() + "</textPath>");
       expect(html).toContain('/brand/rosette.svg');
       expect(html).toContain(lang === "es" ? "Nombre" : "City name");
-      expect(html).toContain(lang === "es" ? "Roseta" : "Rosette");
+      expect(html).toContain(lang === "es" ? "Dije" : "Pendant");
       expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     }
+  });
+
+  it("matches each city to a consistent finish in both languages", () => {
+    for (const edition of EDITIONS) {
+      expect(finishFor(edition.color)).toBe(edition.finish);
+      expect(finishFor(localizeEdition(edition, "es").color)).toBe(edition.finish);
+    }
+    expect(finishFor("Pearl White")).toBe("silver");
+    expect(finishFor("Blush Floral")).toBe("rose");
+    expect(finishFor("Warm Gold")).toBe("gold");
+    expect(finishFor("Olive")).toBe("copper");
   });
 
   it("keeps the standard hem free of destination embroidery", () => {

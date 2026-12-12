@@ -3,7 +3,10 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
-import { embroideryAlt, type Edition } from "@/lib/traveler";
+import { drapePosition, HemArt } from "@/components/traveler/HemStudy";
+import { finishes } from "@/components/traveler/Pendant";
+import type { Edition } from "@/lib/traveler";
+import s from "./Edition.module.css";
 
 export function PrintCard() {
   const es = useLocale() === "es";
@@ -16,87 +19,106 @@ export default function Gallery({ edition }: { edition: Edition }) {
   const lang = useLocale();
   const es = lang === "es";
   const [index, setIndex] = useState(0);
+  const [enlarged, setEnlarged] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const gesture = useRef<{x: number; y: number} | null>(null);
+  const metal = finishes[edition.finish][lang].toLowerCase();
   const views = [
     {
       name: es ? "Caída" : "Drape",
-      src: edition.portrait,
-      alt: es
-        ? `Velo de ${edition.city} sobre la cabeza y los hombros`
-        : `${edition.city} veil draped over the head and shoulders`,
+      caption: es
+        ? "Caída de la chalina corta · Imagen ilustrativa. El tono y el bordado final pueden variar."
+        : "A short chalina, shown as a design study. Final shades and embroidery may vary.",
     },
     {
       name: es ? "Bordado" : "Embroidery",
-      src: edition.detail,
-      alt: embroideryAlt(edition, lang),
+      caption: es
+        ? `El nombre de ${edition.city} bordado en la orilla, junto al motivo de la ciudad.`
+        : `The name of ${edition.city} follows the lace beside the city’s embroidered motif.`,
     },
     {
-      name: es ? "Etiqueta tejida" : "Woven label",
-      src: `/brand/${edition.slug}-label.svg`,
-      alt: es
-        ? `Etiqueta tejida de Lace by La Luz, número ${edition.number}, ${edition.city}`
-        : `Lace by La Luz woven label, number ${edition.number}, ${edition.city}`,
+      name: es ? "Dije" : "Pendant",
+      caption: es
+        ? `Nuestra roseta grabada en un dije de 19 mm en tono ${metal}. Dos puntadas lo mantienen al ras del encaje.`
+        : `Our rosette engraved on a 19 mm pendant in a ${metal} finish. Two stitches keep it flat against the lace.`,
     },
   ];
   const view = views[index];
-  const label = index === 2;
-  const image = label ? edition.detail : view.src;
-  const caption = label
-    ? es
-      ? "Propuesta de etiqueta · Una cinta color marfil cosida por dentro del dobladillo. El número identifica la edición de cada ciudad."
-      : "Label concept · A numbered strip of ivory ribbon sewn inside the hem. The number identifies the city edition."
-    : index === 1
-      ? es
-        ? "Prueba del motivo. Más abajo puedes ver cómo quedaría junto al nombre de la ciudad."
-        : "Motif study. See the hem below for the city name alongside the embroidery."
-      : es
-        ? "Imágenes ilustrativas · Los colores y el bordado pueden variar en el velo final."
-        : "Concept images · Final colors and embroidery may vary.";
 
   function move(delta: number) {
     setIndex(i => (i + delta + views.length) % views.length);
   }
 
+  function slide(full: boolean) {
+    return (
+      <div key={index} className={full ? s.enlarged : s.art} data-square={index === 2}
+        onPointerMove={event => {
+          if (index !== 2 || event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const x = (event.clientX - bounds.left) / bounds.width;
+          const y = (event.clientY - bounds.top) / bounds.height;
+          event.currentTarget.style.setProperty("--loupe", `${100 * x}% ${100 * y}%`);
+        }}
+        onTouchStart={event => {
+          const touch = event.touches[0];
+          gesture.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchCancel={() => { gesture.current = null; }}
+        onTouchEnd={event => {
+          const start = gesture.current;
+          gesture.current = null;
+          if (!start || !event.changedTouches.length) return;
+          const touch = event.changedTouches[0];
+          const dx = touch.clientX - start.x;
+          if (Math.abs(dx) > 52 && Math.abs(dx) > 1.5 * Math.abs(touch.clientY - start.y)) move(dx > 0 ? -1 : 1);
+        }}>
+        {index === 0
+          ? <Image src={edition.portrait} unoptimized fill loading="eager" className={s.drape} style={{ objectPosition: drapePosition[edition.slug] }}
+              alt={es ? `Caída de la chalina corta de ${edition.city}` : `The short ${edition.city} chalina worn over the hair`} />
+          : index === 1
+            ? <HemArt slug={edition.slug} lang={lang} />
+            : <Image src={`/images/pendant/${edition.finish}.webp`} unoptimized fill loading="eager" className={s.medal} alt={view.caption} />}
+      </div>
+    );
+  }
+
   return (
-    <figure>
-      <div className="edition-art">
-        <Image key={image} src={image} unoptimized fill loading="eager" className="object-cover"
-          style={{ objectPosition: index === 0 ? "81% center" : "center" }} alt={label ? "" : view.alt} />
-        {label && (
-          <div className="label-preview">
-            <Image src={view.src} width={540} height={160} unoptimized alt={view.alt} />
-          </div>
-        )}
-        <button className="enlarge-study" aria-label={es ? "Ampliar diseño" : "Enlarge design"} aria-haspopup="dialog"
-          onClick={() => dialog.current?.showModal()}>
+    <figure className={s.gallery}>
+      <div className={s.frame}>
+        {slide(false)}
+        <button className={s.enlarge} type="button" aria-label={es ? "Ampliar diseño" : "Enlarge design"} aria-haspopup="dialog"
+          onClick={() => { setEnlarged(true); dialog.current?.showModal(); }}>
           {es ? "Ampliar" : "Enlarge"}
         </button>
       </div>
-      <div className="gallery-controls">
+      <div className={s.views} role="group" aria-label={es ? "Vistas de la chalina" : "Chalina views"}>
         {views.map((option, i) => (
-          <button key={option.src} aria-pressed={index === i} onClick={() => setIndex(i)}>{option.name}</button>
+          <button key={option.name} type="button" aria-pressed={index === i} onClick={() => setIndex(i)}>
+            <span aria-hidden="true">0{i + 1}</span>{option.name}
+          </button>
         ))}
       </div>
-      <figcaption className="text-xs text-warm-gray leading-relaxed" aria-live="polite">{caption}</figcaption>
-      <dialog ref={dialog} className="design-viewer" aria-label={es ? `Galería del velo de ${edition.city}` : `${edition.city} design gallery`}
+      <figcaption className="text-xs text-warm-gray leading-relaxed" aria-live="polite">{view.caption}</figcaption>
+      <dialog ref={dialog} className={s.viewer} aria-label={es ? `Galería de la chalina de ${edition.city}` : `${edition.city} design gallery`}
+        onClose={() => setEnlarged(false)}
         onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}
         onKeyDown={event => {
           if (event.key === "ArrowRight") move(1);
           if (event.key === "ArrowLeft") move(-1);
         }}>
         <div>
-          <button className="viewer-close" aria-label={es ? "Cerrar galería" : "Close gallery"} onClick={() => dialog.current?.close()}>
+          <button className={s.close} type="button" aria-label={es ? "Cerrar galería" : "Close gallery"} onClick={() => dialog.current?.close()}>
             {es ? "Cerrar" : "Close"}
           </button>
-          <Image src={view.src} key={view.src} unoptimized width={1400} height={900} alt={view.alt} />
-          <div>
-            <button aria-label={es ? "Vista anterior" : "Previous view"} onClick={() => move(-1)}>{es ? "Anterior" : "Previous"}</button>
+          {enlarged && slide(true)}
+          <div className={s.turn}>
+            <button type="button" aria-label={es ? "Vista anterior" : "Previous view"} onClick={() => move(-1)}>{es ? "Anterior" : "Previous"}</button>
             <p aria-live="polite">{edition.city} · {view.name}
               <span>{es
                 ? `Vista previa · ${index + 1} de ${views.length}`
                 : `Design preview · ${index + 1} of ${views.length}`}</span>
             </p>
-            <button aria-label={es ? "Vista siguiente" : "Next view"} onClick={() => move(1)}>{es ? "Siguiente" : "Next"}</button>
+            <button type="button" aria-label={es ? "Vista siguiente" : "Next view"} onClick={() => move(1)}>{es ? "Siguiente" : "Next"}</button>
           </div>
         </div>
       </dialog>

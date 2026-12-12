@@ -41,7 +41,7 @@ export default function GlobeMap({ cities }: { cities: City[] }) {
   const workshop = cities.find(({ id }) => id === "mx-gdl");
   if (!workshop || !active) return null;
 
-  // The dashed arc illustrates a connection, not a shipment route.
+  // The arc illustrates a connection, not a shipment route.
   const midpoint = (workshop.longitude + active.longitude) / 2;
   const height = workshop.latitude + Math.min(45, Math.abs(workshop.longitude - active.longitude) * .4);
 
@@ -52,7 +52,7 @@ export default function GlobeMap({ cities }: { cities: City[] }) {
           <g transform="translate(180 80) scale(1 -1)">
             <path className={s.land} d={land} />
             {active.id !== workshop.id && (
-              <path className={s.arc}
+              <path key={active.id} className={s.arc} pathLength="100"
                 d={`M${workshop.longitude} ${workshop.latitude} Q${midpoint} ${height} ${active.longitude} ${active.latitude}`}
               />
             )}

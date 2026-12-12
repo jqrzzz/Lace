@@ -127,7 +127,6 @@
   .travel-memories:hover .travel-photo:first-child { transform: translate(-5%, -3%) rotate(-15deg); }
   .travel-memories:hover .travel-photo:nth-child(2) { transform: translate(3%, -3%) rotate(11deg); }
   .edition-art > img { animation: light-rise .4s; }
-  .label-preview img { animation: stamp-set .5s; }
   @supports (animation-timeline: view()) {
     .story-block, .destination, .travel-memories, .travel-invite {
       animation: scroll-into-place linear both;
