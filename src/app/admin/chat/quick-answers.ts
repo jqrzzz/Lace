@@ -1,13 +1,16 @@
 // Local questions choose a report already present in this page. This module
 // has no chat, mutation, persistence, search or provider dependencies.
-export type Topic = "sales" | "shipping" | "giving" | "stock" | "demand" | "help" | "blocked";
+export type Topic = "sales" | "shipping" | "giving" | "stock" | "demand" | "review" | "help" | "blocked";
 export type Period = "week" | "day" | "yesterday" | "fortnight";
 export type Answer = { id: Topic; period?: Period };
 
-export function answerFor(input: string): Answer {
+export function answerFor(input: string, owner = false): Answer {
   const q = input.trim().toLowerCase().replace(/[’']/g, "").replace(/[-_]/g, " ").replace(/\s+/g, " ");
   if (/\b(refund\w*|approve|pay|charge|send|email|edit|delete|cancel|update|create|write|draft|assign|mark|purchase|archive|change|place an order|order \d+|buy \d+)\b/.test(q)) {
     return { id: "blocked" };
+  }
+  if (owner && /\b(profit\w*|margin\w*|contribution\w*|trial price|retail|production|batches|workflow|gift stages?|gifts? (in transit|shipped|delivered|owed))\b/.test(q)) {
+    return { id: "review" };
   }
   if (/\b(forecast\w*|demand|restock\w*|reorder\w*|replenish\w*|lead time|should (i|we) (buy|order))\b/.test(q)) {
     return { id: "demand" };

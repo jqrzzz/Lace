@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
   })));
   if (parts.every(p => p.report === null)) return fail("Couldn’t load these reports. Try again.", { status: 503 });
   const partial = parts.some(({ report }) => !report ||
+    ("projectedSkus" in report && !!(report.missingCosts || report.priceIssues)) ||
     ("shipping" in report && (!report.shipping || !report.giving || !report.stock || !report.work)));
   const response = ok({ text: formatStudioBrief(parts, demo), partial, demo });
   response.headers.set("Cache-Control", "private, no-store");

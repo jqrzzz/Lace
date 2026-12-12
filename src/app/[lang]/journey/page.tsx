@@ -100,6 +100,7 @@ export default async function JourneyPage({ params }: Props) {
         </div>
         <div className={s.actions}>
           <Link href="/journal/bali-to-guadalajara" className={s.link}>{es ? "Conoce el taller" : "Inside the workshop"}</Link>
+          <Link href="/impact" className={s.link}>{es ? "Informe de entregas" : "Giving report"}</Link>
           <Link href="/mission" className={s.link}>{es ? "Cómo regalamos velos" : "How giving works"}</Link>
         </div>
       </header>

@@ -10,6 +10,7 @@ import { restockReport, type RestockSnapshot } from "@/lib/lace/replenishment";
 import { sampleDeliveries } from "@/lib/lace/replenishment-demo";
 import { usePurchaseSnapshot, useReceivedUnits } from "../useDemoReceipts";
 import { cn } from "@/lib/utils";
+import OwnerReview, { type Review } from "./OwnerReview";
 import { answerFor, type Answer, type Period } from "./quick-answers";
 
 const topics = [
@@ -27,10 +28,11 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
 
 type Plan = ReturnType<typeof restockReport>;
 
-export default function OperationsPanel({ brief, sales, restock, sample, salesFirst }: {
+export default function OperationsPanel({ brief, sales, restock, sample, salesFirst, reviewFirst, review }: {
+  reviewFirst?: boolean; review?: Review;
   brief: OperationsBrief; sales: SalesDay[] | null; restock: Plan | null; sample: RestockSnapshot | null; salesFirst: boolean;
 }) {
-  const [answer, setAnswer] = useState<Answer>({ id: salesFirst ? "sales" : "shipping" });
+  const [answer, setAnswer] = useState<Answer>({ id: reviewFirst ? "review" : salesFirst ? "sales" : "shipping" });
   const [query, setQuery] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -52,7 +54,7 @@ export default function OperationsPanel({ brief, sales, restock, sample, salesFi
 
   function ask() {
     if (!query.trim()) return;
-    setAnswer(answerFor(query));
+    setAnswer(answerFor(query, !!review));
   }
 
   return (
@@ -108,6 +110,14 @@ export default function OperationsPanel({ brief, sales, restock, sample, salesFi
           </button>
         ))}
       </div>
+      {review && (
+        <button type="button" aria-pressed={answer.id === "review"} aria-controls="operations-answer"
+          onClick={() => { setAnswer({ id: "review" }); setQuery(""); }}
+          className="mt-2 w-full text-left px-3 py-3 rounded-xl border border-border-light hover:border-gold aria-pressed:border-burgundy aria-pressed:bg-cream text-burgundy text-sm">
+          <span className="font-medium">Compare SKU margins, giving and production</span>
+          <span className="text-xs block sm:inline sm:ml-3">Owner only</span>
+        </button>
+      )}
       <div aria-live="polite" aria-busy={pending} id="operations-answer" className="mt-5">
         {topic && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 mb-2">
@@ -123,6 +133,7 @@ export default function OperationsPanel({ brief, sales, restock, sample, salesFi
         {answer.id === "giving" && giving && <GivingAnswer giving={giving} />}
         {answer.id === "sales" && sales && <SalesAnswer sales={sales} period={answer.period ?? "week"}
           onPeriod={period => { setAnswer({ id: "sales", period }); setQuery(""); }} />}
+        {answer.id === "review" && review && <OwnerReview {...review} demo={brief.demo}/>}
         {answer.id === "demand" && <BuyingAnswer restock={restock} sample={sample}/>}
         {answer.id === "blocked" && (
           <p className="text-sm">Quick answers can only read reports. Nothing was changed or sent. Use the relevant store page to make changes.</p>

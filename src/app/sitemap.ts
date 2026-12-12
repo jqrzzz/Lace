@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Omit lastmod when we have no real revision timestamp. Generating a
   // sitemap or changing stock does not mean every page was edited today.
   const paths = [
-    "/", "/shop", "/traveler", "/traveler/contribute", ...EDITIONS.map(e => e.href),
+    "/", "/lookbook", "/craft", "/gift", "/design", "/impact", "/shop", "/traveler", "/traveler/contribute", ...EDITIONS.map(e => e.href),
     "/story", "/mission", "/journey", "/journal", "/centennial", "/founder", "/wholesale", "/press",
     "/faq", "/contact", "/returns", "/privacy", "/terms",
     ...(await listProducts()).map(p => "/product/" + encodeURIComponent(p.slug)),

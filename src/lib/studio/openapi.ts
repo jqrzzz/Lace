@@ -2,7 +2,7 @@ import { z } from "zod";
 import { REPORTS } from "./catalog";
 import type { StudioScope } from "./access-types";
 import { topics } from "./follow-ups-shared";
-import { reportSchemas } from "./report-schemas";
+import { reportSchemas, scenarioInputs } from "./report-schemas";
 
 // Never build the destination for authenticated Actions from Host or a
 // forwarded request header. In a preview the schema is deliberately inert.
@@ -32,9 +32,14 @@ export function actionSchema(scopes: StudioScope[], origin: string | null) {
   for (const report of REPORTS.filter(r => scopes.includes(r.scope))) {
     const schema = z.toJSONSchema(reportSchemas[report.name]);
     delete schema.$schema;
+    const parameters = report.scope === "finance" ? Object.entries(scenarioInputs.shape).map(([name, input]) => {
+      const schema = z.toJSONSchema(input.unwrap());
+      delete schema.$schema;
+      return { name, in: "query", required: false, schema };
+    }) : undefined;
     paths["/api/studio/v1/" + report.scope] = {
       get: {
-        operationId: report.name, summary: report.title, description: report.description,
+        operationId: report.name, summary: report.title, description: report.description, parameters,
         "x-openai-isConsequential": false, responses: responses(schema),
       },
     };

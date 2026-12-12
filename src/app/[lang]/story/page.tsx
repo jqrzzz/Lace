@@ -71,6 +71,7 @@ export default async function StoryPage({ params }: Props) {
             </p>
           </div>
           <div className={s.actions}>
+            <Link href="/craft" className={s.link}>{es ? "Visita el taller" : "Inside the workroom"}</Link>
             <Link href="/mission" className={s.link}>{es ? "Cómo regalamos velos" : "How we give"}</Link>
             <Link href="/centennial" className={s.link}>{es ? "Nuestra familia a través de los años" : "Our family timeline"}</Link>
           </div>

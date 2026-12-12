@@ -19,6 +19,11 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 | --- | --- |
 | [Español](http://localhost:3000/es) | Explore the four chapters of the family story. Switch languages on a product and check the selected shade, cart and passport. |
 | `/#collections` and `/#signature` | Compare prices across the lines and inspect the proposed champagne-gold rosette. |
+| `/craft` | Scroll through the illustrated workroom. At the end, play or pause the silent rosette film. Automatic playback respects reduced motion and data saving. |
+| `/lookbook?look=rosa-veil&color=Dusty+Rose` | Drag the seam between the portrait and a style detail or use the keyboard. Try the color in the cart. The close-up illustrates the pattern across shades. |
+| `/design` | Choose a motif and thread, add an inscription locally and print the concept. Traveler sketches cannot be ordered. |
+| `/gift` | Write and print a card. Applying its text to the cart makes it an order note. No card image is uploaded. |
+| `/impact` and `/contact?subject=church` | Filter the giving report by year and print it. Request veils for a church privately. With no database these are labeled examples and a local draft. |
 | `/traveler` | Rotate the globe or use **Find your church**. Choose a place, switch the embroidery at **See on the veil**, then copy the link or prepare a private suggestion. |
 | `/traveler#photographs` | Browse credited photographs from Mi Iglesia. Try the city from any photograph on a chalina. |
 | `/traveler/guadalajara` | Print a 4 × 6 inch keepsake, save the stamp or read the example giving story. |
@@ -46,7 +51,7 @@ English keeps the original URLs. Spanish starts at [`/es`](http://localhost:3000
 
 - Add translations for new catalog text in [catalog-i18n.ts](src/lib/catalog-i18n.ts). Text without an exact match appears as entered by the merchant. Keep the original color names and SKUs for stock and orders.
 - Add portraits and detail images in [public/images/shop](public/images/shop). Match the product slug and catalog color in [veil-images.ts](src/lib/veil-images.ts) and write descriptions in both languages. Check the shop card, quick view, product gallery and cart.
-- The portraits, stitch details and [family scenes](public/images/story) are generated illustrations. Verify the colors and lace against finished samples before using them for sales. The [family archive photograph](public/images/founders.jpeg) is shown separately.
+- The portraits, [campaign scenes](public/images/craft), stitch details and [family scenes](public/images/story) are generated illustrations. Verify the colors and lace against finished samples before using them for sales. The [family archive photograph](public/images/founders.jpeg) is shown separately.
 
 ## A working day in the store
 
@@ -60,6 +65,10 @@ In a local preview, [open the admin overview](http://localhost:3000/admin). The 
 | Pack a batch | `/admin/shipping` | Select ready orders. Print a pick list, price-free packing slips or an address sheet. Enter tracking and confirm each handoff separately. |
 | Review a sale | `/admin/orders?status=to-ship` | Start with the oldest paid or processing order. Search by name, order number, email or tracking number. Verify the recipient, note and quantities. **Print packing slip** omits prices. Older orders can lack a recipient name and require verification. |
 | Check stock | `/admin/inventory` | Search by SKU. Inspect movements, check the low-stock list and review any paid orders on hold. Only the owner can assign missing units. |
+| Plan production | `/admin/production` | Compare quotes, approve samples and track batches and inspections. See the [production guide](PRODUCTION.md). |
+| Plan campaigns | `/admin/marketing` | Review bilingual campaigns and export approved copy. [Customer reminders](MARKETING.md) also appear in Follow-ups. |
+| Confirm giving | `/admin/mission` | Check evidence privately and review the release separately. See [delivery reporting](OPERATIONS.md#delivery-reporting). |
+| Review pricing and workload | `/admin/chat?quick=review` | Owners can compare estimated contribution at trial prices, inspect the giving and production queues and prepare a follow-up. |
 | Compare sourcing | `/admin/sourcing` | Owners can test a batch, inspect references, download a supplier request or save a trial in one browser tab. Use the [costing notes](TRAVELER.md#costing-one-production-run) to read the projection. |
 | Order supplies | `/admin/purchasing` | Add a supplier, print an order and record delivery. A confirmed receipt adds the ordered units once. |
 | Plan a price | `/admin/margins` | Compare direct costs and gift commitments with a trial retail price. Save private estimates by color. |
@@ -90,7 +99,7 @@ The tests cover the edition assets, passport recovery, consent and inbox filteri
 
 Use a staging project and test credentials first. Keep secrets in untracked `.env.local` or the host's environment settings. Set `NEXT_PUBLIC_SITE_URL` to the intended origin before building. Rebuild when changing any public variable.
 
-1. **Database and access.** For a new Supabase project, review and apply [migrations 0001 through 0019](supabase/migrations) in order. Review the seed data before using it. For an existing database, check the applied history first. Expose the `lace` schema in the Data API, configure Auth redirect URLs, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`.
+1. **Database and access.** For a new Supabase project, review and apply [migrations 0001 through 0023](supabase/migrations) in order. Review the seed data before using it. For an existing database, check the applied history first. Expose the `lace` schema in the Data API, configure Auth redirect URLs, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`.
 2. **Owner.** Set `LACE_OWNER_EMAIL` before the owner's first verified sign-in. Check every owner and staff link in `lace.app_users` against Supabase Auth, particularly any first visitor promoted by older versions. The setting does not rewrite existing roles. Test that an unrelated signed-in account cannot read the inbox.
 3. **Messages.** Confirm the studio controls `hello@lacebylaluz.com`. Configure `RESEND_API_KEY` with a verified `LACE_FROM_EMAIL` for notifications and replies. See the example environment file for sender name and reply-to overrides. With just Supabase, staff can receive submissions and save drafts. With just Resend, submissions go to the support mailbox. With neither, the visitor must send the prepared email themselves.
 4. **Checkout.** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Register `/api/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `payment_intent.payment_failed`, `refund.created` and `refund.updated`. The server checks the live catalog, variant stock and prices before starting a session. Shipping is US only and costs $5.99 below a $75 subtotal. Confirm both shipping tiers, delayed payment, webhook retries, gift notes and the resulting order and matching gift records in staging.
@@ -99,6 +108,6 @@ Use a staging project and test credentials first. Keep secrets in untracked `.en
 ## Before accepting orders
 
 - Verify inventory, images, margins, shipping promises, returns and gift commitments. Traveler designs stay in preview until the studio approves samples and creates real catalog variants. The Journey map currently illustrates example records.
-- Apply all outstanding migrations through 0019 before deploying this version. A checkout session does not reserve units. A confirmed payment writes the order, items, gift commitment and available stock deductions together. Inventory holds block shipment until an owner resolves them. Run the [fulfillment review](supabase/checks/fulfillment-review.sql) for older sales. Compare Stripe with order and gift records before launch.
+- Apply all outstanding migrations through 0023 before deploying this version. A checkout session does not reserve units. A confirmed payment writes the order, items, gift commitment and available stock deductions together. Inventory holds block shipment until an owner resolves them. Run the [fulfillment review](supabase/checks/fulfillment-review.sql) for older sales. Compare Stripe with order and gift records before launch.
 - Run a full staging purchase, refund and contributor round trip. Verify mail delivery to a controlled address and make sure private submissions stay out of public pages and assistant drafting.
 - The [May 2026 audit](AUDIT.md) is a historical snapshot. Recheck the specific finding against current code and provider configuration before relying on it.

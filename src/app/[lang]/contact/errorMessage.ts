@@ -3,6 +3,10 @@ import { SUPPORT_EMAIL } from "@/app/api/contact/message";
 // The two forms use the same English API. Translate only its known validation
 // responses, and keep server details out of the public error message.
 const validation = new Map([
+  ["Use the church request form and include only the requested details.", "Usa el formulario de solicitudes para iglesias e incluye solo los datos solicitados."],
+  ["Include only the church name, city and country. Leave out addresses and contacts.", "Incluye solo el nombre de la iglesia, la ciudad y el país. Omite direcciones y datos de contacto."],
+  ["Enter a whole number of veils greater than zero.", "Escribe un número entero de velos mayor que cero."],
+  ["We couldn’t save your request. Please try again later.", "No pudimos guardar tu solicitud. Inténtalo más tarde."],
   ["Please fill in the form.", "Completa el formulario."],
   ["Please share your name in up to 120 characters.", "Escribe tu nombre en un máximo de 120 caracteres."],
   ["Please share a valid email address.", "Escribe una dirección de correo válida."],

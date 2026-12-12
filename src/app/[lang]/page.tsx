@@ -55,7 +55,9 @@ export default async function HomePage({ params }: Props) {
         </section>
       )}
       <CityPreview lang={lang} />
-      <AtelierStory />
+      <div id="atelier">
+        <AtelierStory />
+      </div>
       <section className="studio-width story-block pt-14 md:pt-24">
         <figure>
           <Image src="/images/founders.jpeg" width={1093} height={1457} sizes="(max-width: 720px) 90vw, 42vw"
@@ -70,6 +72,7 @@ export default async function HomePage({ params }: Props) {
           <div className="flex gap-7 flex-wrap">
             <Link className="studio-link" href="/story">{es ? "Conoce a la familia" : "Meet our family"}</Link>
             <Link className="studio-link" href="/mission">{es ? "Nuestra misión" : "How giving works"}</Link>
+            <Link className="studio-link" href="/impact">{es ? "Informe de entregas" : "Giving report"}</Link>
           </div>
         </div>
       </section>

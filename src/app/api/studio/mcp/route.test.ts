@@ -5,17 +5,17 @@ import { DELETE, GET, POST } from "./route";
 
 // Exercise the actual report catalog, schemas, projection and MCP SDK. Only
 // credential checks and source reads are replaced by deterministic fixtures.
-const { authorize, connected, sales, operations, restock } = vi.hoisted(() => ({
-  authorize: vi.fn(), connected: vi.fn(), sales: vi.fn(), operations: vi.fn(), restock: vi.fn(),
+const { authorize, connected, sales, operations, restock, rpc } = vi.hoisted(() => ({
+  authorize: vi.fn(), rpc: vi.fn(), connected: vi.fn(), sales: vi.fn(), operations: vi.fn(), restock: vi.fn(),
 }));
 vi.mock("@/lib/studio/access", () => ({ authorizeStudio: authorize }));
-vi.mock("@/lib/db", () => ({ isLaceDbConfigured: connected }));
+vi.mock("@/lib/db", () => ({ isLaceDbConfigured: connected, getLaceDb: () => ({ rpc }) }));
 vi.mock("@/lib/lace/overview", () => ({ getSalesReport: sales, getWorkCounts: async () => null }));
 vi.mock("@/lib/lace/operations-brief", () => ({ getOperationsBrief: operations }));
 vi.mock("@/lib/lace/replenishment-data", () => ({ getRestockPlan: restock }));
 
 function noReads() {
-  for (const read of [operations, sales, restock]) expect(read).not.toHaveBeenCalled();
+  for (const read of [operations, sales, restock, rpc]) expect(read).not.toHaveBeenCalled();
 }
 
 const url = new URL("https://store.example/api/studio/mcp");
@@ -82,13 +82,41 @@ describe("Studio MCP transport", () => {
     }
   });
 
+  it("applies only authorized price trials and strips private source fields from both tools", async () => {
+    allow("finance", "workflow");
+    const discovered = (await (await post(list)).json()).result.tools;
+    expect(discovered).toMatchObject([
+      { name: "margin_scenarios", inputSchema: { properties: {
+        trialCents: { type: "integer", minimum: 1 }, sku: { type: "string" },
+      } } },
+      { name: "workflow_snapshot", annotations: { readOnlyHint: true } },
+    ]);
+    for (const args of [{ trialCents: -1 }, { trialCents: "7500" }, { sku: "X 01" }, { email: true }]) {
+      expect((await (await post(call("margin_scenarios", args))).json()).result.isError).toBe(true);
+    }
+    noReads();
+    rpc.mockResolvedValueOnce({ data: [{
+      sku: "LL-01", retailCents: 7400, conflict: false,
+      costs: { supply_cents: 1300, labor_cents: 800, packaging_cents: 150, postage_cents: 700,
+        gift_cents: 1200, fixed_fee_cents: 30, fee_bps: 290, target_bps: 4300 },
+    }] }).mockResolvedValueOnce({ data: {
+      gifts: { pending: 1, allocated: 0, shipped: 0, delivered: 2, community: "private" },
+      runs: { sample: 4, approved: 1, cutting: 0, inspected: 0, cancelled: 0, notes: "private" },
+    } });
+    const trial = (await (await post(call("margin_scenarios", { sku: "LL-01", trialCents: 7500 }))).json()).result;
+    expect(trial.structuredContent.items).toMatchObject([{ changeCents: -485, trial: { shippingCents: 0 } }]);
+    const stages = (await (await post(call("workflow_snapshot"))).json()).result;
+    expect(stages.structuredContent).toMatchObject({ gifts: { delivered: 2 }, runs: { sample: 4 } });
+    expect(JSON.stringify([trial, stages])).not.toMatch(/private|community|notes|_cents|costs/);
+  });
+
   it("checks permissions again on invocation and cannot queue drafts", async () => {
     allow("restock", "drafts");
     const listed = await post(list);
     expect(listed.headers.get("cache-control")).toContain("no-store");
     expect((await listed.json()).result.tools.map((t: {name: string}) => t.name)).toEqual(["restock_plan"]);
     allow("operations", "drafts");
-    for (const name of ["restock_plan", "sales_snapshot", "drafts", "unknown"]) {
+    for (const name of ["restock_plan", "sales_snapshot", "drafts", "unknown", "margin_scenarios", "workflow_snapshot"]) {
       const response = await post(call(name));
       expect((await response.json()).result.isError).toBe(true);
     }

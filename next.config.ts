@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 // Serve both languages from [lang] while preserving existing English URLs.
 // Explicit storefront routes leave /api, /admin, metadata and assets untouched.
 const routes = [
-  "/shop", "/product/:path*", "/traveler/:path*", "/journal/:path*",
+  "/craft/:path*", "/lookbook/:path*", "/gift/:path*", "/design/:path*", "/impact/:path*", "/shop", "/product/:path*", "/traveler/:path*", "/journal/:path*",
   "/story", "/founder", "/mission", "/journey", "/centennial", "/faq",
   "/contact", "/press", "/returns", "/wholesale", "/privacy", "/terms",
   "/login", "/cart", "/order/:path*", "/account/:path*",

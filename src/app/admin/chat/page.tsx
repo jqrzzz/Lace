@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, Cable } from "lucide-react";
 import VelaAvatar from "@/components/ui/VelaAvatar";
 import { getAdminActorFromCookies } from "@/lib/admin-auth";
 import { getConsoleModel } from "@/lib/agent/model-config";
+import { marginInputs, workflow } from "@/lib/studio/insights";
 import { getLaceDb } from "@/lib/db";
 import { getOperationsBrief } from "@/lib/lace/operations-brief";
 import { getRestockPlan, getRestockSnapshot } from "@/lib/lace/replenishment-data";
@@ -56,12 +57,16 @@ export default async function ChatPage({
     );
   }
 
-  const [history, brief, report, restock, sample] = await Promise.all([
+  // Keep the private cost cards out of shared conversations and model tools.
+  const owner = !live || (actor?.role === "owner" && actor.id !== "demo");
+  const [history, brief, report, restock, sample, margins, stages] = await Promise.all([
     live ? listSessions() : [],
     getOperationsBrief({ allowDemo: !live }),
     getSalesReport().catch(() => null),
     live ? getRestockPlan().catch(() => null) : null,
     live ? null : getRestockSnapshot({ allowDemo: true }).catch(() => null),
+    owner ? marginInputs(!live).catch(() => null) : null,
+    owner ? workflow(!live).catch(() => null) : null,
   ]);
   if (brief.demo === live) throw new Error("Could not verify the source of the studio records.");
   const sessions = history.filter(session => session.channel === "console");
@@ -82,7 +87,9 @@ export default async function ChatPage({
   ]) : [[], {}];
   const showChat = Boolean(enabled || active || prefill);
   const salesFirst = params.quick === "sales";
-  const quick = <OperationsPanel key={salesFirst ? "sales" : "shipping"} brief={brief} sales={report}
+  const reviewFirst = owner && params.quick === "review";
+  const quick = <OperationsPanel key={reviewFirst ? "review" : salesFirst ? "sales" : "shipping"}
+    reviewFirst={reviewFirst} review={owner ? { margins, stages } : undefined} brief={brief} sales={report}
     salesFirst={salesFirst} restock={restock?.demo === false ? restock : null} sample={sample?.demo ? sample : null} />;
 
   return (
@@ -110,9 +117,9 @@ export default async function ChatPage({
         </div>
       </header>
       {showChat ? (
-        <details className="group" open={salesFirst}>
+        <details className="group" open={salesFirst || reviewFirst}>
           <summary className="cursor-pointer text-sm text-burgundy py-1 group-open:mb-3">
-            Quick answers · Shipping, inventory, giving and sales
+            Quick answers · Shipping, inventory, giving and sales{owner && ", plus private projections"}
           </summary>
           {quick}
         </details>

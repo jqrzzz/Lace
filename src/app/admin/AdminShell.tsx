@@ -18,6 +18,8 @@ import {
   Menu,
   ScrollText,
   Scissors,
+  Spool,
+  CalendarDays,
   Search,
   Settings,
   ShieldCheck,
@@ -62,12 +64,14 @@ const NAV: NavItem[][] = [
   ],
   [
     { href: "/admin/sourcing", label: "Sourcing", icon: Scissors, ownerOnly: true },
+    { href: "/admin/production", label: "Production", icon: Spool, ownerOnly: true },
     { href: "/admin/purchasing", label: "Purchasing", icon: ShoppingCart, ownerOnly: true },
     { href: "/admin/margins", label: "Margins", icon: Calculator, ownerOnly: true },
     { href: "/admin/books", label: "Books", icon: BookOpenCheck, ownerOnly: true },
   ],
   [
     { href: "/admin/chat", label: "Ask Vela", icon: Sparkles },
+    { href: "/admin/marketing", label: "Marketing", icon: CalendarDays, ownerOnly: true },
     { href: "/admin/playbooks", label: "Playbooks", icon: BookOpen },
     { href: "/admin/connections", label: "AI & connections", icon: Cable, ownerOnly: true },
     { href: "/admin/audit", label: "Activity", icon: ScrollText },

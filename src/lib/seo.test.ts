@@ -112,7 +112,7 @@ describe("Crawler discovery", () => {
       expect(entries.find(item => item.url === es)?.alternates?.languages).toEqual(languages);
     }
     const paths = [
-      "/", "/shop", "/traveler", "/traveler/contribute", "/journal", "/story", "/mission", "/journey",
+      "/", "/craft", "/lookbook", "/gift", "/design", "/impact", "/shop", "/traveler", "/traveler/contribute", "/journal", "/story", "/mission", "/journey",
       "/faq", "/contact", "/centennial", "/privacy", "/terms", "/returns", "/wholesale", "/press", "/founder",
       ...PRODUCTS.map(product => "/product/" + product.slug),
       ...JOURNAL_POSTS.map(post => "/journal/" + post.slug),

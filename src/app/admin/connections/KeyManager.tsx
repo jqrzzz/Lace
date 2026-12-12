@@ -11,6 +11,8 @@ const permissions: Record<StudioScope, [string, string]> = {
   operations: ["Operations", "Read packing, inbox, approval, stock and giving counts."],
   restock: ["Restock", "Read quantities and restock suggestions."],
   sales: ["Sales", "Read sales totals and trends."],
+  finance: ["Private contribution", "Read SKU estimates and simulate prices. Can reveal cost information."],
+  workflow: ["Giving and production", "Read counts by stage, without private notes or recipients."],
   drafts: ["Follow-up drafts", "Submit suggestions for owner review."],
 };
 const primary = "inline-flex items-center justify-center gap-2 text-sm rounded-xl py-2.5 px-4 bg-burgundy hover:bg-burgundy/90 text-white disabled:opacity-50";

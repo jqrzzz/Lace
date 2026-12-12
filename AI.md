@@ -4,6 +4,7 @@ Use [Ask Vela](http://localhost:3000/admin/chat) to check the studio and [AI & c
 
 | What you want | Where to start | What it needs |
 | --- | --- | --- |
+| Compare prices and check gift or batch stages | [Ask Vela → Owner review](http://localhost:3000/admin/chat?quick=review) | Owner access only. No model key |
 | Ask what needs packing or what to restock | Ask Vela → Quick answers | Existing studio reports. No model key |
 | Share a snapshot with ChatGPT | AI & connections → Prepare a brief | An owner can review and copy the selected figures |
 | Draft with store context in Vela | Playbooks → Review in chat | Signed-in staff or owner, a connected store and a model API account |
@@ -19,9 +20,17 @@ Use [Ask Vela](http://localhost:3000/admin/chat) to check the studio and [AI & c
 
 The disconnected preview uses fictional figures. Quick answers and the planner reflect sample purchase receipts in this browser. Exports use the initial fixtures. Sample keys grant no access, schemas use an inactive example host and chat prompts can be copied or edited. No live store is connected in this mode.
 
+### Review prices and studio work privately
+
+In **Ask Vela → Quick answers**, owners can ask “Which SKU has the highest contribution?” or open **Compare SKU margins, giving and production**. Choose a SKU and try a different retail price in dollars. Current retail comes from the active product. The estimate subtracts materials, labor, packaging, postage, one matched gift including delivery, and payment fees from the amount collected. The fee applies to retail plus shipping. Margin is contribution divided by that amount. Estimates exclude overhead, tax, discounts and returns. Use the books for realized profit. A trial stays in the tab and never changes a product.
+
+Try $74.99 and $75.00 on the same SKU. US standard customer shipping drops from $5.99 to zero at $75.00. The studio still pays outbound postage, so the higher price can yield a smaller contribution. In the live store, save each SKU’s costs and target in **Margins**. Missing cards and conflicting variant prices are excluded from the estimates and counted. Sample comparisons use the starting sourcing examples. Sample stage counts omit browser edits.
+
+The same review distinguishes veils pending a match, allocated, in transit and delivered. Check the private ledger for evidence and consent separately. Production counts measure batches. Open a purchasing, production, marketing or giving starter to edit a private reminder. **Save task** adds it to the owner’s list. **Request a veil sample** and **Bilingual veil launch** in Playbooks open editable prompts. Their first AI turn has no tools. Nothing contacts suppliers, approves batches or publishes copy.
+
 ## Connect the live store
 
-Review the [staging checklist](OPERATIONS.md) first. Apply missing [database migrations](supabase/migrations) in order through 0019. A project at 0016 needs 0017 for replenishment, 0018 for access keys and 0019 for follow-ups. Check Supabase Auth, owner roles, grants and the exposed `lace` schema. Use PostgreSQL 15 or later. Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS origin before building. Use the bare host without a path or credentials. Verify that it belongs to the store. Keep the service role key on the server.
+Review the [staging checklist](OPERATIONS.md) first. Apply missing [database migrations](supabase/migrations) in order through at least 0022 for these reports. A project at 0019 needs 0020 for mission impact, 0021 for production and 0022 for studio insights. Apply subsequent migrations for the rest of the studio. Check Supabase Auth, owner roles, grants and the exposed `lace` schema. Use PostgreSQL 15 or later. Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS origin before building. Use the bare host without a path or credentials. Verify that it belongs to the store. Keep the service role key on the server.
 
 ### Optional model for Vela
 
@@ -51,27 +60,35 @@ If console selection is blank, an existing Anthropic key takes priority over an 
 2. Choose **Set up a matching key**. Review the checked permissions, pick an expiration and give the key a recognizable name. Create it and copy the secret once. Keep it out of prompts, code, URLs and screenshots.
 3. In the [GPT editor](https://chatgpt.com/gpts/editor), create a private GPT and add an Action. Use API Key authentication with the Bearer type. Paste only the studio key in the authentication field. Never use a Supabase, Stripe or model key here.
 4. Import the **OpenAPI 3.1 schema** using the studio’s copied URL or paste the downloaded JSON. Check the server domain and operation names. Copy **Suggested GPT instructions** into the GPT’s instructions. Save with access restricted to you. Anyone who can use the GPT could exercise the shared key’s permissions.
-5. Ask “How many orders await shipment? How many of the oldest were checked?” Compare the answer with Shipping. With all read permissions, try “Compare both sales periods and give me three buying priorities. Explain what is already on order.”
+5. Ask “How many orders await shipment? How many of the oldest were checked?” Compare the answer with Shipping. With sales and restock permissions, try “Compare both sales periods and give me three buying priorities. Explain what is already on order.”
 6. If you chose drafts, ask “Show me a proposed stock reminder to verify delivery dates. Wait for confirmation.” Once confirmed, check **Follow-ups → Needs review** in Lace. You can accept the suggestion into your list or dismiss it. A suggestion never issues a refund, modifies orders, places a purchase, alters inventory or sends a message.
+
+For a private finance review, select **SKU contribution** explicitly on both the key and schema. Ask “Compare our top projected contributions at current prices with a $75 trial. Show shipping, excluded SKUs and assumptions.” With **Giving and production**, try “Count gift veils still owed and show production stages separately.” Existing keys gain neither read. Finance and workflow are excluded from regular staff model tools and the default schema. The Vela owner review runs locally and keeps these figures out of shared staff transcripts.
 
 Keep the GPT private. Confirm your plan and workspace allow Actions and can reach the HTTPS domain. A login wall or personal development preview can prevent server-to-server calls. To rotate, create a replacement, update the authentication field, verify it and revoke the old key. Revoke a lost key immediately. Key metadata shows last use and expiration. A revoked key cannot read fresh data. Revocation does not erase previous exports or replies.
 
 ## Interface for other tools
 
-Each key belongs to one owner, has 1–90 days of validity and allows 60 requests per minute, including discovery. The database stores a SHA-256 digest of the high-entropy secret. Demoting the owner or changing the linked Auth account revokes their keys. Supply `Authorization: Bearer <studio-key>` from your server-side secret manager. Do not put it in the URL. Reads have no request parameters.
+Each key belongs to one owner, has 1–90 days of validity and allows 60 requests per minute, including discovery. The database stores a SHA-256 digest of the high-entropy secret. Demoting the owner or changing the linked Auth account revokes their keys. Supply `Authorization: Bearer <studio-key>` from your server-side secret manager. Do not put it in the URL. Only finance accepts optional read parameters.
 
 | Permission | REST path under `/api/studio/v1` | MCP tool | Contents |
 | --- | --- | --- | --- |
 | operations | GET `/operations` | `operations_brief` | Aggregate shipping, stock, inbox, approval and giving counts. The packing check samples up to five oldest orders |
 | sales | GET `/sales` | `sales_snapshot` | Two seven-day periods in USD cents. Orders placed cover all statuses. Sales sum paid, processing, shipped and delivered orders with shipping and tax. Today may be incomplete |
 | restock | GET `/restock` | `restock_plan` | Suggested totals and up to ten priorities by SKU. Check `truncated` and `unmatchedHolds` |
+| finance | GET `/finance` | `margin_scenarios` | Private contribution projections in USD cents. Optional `sku` and `trialCents` |
+| workflow | GET `/workflow` | `workflow_snapshot` | Gift veils by ledger stage and batch counts by production stage |
 | drafts | POST `/drafts` | Unavailable | One private review suggestion |
+
+Use `GET /api/studio/v1/finance?sku=LL-01&trialCents=7500` or MCP arguments `{"sku":"LL-01","trialCents":7500}`, substituting a real active SKU. Omit `sku` to compare all active variants. The SKU match ignores case. `trialCents` must be an integer from 1 to 99,999,999. Omit it for current pricing alone. Avoid logging query strings. Check `matchedSkus`, `missingCosts`, `priceIssues` and `projectedSkus` for coverage. The report returns the ten highest per-order contributions ranked at trial retail when supplied, otherwise current retail. `belowGoal` counts all projections on that basis. Divide `marginBps` by 100 for percent. A positive `changeCents` indicates higher contribution on one sale, without predicting future sales volume.
+
+**Keep finance access narrow.** The response omits raw cost cards. Prices and contribution together reveal sensitive cost information. Share only with trusted recipients and avoid supplier prompts or shared staff chat.
 
 Reports omit names, addresses, order numbers, message text, supplier costs and contributor stories. Keep SKUs free of personal information. Honor `asOf`, null sections and incomplete periods. Never infer zero from an unavailable report. Keep profit and settlement calculations in the books and payment system.
 
 **MCP** uses stateless Streamable HTTP at `/api/studio/mcp` with a manually configured Bearer header. Use POST, `Content-Type: application/json` and `Accept: application/json, text/event-stream`. Initialize the client, list tools and call a permitted report with an empty object. Only granted read tools appear. Send one request at a time, without a browser Origin or with the configured site Origin. There is no standalone event stream, OAuth discovery or automatic ChatGPT installation. Use the GPT Action path above for ChatGPT.
 
-**OpenAPI** at `/api/studio/openapi.json` documents all three reads. Select paths with `?scopes=operations,restock,sales,drafts`. Schema selection changes discovery only. The server checks actual key permissions on each call. The optional draft operation requests confirmation in ChatGPT. Other clients should also ask before submitting. All suggestions wait for review in Lace.
+**OpenAPI** at `/api/studio/openapi.json` defaults to operations, restock and sales. Select explicit paths with `?scopes=operations,restock,sales,finance,workflow,drafts`. Schema selection changes discovery only. The server checks actual key permissions on each call. The optional draft operation requests confirmation in ChatGPT. Other clients should also ask before submitting. All suggestions wait for review in Lace.
 
 Example draft body
 
@@ -84,7 +101,7 @@ Example draft body
 }
 ```
 
-Use a new unique request ID for each proposal. On a network retry send the identical ID and content with the same key. A duplicate returns the existing ID and `duplicate: true`. A conflicting retry returns 409. Valid topics are `stock`, `partner`, `traveler`, `customer` and `other`. Optional `dueOn` uses YYYY-MM-DD. Keep drafts anonymous and leave out personal stories, contact information and credentials.
+Use a new unique request ID for each proposal. On a network retry send the identical ID and content with the same key. A duplicate returns the existing ID and `duplicate: true`. A conflicting retry returns 409. Valid topics are `stock`, `partner`, `traveler`, `customer`, `purchasing`, `production`, `marketing`, `giving` and `other`. Optional `dueOn` uses YYYY-MM-DD. Keep drafts anonymous and leave out personal stories, contact information and credentials.
 
 Check 401 for missing, expired or revoked keys, 403 for missing permission or a rejected MCP origin, 429 for rate limits and 503 for unavailable data. Respect `Retry-After`. Requests with JSON bodies are capped at 16 KiB on the connector. Avoid logging authorization headers and report content.
 

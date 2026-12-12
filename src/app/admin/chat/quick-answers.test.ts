@@ -3,6 +3,12 @@ import { answerFor } from "./quick-answers";
 import { proposalLabel, transcriptMessage } from "./session-view";
 
 describe("Local questions", () => {
+  it("recognizes private review questions only for owners and preserves write blocking", () => {
+    expect(answerFor("Which SKU is most profitable?", true)).toEqual({ id: "review" });
+    expect(answerFor("How many gifts in transit?", true)).toEqual({ id: "review" });
+    expect(answerFor("Show production")).toEqual({ id: "help" });
+    expect(answerFor("Change retail to $75", true)).toEqual({ id: "blocked" });
+  });
   it.each([
     ["What needs packing?", "shipping"],
     ["Orders ready to ship?", "shipping"],

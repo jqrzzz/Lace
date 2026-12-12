@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/agent/turn/route";
 import { createApproval } from "@/lib/agent/store";
-import { getInboxMessageWithContext, getInboxPage, INBOX_PAGE_SIZE, listInbox } from "./queries";
+import { canDraftWithVela, getInboxMessageWithContext, getInboxPage, INBOX_PAGE_SIZE, listInbox } from "./queries";
 
 vi.mock("@/lib/admin-auth", () => ({
   getAdminActor: async () => ({ role: "owner" }),
@@ -17,6 +17,7 @@ vi.mock("@/lib/agent/store", () => ({
 }));
 
 const contribution = { id: "private", tags: ["traveler", "story"], message: "Private story" };
+const church = { id: "request", tags: ["church-request"], message: "Church needing veils" };
 const ordinary = { id: "general", tags: [], message: "Product question" };
 const calls: URLSearchParams[] = [];
 const modelRequests: string[] = [];
@@ -44,8 +45,8 @@ beforeEach(() => {
     calls.push(params);
     const tags = params.get("tags");
     const travelerOnly = tags === "cs.{traveler}";
-    const generalOnly = tags === "not.cs.{traveler}";
-    const rows = travelerOnly ? [contribution] : generalOnly ? [ordinary] : [ordinary, contribution];
+    const generalOnly = tags === "not.cs.{traveler}" && params.getAll("tags").includes("not.cs.{church-request}");
+    const rows = travelerOnly ? [contribution] : generalOnly ? [ordinary] : [ordinary, contribution, church];
     const id = params.get("id");
     const data = id ? rows.filter((row) => id === "eq." + row.id) : rows;
     return new Response(init.method === "HEAD" ? null : JSON.stringify(data), {
@@ -64,7 +65,7 @@ describe("Traveler inbox", () => {
   it("reports exact counts independently of the visible page", async () => {
     const page = await getInboxPage(false, 1);
     expect(page).toMatchObject({ total: 1500, travelerCount: 39, demo: false });
-    expect(page.messages).toHaveLength(2);
+    expect(page.messages).toHaveLength(3);
   });
 
   it("filters in the database before paginating", async () => {
@@ -89,6 +90,13 @@ describe("Traveler inbox", () => {
     expect(calls[1].get("status")).toBe("eq.new");
   });
 
+  it("keeps church requests in the private studio inbox only", async () => {
+    expect(await getInboxMessageWithContext("request")).toMatchObject({ ...church, customer: null });
+    expect(calls).toHaveLength(1);
+    expect(await listInbox(undefined, "request", 8)).toEqual([]);
+    expect(await canDraftWithVela("request")).toBe(false);
+  });
+
   it("filters a selected message by ID in the database and still excludes Traveler notes", async () => {
     expect(await listInbox(undefined, "general", 8)).toEqual([ordinary]);
     expect(calls[0].get("id")).toBe("eq.general");
@@ -104,6 +112,7 @@ describe("Traveler inbox", () => {
     expect(response.status).toBe(200);
     expect(modelRequests[1]).toContain(ordinary.message);
     expect(modelRequests[1]).not.toContain(contribution.message);
+    expect(modelRequests[1]).not.toContain(church.message);
     expect(modelRequests[1]).toContain("unavailable for AI drafting");
     expect(createApproval).not.toHaveBeenCalled();
   });

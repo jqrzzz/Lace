@@ -70,3 +70,16 @@ it("handles validation, throttling and delivery errors in Spanish", () => {
   expect(contactErrorEs(undefined, 429)).toContain("minutos");
   expect(contactErrorEs("delivery failure", 503)).toContain(SUPPORT_EMAIL);
 });
+
+it.each(locales)("offers private church intake in %s", async lang => {
+  email.mockReturnValue(true);
+  const html = await render(lang, "church");
+  expect(html).toContain('value="Church veil request" selected=""');
+  expect(html).toContain(lang === "es" ? "Preparar borrador" : "Prepare email draft");
+  for (const key of ["church", "city", "country", "name", "email", "quantity", "consent"]) {
+    expect(html).toContain('name="' + key + '"');
+  }
+  expect(html).not.toContain('name="message"');
+  db.mockReturnValue(true);
+  expect(await render(lang, "church")).toContain(lang === "es" ? "Enviar solicitud" : "Send request");
+});

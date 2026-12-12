@@ -4,7 +4,9 @@ import { getRestockPlan } from "@/lib/lace/replenishment-data";
 import { getSalesReport, getWorkCounts } from "@/lib/lace/overview";
 import { salesTotals, validateDays, type SalesDay } from "@/lib/lace/sales-report";
 import type { ReportName } from "./catalog";
-import { reportSchemas } from "./report-schemas";
+import { contributions, type Scenario } from "./contribution";
+import { marginInputs, workflow } from "./insights";
+import { reportSchemas, scenarioInputs } from "./report-schemas";
 
 export { REPORTS, type ReportName } from "./catalog";
 
@@ -44,12 +46,17 @@ async function sales(demo: boolean) {
 }
 
 // Only the owner's explicit, on-screen preview can opt into sample reports.
-export async function readStudioReport(name: ReportName, { allowDemo = false } = {}) {
+export async function readStudioReport(name: ReportName, { allowDemo = false, scenario = {} }: {
+  allowDemo?: boolean; scenario?: Scenario;
+} = {}) {
   const demo = !isLaceDbConfigured();
   if (demo && !allowDemo) throw new Error("A live store is required.");
   const payload = name === "operations_brief" ? await operations(demo)
     : name === "sales_snapshot" ? await sales(demo)
-    : name === "restock_plan" ? await getRestockPlan({ allowDemo: demo }) : null;
+    : name === "restock_plan" ? await getRestockPlan({ allowDemo: demo })
+    : name === "workflow_snapshot" ? { demo, asOf: new Date().toISOString(), ...await workflow(demo) }
+    : name === "margin_scenarios" ? { demo, asOf: new Date().toISOString(),
+      ...contributions(await marginInputs(demo), scenarioInputs.parse(scenario)) } : null;
   const result = reportSchemas[name].safeParse(payload);
   if (!result.success || result.data.demo !== demo) throw new Error("Could not verify the requested report.");
   return result.data;

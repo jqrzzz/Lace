@@ -648,7 +648,7 @@ export async function getCustomerFull(
   const { data: msgRows } = await db
     .from("contact_messages")
     .select("id, subject, message, status, created_at")
-    .not("tags", "cs", "{traveler}")
+    .not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}")
     .eq("email", c.email)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -705,11 +705,11 @@ export async function listInbox(status?: InboxStatus, messageId?: string, limit?
   const db = getLaceDb();
   if (!db) {
     const rows = await listInboxStore();
-    return rows.filter((m) => !m.tags?.includes("traveler") && (!messageId || messageId === m.id) &&
+    return rows.filter((m) => !(m.tags?.includes("traveler") || m.tags?.includes("church-request")) && (!messageId || messageId === m.id) &&
       (!status || m.status === status)).slice(0, limit ?? rows.length);
   }
   const query = db.from("contact_messages").select(INBOX_COLUMNS)
-    .not("tags", "cs", "{traveler}").order("created_at", { ascending: false });
+    .not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}").order("created_at", { ascending: false });
   if (status) query.eq("status", status);
   if (messageId) query.eq("id", messageId);
   if (limit) query.limit(limit);
@@ -724,7 +724,7 @@ export async function canDraftWithVela(id: unknown): Promise<boolean> {
   const db = getLaceDb();
   if (!db) return (await listInbox()).some((m) => m.id === id);
   const { data, error } = await db.from("contact_messages").select("id")
-    .eq("id", id).not("tags", "cs", "{traveler}").maybeSingle();
+    .eq("id", id).not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}").maybeSingle();
   return !error && !!data;
 }
 
@@ -782,7 +782,7 @@ export async function getInboxMessageWithContext(
     return null;
   }
   const m = msgRow as InboxDetailDbRow;
-  if (m.tags?.includes("traveler")) return { ...m, customer: null };
+  if ((m.tags?.includes("traveler") || m.tags?.includes("church-request"))) return { ...m, customer: null };
 
   // Best-effort customer lookup by email (citext, so case-insensitive).
   const { data: cRow } = await db

@@ -10,7 +10,7 @@ export default function useGiftUpdate(id: string) {
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
 
-  function save(action: "assign" | "mark-delivered", body: Record<string, string | undefined>) {
+  function save(action: "assign" | "mark-delivered" | "review", body: Record<string, string | number | undefined>) {
     if (pending || done) return;
     setError("");
     startTransition(async () => {

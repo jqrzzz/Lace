@@ -136,7 +136,7 @@ describe("Studio authentication", () => {
       if (scope === "operations") expect(result.ok).toBe(true);
       else expect(result).toEqual({ ok: false, status: 403 });
     }
-    expect(rpc).toHaveBeenCalledTimes(5);
+    expect(rpc).toHaveBeenCalledTimes(1 + studioScopes.length);
     expect(rpc).toHaveBeenCalledWith("use_studio_key", { p_hash: token.digest });
     expect(JSON.stringify(rpc.mock.calls)).not.toContain(token.secret);
   });

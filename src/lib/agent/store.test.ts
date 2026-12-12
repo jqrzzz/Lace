@@ -49,6 +49,7 @@ function makeClient() {
           },
           order: () => {
             const out = {
+              not() { return out; },
               eq: (col: string, val: unknown) => {
                 filters[col] = val;
                 return out;
@@ -99,6 +100,7 @@ function makeClient() {
         update: (payload: unknown) => {
           calls.push({ table, op: "update", payload, filters });
           const query = {
+            not() { return query; },
             eq(col: string, val: unknown) {
               filters[col] = val;
               return query;

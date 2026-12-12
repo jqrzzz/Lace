@@ -49,13 +49,25 @@ Stock deductions happen when payment is recorded. Two people can still pay for t
 
 **Refunds** require an owner and a verified Stripe payment. A blank amount requests the original full total. After a partial refund, check Stripe and enter the exact remaining amount if appropriate. Reuse the same open form for a network retry. When an outcome is uncertain, check Stripe and the audit timeline before starting any new request. Successful refunds are counted once per Stripe refund ID. A fully refunded order leaves the shipping queue. Review physical returns and gift commitments separately. No automated restock or cancellation of a matched gift occurs.
 
+## Delivery reporting
+
+1. Screen **Church veil request** messages in the private Inbox. Verify the request with a contact authorized to represent the congregation. Leave recipient names out of the conversation. A request creates no gift or delivery.
+2. In **Mission**, assign a gift commitment and record shipment and delivery separately. Buyers can see progress for their own orders at `/account/orders` while signed into a confirmed account. This is an account update. No tracking email is sent.
+3. The owner checks the delivery evidence and records a private reference. Store the document itself securely outside Lace. Use a city center for the public map. Confirm publication rights and review the optional story for identifying details and separate permission before publishing.
+4. Check the release on `/impact` in both languages. Select a year and print the report. It groups delivered veils by city, country and UTC year. Unpublished deliveries are excluded. The disconnected demo, the Journey illustrations and the Traveler directory are separate from verified results.
+5. Withdraw a release if permission changes. Revoke verification if the supporting evidence is incorrect. Check the refreshed public report. Previously printed copies cannot update automatically.
+
 ## Upgrading a connected store
 
-1. Back up the database, verify the migration history and rehearse in staging. For a project at 0009, apply [0010 through 0019](supabase/migrations) in order before deploying the code. Use PostgreSQL 15 or later for the security-invoker view. Keep the service key server-side. Check that PostgREST has reloaded the exposed `lace` schema.
+1. Back up the database, verify the migration history and rehearse in staging. For a project at 0009, apply [0010 through 0023](supabase/migrations) in order before deploying the code. Use PostgreSQL 15 or later for the security-invoker view. Keep the service key server-side. Check that PostgREST has reloaded the exposed `lace` schema.
 2. Review [open orders](supabase/checks/fulfillment-review.sql) against Stripe, physical counts and prior giving records. Older checkouts are never deducted retroactively. Payment retries preserve existing orders, including any incomplete legacy records. Resolve those individually before shipping.
 3. Configure the signed Stripe webhook events in [README](README.md#connect-a-store). Verify payment success, delayed payment, duplicate events, a short-stock sale and two partial refunds in test mode. Confirm the order, receipt, matching gifts, movement log and monthly totals. Refunds made outside the site depend on delivery of successful Stripe refund events. Earlier refunds need reconciliation.
 4. Sign in separately as an owner, staff member and customer. Check private pages and API access. Test a supplier receipt, a stale cost save, a corrected address, a stock hold, packing documents and an expense void. Check the live AI provider separately if enabling free-form Vela chat.
 5. Monitor failed webhooks and reconcile exceptions. Confirmation mail is best effort after checkout commits. A duplicate event does not resend the receipt. A refund recorded first by the webhook may require separate customer follow-up.
+
+### Updating from 0019
+
+Coordinate the database change with this release. Migration 0020 replaces the old direct buyer read policies with the account history function. Test a confirmed buyer and a changed email in staging. The public report needs approved delivery records. Migration 0021 adds [production](PRODUCTION.md). Migration 0022 adds [owner reporting](AI.md) and two optional key permissions. Existing integrations keep their prior access. Migration 0023 adds the [campaign calendar](MARKETING.md). Confirm a test draft cannot send mail or publish a post.
 
 ### Local regression checks
 

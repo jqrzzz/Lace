@@ -1,130 +1,67 @@
 import Link from "next/link";
-import { Users, ArrowUpRight, Search } from "lucide-react";
-import { isLiveData, listCustomers } from "@/lib/lace/queries";
+import { listCustomers } from "@/lib/lace/queries";
 import { formatCents, timeAgo } from "@/lib/format";
-import EmptyState from "@/components/ui/EmptyState";
+import { customerAccess } from "./access";
 
 export const dynamic = "force-dynamic";
 
 interface CustomersPageProps {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }
 
-export default async function AdminCustomersPage({
-  searchParams,
-}: CustomersPageProps) {
-  const params = await searchParams;
-  const search = params.q?.trim() || undefined;
-  const customers = await listCustomers({ search, limit: 100 });
-  const live = isLiveData();
-
+export default async function AdminCustomersPage({ searchParams }: CustomersPageProps) {
+  const { demo, owner } = await customerAccess();
+  const { q } = await searchParams;
+  const search = typeof q === "string" ? q.trim() : "";
+  // listCustomers builds a PostgREST OR filter from this term.
+  const invalid = Array.isArray(q) || search.length > 160 || /[(),*"\\\p{Cc}]/u.test(search);
+  const customers = invalid ? null :
+    await listCustomers({ search, limit: 100, requireResult: true }).catch(() => null);
   return (
-    <div>
-      <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
-        <div>
-          <h1 className="font-heading text-3xl text-charcoal mb-1">
-            Customers
-          </h1>
-          <p className="text-sm text-warm-gray">
-            {customers.length} customer{customers.length === 1 ? "" : "s"}
-            {search ? ` matching "${search}"` : ""}.
-          </p>
-        </div>
-        {!live && (
-          <span className="text-[10px] uppercase tracking-[0.18em] text-warm-gray bg-cream border border-border rounded-full px-3 py-1.5">
-            Demo mode · no DB connected
-          </span>
-        )}
+    <div className="text-ink [overflow-wrap:anywhere]">
+      <h1 className="font-heading text-3xl mb-2">Customers</h1>
+      <p className="text-warm-gray text-sm">
+        {demo && "Sample records · "}Open a record to review orders and recent messages.
+      </p>
+      <div className="flex flex-wrap items-center gap-4 text-burgundy text-sm mt-3 mb-7 underline-offset-4">
+        <Link href="/admin/inbox" className="underline">Open Inbox</Link>
+        {owner && <Link href="/admin/follow-ups" className="underline">Open Follow-ups</Link>}
       </div>
-
-      <form className="mb-6" action="/admin/customers" method="get">
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-warm-gray pointer-events-none" />
-          <input
-            name="q"
-            defaultValue={search ?? ""}
-            placeholder="Search by name or email..."
-            className="w-full pl-10 pr-4 py-2.5 border border-border rounded-xl text-sm text-charcoal focus:outline-none focus:border-gold bg-white"
-          />
-        </div>
+      <form className="mb-5 flex flex-wrap gap-2 items-end" action="/admin/customers" method="get" role="search">
+        <label className="text-sm grow max-w-sm min-w-0">Name or email
+          <input type="search" name="q" defaultValue={search} maxLength={160}
+            className="block mt-1 w-full border border-border rounded-lg bg-paper px-3 py-2.5 text-base" />
+        </label>
+        <button className="bg-[#682839] text-white text-sm px-4 rounded-lg h-12">Search</button>
+        {(search || invalid) && <Link href="/admin/customers" className="text-sm text-burgundy p-3 underline">Clear</Link>}
       </form>
-
-      {customers.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={search ? `No matches for "${search}"` : "No customers yet"}
-          description={
-            search
-              ? "Try a different search."
-              : "Customer records are created automatically when orders come in."
-          }
-        />
-      ) : (
-        <div className="bg-white rounded-2xl border border-border-light overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-cream/60 text-[11px] uppercase tracking-wide text-warm-gray">
-              <tr>
-                <th className="text-left px-4 py-3 font-medium">Name</th>
-                <th className="text-left px-4 py-3 font-medium">Email</th>
-                <th className="text-right px-4 py-3 font-medium">Orders</th>
-                <th className="text-right px-4 py-3 font-medium">Spend</th>
-                <th className="text-right px-4 py-3 font-medium">Last ordered</th>
-                <th className="text-left px-4 py-3 font-medium">Tags</th>
-                <th className="w-8" />
-              </tr>
-            </thead>
-            <tbody>
-              {customers.map((c) => (
-                <tr
-                  key={c.id}
-                  className="border-t border-border-light/60 hover:bg-cream/30 transition-colors"
-                >
-                  <td className="px-4 py-3 font-medium text-charcoal">
-                    <Link
-                      href={`/admin/customers/${encodeURIComponent(c.id)}`}
-                      className="hover:text-burgundy"
-                    >
-                      {c.name || "—"}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-warm-gray break-all">
-                    {c.email}
-                  </td>
-                  <td className="px-4 py-3 text-right text-charcoal">
-                    {c.total_orders}
-                  </td>
-                  <td className="px-4 py-3 text-right text-charcoal font-medium">
-                    {formatCents(c.total_spent_cents)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-warm-gray">
-                    {c.last_ordered_at ? timeAgo(c.last_ordered_at) : "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1">
-                      {c.tags.map((t) => (
-                        <span
-                          key={t}
-                          className="text-[10px] uppercase tracking-wide bg-cream text-warm-gray border border-border-light px-2 py-0.5 rounded-full"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/admin/customers/${encodeURIComponent(c.id)}`}
-                      aria-label={`Open ${c.email}`}
-                      className="text-warm-gray hover:text-burgundy"
-                    >
-                      <ArrowUpRight className="w-4 h-4" />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {invalid ? <p role="alert">Try a shorter name or email without special characters.</p> :
+        !customers ? <p role="alert">Customer records are unavailable. Refresh to try again.</p> :
+        customers.length === 0 ? <p>{search ? "No matches. Try another name or email." : "Customers appear here when orders come in."}</p> : (
+        <>
+          <p className="text-sm text-warm-gray mb-3">
+            Showing {customers.length === 100 ? "the first 100" : customers.length} {customers.length === 1 ? "customer" : "customers"}
+            {search && " matching your search"}.
+          </p>
+          <ul className="bg-paper rounded-xl border border-border-light divide-y divide-border-light">
+            {customers.map(c => (
+              <li key={c.id}>
+                <Link href={`/admin/customers/${encodeURIComponent(c.id)}`} prefetch={false}
+                  className="grid gap-3 md:grid-cols-[1fr_auto] items-center p-4 text-sm hover:bg-cream/60">
+                  <div>
+                    <p className="font-medium underline underline-offset-4 text-burgundy">{c.name || c.email}</p>
+                    {c.name && <p className="text-warm-gray mt-1">{c.email}</p>}
+                    {!!c.tags.length && <p className="text-xs mt-2">{c.tags.join(" · ")}</p>}
+                  </div>
+                  <div className="md:text-right">
+                    <p>{c.total_orders} {c.total_orders === 1 ? "order" : "orders"} · {formatCents(c.total_spent_cents)}</p>
+                    {c.last_ordered_at && <p className="text-warm-gray mt-1">Last order {timeAgo(c.last_ordered_at)}</p>}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

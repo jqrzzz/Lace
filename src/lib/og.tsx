@@ -18,7 +18,7 @@ async function brandAsset(name: "lace-by-la-luz" | "lace-by-la-luz-ivory" | "ros
 
 async function illustration(path?: string) {
   // Only bundled studies can be read. Never fetch a catalog URL or a user-supplied path.
-  if (!path || !/^\/images\/(shop|traveler|story)\/[a-z0-9-]+\.webp$/.test(path)) return;
+  if (!path || !/^\/images\/(shop|traveler|story|craft)\/[a-z0-9-]+\.webp$/.test(path)) return;
   const source = await readFile(join(process.cwd(), "public/images", path.slice("/images/".length)));
 
   // ImageResponse does not decode WebP. Focus wide campaign covers on the portrait.
