@@ -506,6 +506,7 @@ async function writeAuditDb(
 }
 
 interface ContactMessageDbRow {
+  tags?: string[];
   id: string;
   name: string;
   email: string;
@@ -517,7 +518,7 @@ interface ContactMessageDbRow {
 }
 
 const CONTACT_COLS =
-  "id, name, email, subject, message, status, reply_draft, created_at";
+  "id, tags, name, email, subject, message, status, reply_draft, created_at";
 
 function toInboxMessage(r: ContactMessageDbRow): InboxMessage {
   return {
@@ -538,12 +539,13 @@ async function listInboxDb(
   const { data, error } = await db
     .from("contact_messages")
     .select(CONTACT_COLS)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}");
   if (error) {
     console.error("[agent/store] listInbox DB failed:", error);
     return [];
   }
-  return ((data ?? []) as ContactMessageDbRow[]).map(toInboxMessage);
+  return ((data ?? []) as ContactMessageDbRow[]).filter(m => !(m.tags?.includes("traveler") || m.tags?.includes("church-request"))).map(toInboxMessage);
 }
 
 async function updateInboxMessageDb(
@@ -560,14 +562,14 @@ async function updateInboxMessageDb(
     const { data } = await db
       .from("contact_messages")
       .select(CONTACT_COLS)
-      .eq("id", id)
+      .eq("id", id).not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}")
       .maybeSingle();
     return data ? toInboxMessage(data as ContactMessageDbRow) : null;
   }
   const { data, error } = await db
     .from("contact_messages")
     .update(dbPatch)
-    .eq("id", id)
+    .eq("id", id).not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}")
     .select(CONTACT_COLS)
     .maybeSingle();
   if (error) {
@@ -919,7 +921,7 @@ async function runEffect(
       const { data, error } = await db.from("contact_messages")
         .update({ status: "drafted", reply_draft: p.reply })
         .eq("id", p.message_id)
-        .not("tags", "cs", "{traveler}")
+        .not("tags", "cs", "{traveler}").not("tags", "cs", "{church-request}")
         .select("id")
         .maybeSingle();
       if (error || !data) return unsuccessful("The inbox draft could not be saved.");

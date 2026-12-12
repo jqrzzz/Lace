@@ -18,13 +18,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { name, email, subject, message, traveler } = contact;
+  const { name, email, subject, message, traveler, churchRequest } = contact;
   let saved = false;
   try {
     const db = getLaceDb();
     if (db) {
       const { error } = await db.from("contact_messages").insert({
         name, email, subject, message,
+        ...(churchRequest && {
+          tags: ["church-request"],
+          metadata: { churchRequest },
+        }),
         ...(traveler && {
           tags: ["traveler", traveler.kind],
           metadata: { traveler },
@@ -33,9 +37,9 @@ export async function POST(req: NextRequest) {
       saved = !error;
       if (error) console.error("[contact] insert failed:", error.code);
 
-      // A travel contribution grants permission to review and reply only.
+      // A church request or travel contribution grants permission to review and reply only.
       // Keep the existing customer link for general contact requests.
-      if (saved && !traveler) {
+      if (saved && !traveler && !churchRequest) {
         const [firstName, ...rest] = name.split(/\s+/);
         const { error: customerErr } = await db.from("customers").upsert(
           {
@@ -51,6 +55,13 @@ export async function POST(req: NextRequest) {
   } catch {
     // A database outage should still allow delivery through the support inbox.
     console.error("[contact] database unavailable");
+  }
+
+  // Church requests stay inside the private review queue. Do not forward
+  // the requester’s contact information or community to the email provider.
+  if (churchRequest) {
+    return saved ? NextResponse.json({ success: true }) :
+      NextResponse.json({ error: "We couldn’t save your request. Please try again later." }, { status: 503 });
   }
 
   // The shared helper escapes plain text when it builds the HTML alternative.

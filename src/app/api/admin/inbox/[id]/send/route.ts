@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   // for Resend and a subject for the email.
   const { data: msg, error: readErr } = await db
     .from("contact_messages")
-    .select("id, name, email, subject")
+    .select("id, name, email, subject, tags")
     .eq("id", id)
     .maybeSingle();
   if (readErr || !msg) {
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     entity_id: id,
     metadata: {
       length: reply.length,
-      recipient_email: msg.email,
+      ...(!msg.tags?.includes("church-request") && !msg.tags?.includes("traveler") && { recipient_email: msg.email }),
       resend_id: sendResult.id,
       simulated: sendResult.simulated,
     },

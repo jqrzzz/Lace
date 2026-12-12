@@ -1,6 +1,7 @@
 // Shared with the traveler's local email draft so both routes to the
 // studio carry the same information and the same limits.
 export const SUPPORT_EMAIL = "hello@lacebylaluz.com";
+export const CHURCH_REQUEST = "Church veil request";
 export const limits = {
   name: 120,
   email: 200,
@@ -26,6 +27,40 @@ export function contactMessage(input: unknown) {
   }
   if (email.length > limits.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Please share a valid email address." };
+  }
+
+  if ("churchRequest" in body || text(body.subject).toLowerCase() === CHURCH_REQUEST.toLowerCase()) {
+    const request = body.churchRequest;
+    if (!request || typeof request !== "object" || Array.isArray(request) ||
+      Object.keys(body).some(key => !["churchRequest", "name", "email"].includes(key)) ||
+      Object.keys(request).some(key => !["church", "city", "country", "quantity", "consent"].includes(key))) {
+      return { error: "Use the church request form and include only the requested details." };
+    }
+    const details = request as Record<string, unknown>;
+    const { quantity, consent } = details;
+    const church = text(details.church);
+    const city = text(details.city);
+    const country = text(details.country);
+    if (!singleLine(church, limits.church) || !singleLine(city, limits.city) ||
+      !singleLine(country, limits.country) ||
+      [church, city, country].some(value => !/\p{L}/u.test(value) ||
+        /[@<>\p{Cc}]|https?:|www\.|\d(?:[ .()-]*\d){6}|^\d+\s+.*\b(street|st|road|rd|avenue|ave|blvd|drive|lane|calle)\b|\b(calle|avenida|av\.)\s+.*\d/iu.test(value))) {
+      return { error: "Include only the church name, city and country. Leave out addresses and contacts." };
+    }
+    if (typeof quantity !== "number" || !Number.isSafeInteger(quantity) || quantity < 1) {
+      return { error: "Enter a whole number of veils greater than zero." };
+    }
+    if (consent !== true) {
+      return { error: "Please confirm that we may review your submission privately." };
+    }
+    return {
+      name, email, subject: CHURCH_REQUEST,
+      churchRequest: { church, city, country, quantity, consent },
+      message: [
+        church, city + ", " + country, "Veils requested · " + quantity, "",
+        "Private review and follow-up only. No permission for publication or marketing. No commitment to supply.",
+      ].join("\n"),
+    };
   }
 
   if ("traveler" in body) {

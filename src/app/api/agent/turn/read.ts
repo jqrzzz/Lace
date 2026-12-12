@@ -50,7 +50,7 @@ export const readers = {
     const rows = await listInbox((input.status as InboxStatus | undefined) ?? (id ? undefined : "new"), id, 8);
     return {
       preview: !id,
-      messages: rows.filter(m => !m.tags?.includes("traveler") && (!id || m.id === id)).slice(0, 8).map(
+      messages: rows.filter(m => !(m.tags?.includes("traveler") || m.tags?.includes("church-request")) && (!id || m.id === id)).slice(0, 8).map(
         ({ id, subject, message, status, created_at }) =>
           ({ id, subject: subject?.slice(0, 140), message: message.slice(0, 1200), status, created_at }),
       ),

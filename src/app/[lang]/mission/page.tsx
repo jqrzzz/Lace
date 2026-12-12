@@ -66,6 +66,7 @@ export default async function MissionPage({ params }: Props) {
           <p className={s.eyebrow}>{es ? "Por cada velo, un regalo" : "Buy one, give one"}</p>
           <h2>{es ? <>Cómo llega tu regalo <em>a sus manos</em></> : <>How your gift <em>reaches her</em></>}</h2>
           <div className={s.actions}>
+            <Link href="/impact" className={s.link}>{es ? "Informe de entregas" : "Giving report"}</Link>
             <Link href="/journey" className={s.link}>{es ? "Explora el mapa ilustrativo" : "Explore the example map"}</Link>
           </div>
         </div>
@@ -85,11 +86,12 @@ export default async function MissionPage({ params }: Props) {
           <h2>{es ? <>¿Conoces una iglesia <em>a la que podamos ayudar?</em></> : <>Know a church <em>we could help?</em></>}</h2>
           <p className={s.lead}>
             {es
-              ? "Cuéntanos dónde se reúne la congregación y cómo podemos comunicarnos con la persona encargada. Por favor, omite los nombres de las hermanas que recibirían los velos."
-              : "Tell us where the congregation meets and how we can reach a local church leader. Please leave individual recipients’ names out of your message."}
+              ? "Cuéntanos en qué ciudad se reúne la congregación y cuántos velos necesita. Por favor, omite los nombres de las hermanas que recibirían los velos."
+              : "Tell us which city the congregation meets in and how many veils it needs. Please leave individual recipients’ names out of your message."}
           </p>
           <div className={s.actions}>
-            <Link href="/contact?subject=mission" className="studio-button">
+            <Link href="/contact?subject=church" className="studio-button">{es ? "Solicitar velos" : "Request veils"}</Link>
+            <Link href="/contact?subject=mission" className={s.link}>
               {es ? "Escríbenos sobre donaciones" : "Contact us about giving"}
             </Link>
             <Link href="/story" className={s.link}>{es ? "Nuestra historia familiar" : "Our family story"}</Link>

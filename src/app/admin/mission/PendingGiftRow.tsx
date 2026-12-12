@@ -27,7 +27,7 @@ export default function PendingGiftRow({ id, recipients }: Props) {
           value={recipientId}
           onChange={(e) => setRecipientId(e.target.value)}
           disabled={pending || recipients.length === 0}
-          className="min-w-0 flex-1 px-3 py-2.5 border border-border rounded-xl text-sm text-charcoal bg-white focus:border-burgundy"
+          className="min-w-0 flex-1 px-3 py-2.5 border border-border rounded-xl text-sm text-ink bg-paper focus:border-burgundy"
         >
           <option value="">{recipients.length ? "Choose a community" : "No active communities"}</option>
           {recipients.map((r) => (
@@ -39,7 +39,7 @@ export default function PendingGiftRow({ id, recipients }: Props) {
         <button
           onClick={() => picked && save("assign", { recipient_id: picked.id })}
           disabled={pending || !picked}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-burgundy text-white text-sm rounded-xl hover:bg-burgundy/90 disabled:opacity-60 transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#682839] text-white text-sm rounded-xl hover:bg-[#4d1927] disabled:opacity-60 transition-colors"
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
           Assign gift

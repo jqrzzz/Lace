@@ -108,6 +108,9 @@ export default async function InboxPage({
                   </p>
                 </div>
                 <div className="flex items-center gap-2 whitespace-nowrap">
+                  {m.tags?.includes("church-request") && (
+                    <span className="text-xs font-medium text-burgundy">Church · Private</span>
+                  )}
                   {m.tags?.includes("traveler") && (
                     <span className="text-xs font-medium text-burgundy">Traveler · Private</span>
                   )}
@@ -127,7 +130,7 @@ export default async function InboxPage({
               </p>
               {m.reply_draft && (
                 <div className="flex items-center gap-1.5 text-[11px] text-gold-dark">
-                  {!m.tags?.includes("traveler") && <Sparkles className="w-3 h-3" />}
+                  {!(m.tags?.includes("traveler") || m.tags?.includes("church-request")) && <Sparkles className="w-3 h-3" />}
                   Draft saved — click to review and send.
                 </div>
               )}

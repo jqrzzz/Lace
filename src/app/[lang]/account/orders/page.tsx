@@ -6,7 +6,8 @@ import { productName, colorName } from "@/lib/catalog-i18n";
 import type { Locale } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { getLacePublicDb } from "@/lib/db";
+import { getAuthClient } from "@/lib/db";
+import GivingProgress, { type AccountGift } from "./GivingProgress";
 import { formatCentsExact } from "@/lib/format";
 
 interface AccountOrderItem {
@@ -17,11 +18,6 @@ interface AccountOrderItem {
   line_total_cents: number;
 }
 
-interface AccountOrderGift {
-  id: string;
-  quantity: number;
-}
-
 interface AccountOrder {
   id: string;
   order_number: string | null;
@@ -29,7 +25,7 @@ interface AccountOrder {
   total_cents: number;
   created_at: string;
   order_items: AccountOrderItem[];
-  mission_gifts: AccountOrderGift[];
+  mission_gifts: AccountGift[];
 }
 
 const spanishStatus: Record<string, string> = {
@@ -59,40 +55,45 @@ export default function OrderHistoryPage() {
   const lang = useLocale();
   const es = lang === "es";
   const { user, loading: authLoading, configured } = useAuth();
-  const [orders, setOrders] = useState<AccountOrder[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [history, setHistory] = useState<{ owner: string; orders: AccountOrder[] | null } | null>(null);
+  const owner = user ? user.id + "/" + user.email : null;
 
   useEffect(() => {
-    if (authLoading || !user) return;
-    const db = getLacePublicDb();
+    if (authLoading || !owner) return;
+    const db = getAuthClient();
     if (!db) return;
-    let cancelled = false;
-    db.from("orders")
-      .select(
-        "id, order_number, status, total_cents, created_at, " +
-          "order_items(id, name, variant_name, quantity, line_total_cents), " +
-          "mission_gifts(id, quantity)",
-      )
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          console.error("[account/orders] load failed:", error);
-          setLoadFailed(true);
-          setOrders([]);
-        } else {
-          setLoadFailed(false);
-          setOrders((data ?? []) as unknown as AccountOrder[]);
+    const controller = new AbortController();
+    let loading = false;
+    // Reuse the signed-in cookie client. The function selects this buyer’s
+    // own rows and only the gift quantities, stages and delivery dates.
+    const refresh = async () => {
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const { data, error } = await db.schema("lace").rpc("my_order_history").abortSignal(controller.signal);
+        if (!controller.signal.aborted) {
+          setHistory({ owner, orders: !error && Array.isArray(data) ? data as AccountOrder[] : null });
         }
-      });
-    return () => {
-      cancelled = true;
+      } catch {
+        if (!controller.signal.aborted) setHistory({ owner, orders: null });
+      } finally {
+        loading = false;
+      }
     };
-  }, [user, authLoading]);
+    void refresh();
+    const timer = window.setInterval(refresh, 90_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [owner, authLoading]);
 
-  const waitingForDb = configured && !!user && orders === null;
-  const loading = authLoading || waitingForDb;
-  const list = !user ? [] : (orders ?? []);
+  const current = owner && history?.owner === owner ? history : null;
+  const loading = authLoading || (configured && !!owner && !current);
+  const loadFailed = current?.orders === null;
+  const list = current?.orders ?? [];
 
   return (
     <section>
@@ -154,13 +155,14 @@ export default function OrderHistoryPage() {
                 <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-4">
                   <p className="text-burgundy">
                     {es
-                      ? `${giftedVeils} ${giftedVeils === 1 ? "velo apartado" : "velos apartados"} para donar`
-                      : `${giftedVeils} veil${giftedVeils === 1 ? "" : "s"} gifted`}
+                      ? `${giftedVeils} ${giftedVeils === 1 ? "velo para donar" : "velos para donar"}`
+                      : `${giftedVeils} matching gift${giftedVeils === 1 ? "" : "s"}`}
                   </p>
                   <p className="font-medium tabular-nums">
                     Total {formatCentsExact(order.total_cents)}{es && " USD"}
                   </p>
                 </div>
+                <GivingProgress gifts={order.mission_gifts} lang={lang} />
               </div>
             </article>
           );

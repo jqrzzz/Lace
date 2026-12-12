@@ -223,3 +223,33 @@ describe("Traveler contributions", () => {
     expect(handle.calls).toHaveLength(10);
   });
 });
+
+describe("Private church requests", () => {
+  const sender = { name: "Luz", email: "luz@example.test" };
+  const churchRequest = { church: "Santa Ana", city: " Bogotá ", country: "Colombia", quantity: 3, consent: true };
+  it("saves a private request without email or customer creation", async () => {
+    const handle = setup();
+    vi.stubEnv("RESEND_API_KEY", "fake");
+    globalThis.fetch = vi.fn();
+    const response = await POST(postJSON({ ...sender, churchRequest }));
+    expect(response.status).toBe(200);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(handle.calls).toHaveLength(1);
+    expect(handle.calls[0]).toMatchObject({ table: "contact_messages", op: "insert", payload: {
+      tags: ["church-request"], subject: "Church veil request", message: expect.stringContaining("Veils requested · 3"),
+      metadata: { churchRequest: { ...churchRequest, city: "Bogotá" } },
+    } });
+  });
+  it.each([{ quantity: 0 }, { quantity: 1.2 }, { quantity: -1 }, { quantity: "2" },
+    { church: "" }, { city: "123 Main Street" }, { country: "X\nY" }, { consent: false },
+    { consent: "true" }, { address: "address" }, { names: ["private"] }])("rejects unsafe requests", async change => {
+    const handle = setup();
+    expect((await POST(postJSON({ ...sender, churchRequest: { ...churchRequest, ...change } }))).status).toBe(400);
+    expect(handle.calls).toHaveLength(0);
+  });
+  it("reserves the subject and fails closed if the inbox is disconnected", async () => {
+    dbInstance = null;
+    expect((await POST(postJSON({ ...sender, subject: "Church veil request", message: "unstructured" }))).status).toBe(400);
+    expect((await POST(postJSON({ ...sender, churchRequest }))).status).toBe(503);
+  });
+});

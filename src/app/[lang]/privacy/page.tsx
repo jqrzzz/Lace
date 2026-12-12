@@ -35,6 +35,7 @@ export default async function PrivacyPolicyPage({ params }: Props) {
         </p>
         <nav className={styles.topics} aria-label={es ? "Temas de privacidad" : "Privacy topics"}>
           <a href="#traveler">{es ? "Colección Viajera" : "Traveler Collection"}</a>
+          <a href="#gifts">{es ? "Regalos" : "Gifts"}</a>
           <a href="#payments">{es ? "Pagos" : "Payments"}</a>
           <a href="#providers">{es ? "Proveedores" : "Service providers"}</a>
           <a href="#deletion">{es ? "Eliminar mis datos" : "Data deletion"}</a>
@@ -93,6 +94,25 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                 We ask separately before publishing your story or using your design. Please leave out
                 other people’s personal details.
               </>}
+          </p>
+        </section>
+
+        <section id="gifts">
+          <h2>{es ? "Dedicatorias y entregas a iglesias" : "Dedications and church deliveries"}</h2>
+          <p>
+            {es
+              ? "La inscripción que pruebas en la chalina y tu tarjeta imprimible se crean en el navegador. Si añades la dedicatoria al carrito, el texto queda guardado en este dispositivo y se envía con tu pedido al pagar. Puedes quitarlo del carrito antes de pagar."
+              : "Your custom lettering and printable card are created in your browser. If you apply the dedication to your cart, the text is saved on this device and sent with your order at checkout. You can remove it from the cart before checking out."}
+          </p>
+          <p>
+            {es
+              ? "Cuando solicitas velos para una iglesia, conservamos tus datos de contacto, la iglesia, su ciudad y país, la cantidad solicitada y tu mensaje para revisar la solicitud y responderte en privado. Omite los nombres y domicilios de las personas que recibirían los velos."
+              : "When you request veils for a church, we keep your contact details, the church, city, country, requested quantity and message for private review and follow-up. Please leave out individual recipients’ names and addresses."}
+          </p>
+          <p>
+            {es
+              ? "El informe público muestra las entregas autorizadas por ciudad, fecha y cantidad. Pedimos permiso por separado antes de compartir un testimonio. Si deseas retirar el permiso, escríbenos."
+              : "The public report shows approved deliveries by city, date and quantity. We ask separately before sharing a community story. Contact us to withdraw permission."}
           </p>
         </section>
 
@@ -185,11 +205,11 @@ export default async function PrivacyPolicyPage({ params }: Props) {
               ? <>
                 Nuestro equipo puede usar inteligencia artificial en un espacio privado para revisar pedidos
                 o preparar respuestas a consultas generales. Las herramientas que usa el asistente para
-                revisar el correo excluyen las propuestas de la Colección Viajera.
+                revisar el correo excluyen las propuestas de la Colección Viajera y las solicitudes de velos para iglesias.
               </>
               : <>
                 Our team may use AI in a private workspace to review order details or draft replies to
-                general support requests. We exclude Traveler submissions from the assistant’s inbox tools.
+                general support requests. We exclude Traveler submissions and church veil requests from the assistant’s inbox tools.
               </>}
           </p>
         </section>

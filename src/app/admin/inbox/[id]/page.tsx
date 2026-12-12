@@ -35,6 +35,7 @@ export default async function InboxDetailPage({ params }: PageProps) {
   if (!m) notFound();
 
   const traveler = m.tags?.includes("traveler") ?? false;
+  const church = m.tags?.includes("church-request") ?? false;
   const audit = await listAuditForEntity("inbox_message", m.id);
 
   return (
@@ -66,6 +67,15 @@ export default async function InboxDetailPage({ params }: PageProps) {
 
       <div className="grid lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
+          {church && (
+            <aside className="rounded-2xl border border-border bg-cream p-5">
+              <h2 className="text-lg text-burgundy">Church veil request · Private review</h2>
+              <p className="mt-2 text-sm leading-relaxed text-warm-gray">
+                Review this request and reply directly. Check availability before making a commitment.
+                Keep these details out of AI chats, marketing and the public giving report.
+              </p>
+            </aside>
+          )}
           {traveler && (
             <aside className="rounded-2xl border border-border bg-cream p-5">
               <h2 className="text-lg text-burgundy">Traveler Collection · Private review</h2>
@@ -96,7 +106,7 @@ export default async function InboxDetailPage({ params }: PageProps) {
             initialDraft={m.reply_draft}
             replySent={m.reply_sent}
             customerName={m.name}
-            traveler={traveler}
+            privateReview={traveler || church}
           />
 
           {/* Timeline */}
@@ -145,7 +155,7 @@ export default async function InboxDetailPage({ params }: PageProps) {
             </a>
           </div>
 
-          {traveler ? null : m.customer ? (
+          {traveler || church ? null : m.customer ? (
             <div className="bg-white rounded-2xl border border-border-light p-5">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[11px] uppercase tracking-wide text-warm-gray">

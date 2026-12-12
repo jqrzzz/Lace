@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "@/components/StoreLink";
 import { useLocale } from "@/components/LocaleProvider";
 import { contactErrorEs } from "./errorMessage";
-import { contactMessage, limits, SUPPORT_EMAIL } from "@/app/api/contact/message";
+import { CHURCH_REQUEST, contactMessage, limits, SUPPORT_EMAIL } from "@/app/api/contact/message";
 import styles from "../faq/Care.module.css";
 import formStyles from "./ContactForm.module.css";
 
@@ -12,6 +12,7 @@ import formStyles from "./ContactForm.module.css";
 const subjects = {
   product: { en: "Product Question", es: "Consulta sobre un velo" },
   order: { en: "Order Support", es: "Ayuda con un pedido" },
+  church: { en: CHURCH_REQUEST, es: "Solicitud de velos para una iglesia" },
   mission: { en: "Mission / Donations", es: "Misión y donaciones" },
   wholesale: { en: "Wholesale Inquiry", es: "Ventas al mayoreo" },
   press: { en: "Press / Media", es: "Prensa y medios" },
@@ -24,7 +25,12 @@ type Draft = { subject: string; body: string };
 function translateInvalidField(event: FormEvent<HTMLFormElement>) {
   const field = event.target;
   if (field instanceof HTMLInputElement) {
-    field.setCustomValidity(field.type === "email" ? "Escribe una dirección de correo válida." : "Escribe tu nombre.");
+    const messages: Record<string, string> = {
+      email: "Escribe una dirección de correo válida.", name: "Escribe tu nombre.",
+      quantity: "Escribe un número entero de velos mayor que cero.",
+      consent: "Confirma que podemos revisar la solicitud en privado.",
+    };
+    field.setCustomValidity(messages[field.name] ?? "Completa este campo.");
   } else if (field instanceof HTMLTextAreaElement) {
     field.setCustomValidity("Escribe un mensaje.");
   }
@@ -68,7 +74,12 @@ function EmailDraft({ draft, edit }: { draft: Draft; edit: () => void }) {
   );
 }
 
-export default function ContactForm({ topic, canSend }: { topic: keyof typeof subjects; canSend: boolean }) {
+export default function ContactForm({ topic, canSend: regularReady, inboxReady }: {
+  topic: keyof typeof subjects; canSend: boolean; inboxReady: boolean;
+}) {
+  const [selected, setSelected] = useState<string>(subjects[topic].en);
+  const church = selected === CHURCH_REQUEST;
+  const canSend = church ? inboxReady : regularReady;
   const lang = useLocale();
   const es = lang === "es";
   const form = useRef<HTMLFormElement>(null);
@@ -79,7 +90,12 @@ export default function ContactForm({ topic, canSend }: { topic: keyof typeof su
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (status !== "ready") return;
-    const input = Object.fromEntries(new FormData(event.currentTarget));
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const input = church ? {
+      name: fields.name, email: fields.email,
+      churchRequest: { church: fields.church, city: fields.city, country: fields.country,
+        quantity: Number(fields.quantity), consent: fields.consent === "on" },
+    } : fields;
     const contact = contactMessage(input);
     if (contact.error !== undefined) {
       setError(es ? contactErrorEs(contact.error) : contact.error);
@@ -88,9 +104,15 @@ export default function ContactForm({ topic, canSend }: { topic: keyof typeof su
 
     setError("");
     if (!canSend) {
+      const body = es && contact.churchRequest ? [
+        contact.churchRequest.church,
+        contact.churchRequest.city + ", " + contact.churchRequest.country,
+        "Velos solicitados · " + contact.churchRequest.quantity, "",
+        "Solo para revisión privada y seguimiento. Sin permiso para publicación ni publicidad. La entrega no está garantizada.",
+      ].join("\n") : contact.message;
       setDraft({
         subject: Object.values(subjects).find(item => item.en === contact.subject)?.[lang] ?? contact.subject,
-        body: `${contact.message}\n\n${contact.name}\n${contact.email}`,
+        body: `${body}\n\n${contact.name}\n${contact.email}`,
       });
       return;
     }
@@ -109,21 +131,23 @@ export default function ContactForm({ topic, canSend }: { topic: keyof typeof su
       }
       setError(es ? contactErrorEs(result.error, response.status) : result.error ?? "Please try sending your message again.");
     } catch {
-      setError(es ? contactErrorEs() : `We couldn’t confirm receipt. Please email ${SUPPORT_EMAIL} directly.`);
+      setError(church ? (es ? "No pudimos confirmar la recepción. Inténtalo más tarde." : "We couldn’t confirm receipt. Please try again later.") : es ? contactErrorEs() : `We couldn’t confirm receipt. Please email ${SUPPORT_EMAIL} directly.`);
     }
     setStatus("ready");
   }
 
   function edit() {
     setDraft(null);
-    requestAnimationFrame(() => form.current?.querySelector("textarea")?.focus());
+    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(church ? "input[name=church]" : "textarea")?.focus());
   }
 
   if (status === "sent") {
     return (
       <section className={styles.section}>
         <h2 ref={focusHeading} tabIndex={-1}>{es ? "Mensaje enviado" : "Message sent"}</h2>
-        <p>{es ? "Gracias por escribirnos. Te responderemos por correo." : "Thank you for writing to us. We’ll reply by email."}</p>
+        {church ? <p>{es ? "Recibimos tu solicitud para revisión privada. La entrega no está garantizada." :
+          "We received your request for private review. Delivery is not guaranteed."}</p> :
+        <p>{es ? "Gracias por escribirnos. Te responderemos por correo." : "Thank you for writing to us. We’ll reply by email."}</p>}
         <button className={styles.textButton} type="button" onClick={() => setStatus("ready")}>
           {es ? "Enviar otro mensaje" : "Send another message"}
         </button>
@@ -133,7 +157,7 @@ export default function ContactForm({ topic, canSend }: { topic: keyof typeof su
 
   const sending = status === "sending";
   const action = canSend
-    ? (es ? "Enviar mensaje" : "Send message")
+    ? church ? (es ? "Enviar solicitud" : "Send request") : (es ? "Enviar mensaje" : "Send message")
     : (es ? "Preparar borrador" : "Prepare email draft");
   return (
     <div>
@@ -164,16 +188,43 @@ export default function ContactForm({ topic, canSend }: { topic: keyof typeof su
           </div>
           <label>
             {es ? "Asunto" : "Subject"}
-            <select name="subject" className={formStyles.field} defaultValue={subjects[topic].en}>
+            <select name="subject" className={formStyles.field} value={selected} onChange={event => setSelected(event.target.value)}>
               {Object.values(subjects).map(subject => (
                 <option key={subject.en} value={subject.en}>{subject[lang]}</option>
               ))}
             </select>
           </label>
-          <label>
+          {church ? (
+            <>
+              <p className={formStyles.hint}>{es
+                ? "Omite los nombres de quienes recibirán los velos y las direcciones. La entrega depende de la disponibilidad."
+                : "Leave out recipient names and street addresses. Delivery depends on availability."}</p>
+              <label>
+                {es ? "Nombre de la iglesia" : "Church name"}
+                <input name="church" autoComplete="off" maxLength={limits.church} className={formStyles.field} required />
+              </label>
+              <div className={formStyles.sender}>
+                <label>{es ? "Ciudad" : "City"}
+                  <input name="city" autoComplete="off" maxLength={limits.city} className={formStyles.field} required />
+                </label>
+                <label>{es ? "País" : "Country"}
+                  <input name="country" autoComplete="off" maxLength={limits.country} className={formStyles.field} required />
+                </label>
+              </div>
+              <label>{es ? "Cantidad de velos solicitados" : "Number of veils requested"}
+                <input type="number" name="quantity" min="1" step="1" inputMode="numeric" className={formStyles.field} required />
+              </label>
+              <label className={formStyles.consent}>
+                <input type="checkbox" name="consent" required />
+                <span>{es
+                  ? "Autorizo la revisión privada de esta solicitud y el seguimiento por correo. Mis datos no se publicarán ni se usarán para publicidad."
+                  : "I agree to private review and email follow-up about this request. My details won’t be published or used for marketing."}</span>
+              </label>
+            </>
+          ) : <label>
             {es ? "Mensaje" : "Message"}
             <textarea name="message" className={formStyles.field} rows={6} maxLength={limits.message} required />
-          </label>
+          </label>}
           <div>
             <p className={formStyles.hint}>
               {canSend ? (

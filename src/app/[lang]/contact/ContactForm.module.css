@@ -22,3 +22,5 @@ textarea.field { resize: vertical; }
 @media (max-width: 35rem) {
   .sender { grid-template-columns: minmax(0, 1fr); }
 }
+.consent { display: flex; align-items: flex-start; gap: 12px; line-height: 1.6; }
+.consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--color-burgundy); }

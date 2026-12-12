@@ -20,7 +20,7 @@ interface ReplyPaneProps {
   initialDraft: string | null;
   replySent: string | null;
   customerName: string;
-  traveler: boolean;
+  privateReview: boolean;
 }
 
 export default function ReplyPane({
@@ -29,7 +29,7 @@ export default function ReplyPane({
   initialDraft,
   replySent,
   customerName,
-  traveler,
+  privateReview,
 }: ReplyPaneProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(initialDraft ?? "");
@@ -118,7 +118,7 @@ export default function ReplyPane({
         <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
           {status === "drafted" ? "Edit the draft" : "Write a reply"}
         </h2>
-        {!traveler && (
+        {!privateReview && (
           <Link
             href={askVelaHref}
             className="inline-flex items-center gap-1.5 text-xs text-burgundy hover:underline"
