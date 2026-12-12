@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Inventory from "./inventory/page";
+import Sourcing from "./sourcing/page";
 import Margins from "./margins/page";
 
 const { actor, catalog, from } = vi.hoisted(() => ({
@@ -35,6 +36,7 @@ describe("Server-side access to inventory and cost estimates", () => {
   it.each([null, { role: "viewer" }, { role: "owner", id: "demo" }])("checks access before catalog reads for %j", async invalid => {
     actor.mockResolvedValue(invalid);
     await expect(margins()).rejects.toThrow("/admin");
+    await expect(Sourcing()).rejects.toThrow("/admin");
     await expect(Inventory()).rejects.toThrow("/admin");
     expect(catalog).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalled();
@@ -43,6 +45,7 @@ describe("Server-side access to inventory and cost estimates", () => {
   it("allows staff to see a shortage without reading supplier or cost records", async () => {
     actor.mockResolvedValue({ id: "employee", role: "staff" });
     await expect(margins()).rejects.toThrow("/admin");
+    await expect(Sourcing()).rejects.toThrow("/admin");
     const issue = { order_item_id: "item", reason: "short_stock", sku: "PEARL", name: "Grace", shortfall: 3 };
     from.mockImplementation((name: string) => ({
       select() { return this; }, order() { return this; }, in() { return this; }, not() { return this; },
@@ -56,6 +59,15 @@ describe("Server-side access to inventory and cost estimates", () => {
     expect(html).toContain("An owner must confirm");
     expect(html).not.toMatch(/Plan price|Review allocation|Restock/);
     expect(from.mock.calls.map(c => c[0])).toEqual(["orders", "stock_movements"]);
+  });
+
+  it("allows an owner to project a run without loading supplier prices or customer data", async () => {
+    const html = renderToStaticMarkup(await Sourcing());
+    expect(html).toContain("Make cost per veil");
+    expect(html).toContain("Quote request");
+    expect(html).toContain("Traveler");
+    expect(catalog).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
   });
 
   it("shows an owner the stored estimate and a separate receipt without changing costs", async () => {

@@ -5,7 +5,8 @@ import AtelierStory from "@/components/layout/AtelierStory";
 import ProductCard from "@/components/shop/ProductCard";
 import { featuredProducts } from "@/lib/storefront-catalog";
 import Hero from "@/components/traveler/Hero";
-import { ContributeBand, DestinationGrid } from "@/components/traveler/Collection";
+import { CollectionEdit, Signature } from "@/components/layout/CollectionEdit";
+import CityPreview from "@/components/traveler/CityPreview";
 import { listProducts } from "@/lib/lace/queries";
 import { getLocale, type LocaleParams } from "@/lib/i18n";
 import { pageMetadata, siteIdentity } from "@/lib/seo";
@@ -33,11 +34,14 @@ const featuredColors = new Map([
 export default async function HomePage({ params }: Props) {
   const lang = await getLocale(params);
   const es = lang === "es";
-  const featured = featuredProducts(await listProducts());
+  const products = await listProducts();
+  const featured = featuredProducts(products);
   return (
     <>
       <JsonLd data={siteIdentity(lang)} />
       <Hero />
+      <CollectionEdit products={products} lang={lang} />
+      <Signature lang={lang} />
       {featured.length > 0 && (
         <section className="studio-width studio-section" aria-labelledby="featured">
           <div className="studio-row">
@@ -50,18 +54,8 @@ export default async function HomePage({ params }: Props) {
           <p className="mt-6 text-xs text-warm-gray">{es ? "Los retratos son ilustraciones. El tono y el encaje pueden variar." : "Veil portraits are illustrations. Colors and lace details may vary."}</p>
         </section>
       )}
+      <CityPreview lang={lang} />
       <AtelierStory />
-      <section className="studio-width studio-section" aria-labelledby="destinations">
-        <p className="studio-kicker mb-3">{es ? "Colección Viajera" : "The Traveler Collection"}</p>
-        <div className="studio-row">
-          <h2 id="destinations">{es ? <>Explora por <em>destino</em></> : <>Explore by <em>destination</em></>}</h2>
-          <Link className="studio-link" href="/traveler">{es ? "Ver destinos" : "View destinations"}</Link>
-        </div>
-        <DestinationGrid compact lang={lang} />
-        <p className="mt-7 text-xs text-warm-gray">{es ? "Estos diseños son propuestas ilustradas. Guarda tu favorito para obtener un sello en tu pasaporte."
-          : "Traveler designs are illustrated previews. Save a favorite to collect its passport stamp."}</p>
-      </section>
-      <ContributeBand lang={lang} />
       <section className="studio-width story-block pt-14 md:pt-24">
         <figure>
           <Image src="/images/founders.jpeg" width={1093} height={1457} sizes="(max-width: 720px) 90vw, 42vw"

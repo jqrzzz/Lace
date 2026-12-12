@@ -60,7 +60,10 @@ function focusOnMount(node: HTMLElement | null) {
   node?.focus();
 }
 
-export default function ContributionForm({ canSend }: { canSend: boolean }) {
+export default function ContributionForm({ canSend, initial }: {
+  canSend: boolean;
+  initial?: { church: string; city: string; country: string; motif: string };
+}) {
   const lang = useLocale();
   const es = lang === "es";
   const form = useRef<HTMLFormElement>(null);
@@ -174,16 +177,16 @@ export default function ContributionForm({ canSend }: { canSend: boolean }) {
           </div>
           <div>
             <label className={label} htmlFor="church">{es ? "Nombre de la iglesia" : "Church name"}</label>
-            <input className={field} required id="church" name="church" maxLength={limits.church} />
+            <input className={field} required id="church" name="church" defaultValue={initial?.church} maxLength={limits.church} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={label} htmlFor="city">{es ? "Ciudad o localidad" : "City or town"}</label>
-              <input className={field} required id="city" name="city" maxLength={limits.city} />
+              <input className={field} required id="city" name="city" defaultValue={initial?.city} maxLength={limits.city} />
             </div>
             <div>
               <label className={label} htmlFor="country">{es ? "País" : "Country"}</label>
-              <input className={field} required id="country" name="country" maxLength={limits.country} />
+              <input className={field} required id="country" name="country" defaultValue={initial?.country} maxLength={limits.country} />
             </div>
           </div>
           {(["motif", "story"] as const).map((option) => (
@@ -199,6 +202,7 @@ export default function ContributionForm({ canSend }: { canSend: boolean }) {
                 disabled={option !== kind}
                 id={option}
                 name={option}
+                defaultValue={option === "motif" ? initial?.motif : undefined}
                 maxLength={limits.note}
                 rows={4}
                 aria-describedby="note-hint"

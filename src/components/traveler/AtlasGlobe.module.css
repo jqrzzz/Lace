@@ -1,0 +1,50 @@
+.globe {
+  width: 100%;
+  position: relative;
+  aspect-ratio: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.globe::before {
+  content: "";
+  position: absolute;
+  inset: 2.7%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 70% 58% at 28% 18%, #d3976e47, transparent 73%),
+    radial-gradient(circle at 40% 28%, #873849, #5a1928 48%, #290d18 68%, #190811 83%);
+  box-shadow:
+    inset 1px 2px 8px #ffe3ad91,
+    inset 0 0 30px #ffc08434,
+    0 0 32px #e7a86226,
+    0 14px 28px #1d030b66;
+}
+
+.globe canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+
+.globe canvas:active { cursor: grabbing; }
+.globe canvas:focus-visible { outline: 2px solid #ffe0a8; outline-offset: 4px; }
+
+.tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 5px 11px;
+  background: #370c19;
+  border: 1px solid #d5a375;
+  color: #fff1d0;
+  width: max-content;
+  max-width: 49%;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

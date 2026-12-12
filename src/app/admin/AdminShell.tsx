@@ -17,6 +17,7 @@ import {
   LogOut,
   Menu,
   ScrollText,
+  Scissors,
   Search,
   Settings,
   ShieldCheck,
@@ -31,6 +32,7 @@ import CommandPalette from "@/components/ui/CommandPalette";
 import { useAuth } from "@/lib/auth";
 import { AdminProvider, useAdminActor, type AdminCounts } from "./AdminContext";
 import type { AdminActor } from "@/lib/admin-auth";
+import { clearDrafts } from "./sourcing/useDraft";
 import styles from "./AdminShell.module.css";
 
 type NavItem = {
@@ -59,6 +61,7 @@ const NAV: NavItem[][] = [
     { href: "/admin/inbox?filter=traveler", label: "Traveler review", icon: Compass },
   ],
   [
+    { href: "/admin/sourcing", label: "Sourcing", icon: Scissors, ownerOnly: true },
     { href: "/admin/purchasing", label: "Purchasing", icon: ShoppingCart, ownerOnly: true },
     { href: "/admin/margins", label: "Margins", icon: Calculator, ownerOnly: true },
     { href: "/admin/books", label: "Books", icon: BookOpenCheck, ownerOnly: true },
@@ -142,6 +145,7 @@ function Chrome({
 
   async function handleSignOut() {
     setSigningOut(true);
+    if (actor) clearDrafts(actor.id);
     try {
       await signOut();
     } finally {

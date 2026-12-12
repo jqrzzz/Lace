@@ -18,6 +18,7 @@ const links = [
   ["/journal", "Journal", "Diario"],
 ];
 const more = [
+  ["/#collections", "Collections", "Colecciones"], ["/traveler#stitch", "Design a chalina", "Diseña una chalina"],
   ["/traveler/contribute", "Suggest a church", "Sugiere una iglesia"], ["/journey", "Giving journey", "El viaje de un velo"],
   ["/centennial", "Centennial", "Centenario"], ["/faq", "Questions & care", "Preguntas y cuidados"],
   ["/contact", "Contact", "Contacto"],

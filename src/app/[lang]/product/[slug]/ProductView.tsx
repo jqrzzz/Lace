@@ -16,6 +16,7 @@ import { track } from "@/lib/analytics";
 import Reviews from "@/components/shop/Reviews";
 import type { Product } from "@/lib/products";
 import ProductGallery from "@/components/shop/ProductGallery";
+import MakingNotes from "@/components/shop/MakingNotes";
 
 interface ProductViewProps {
   product: Product;
@@ -182,9 +183,11 @@ export default function ProductView({ product, related, color }: ProductViewProp
                 </fieldset>
               )}
 
-              <p className="mb-5 text-sm text-warm-gray">
-                {es ? "Talla única con caída amplia" : "One size with a generous drape"}
-              </p>
+              {product.features.some(feature => feature.startsWith("One size")) && (
+                <p className="mb-5 text-sm text-warm-gray">
+                  {es ? "Talla única con caída amplia" : "One size with a generous drape"}
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center gap-3">
                 {quantity > 0 && (
@@ -279,7 +282,7 @@ export default function ProductView({ product, related, color }: ProductViewProp
         </div>
       </section>
 
-      {/* Reviews */}
+      <MakingNotes product={product} />
       <Reviews productName={copy.name} productSlug={product.slug} />
 
       {related.length > 0 && (

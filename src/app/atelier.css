@@ -87,7 +87,7 @@
   html { scroll-behavior: auto; }
   .campaign-play { display: none !important; }
   .studio-header *, #main *, .studio-drawer *, .brand-signature * { transition-duration: 0s !important; }
-  .studio-button:hover, .campaign-caption a:hover, .destination a:hover .destination-image img { transform: none; }
+  .studio-button:hover, .campaign-caption a:hover, .destination a:hover .destination-image > div { transform: none; }
 }
 
 /* Two souvenir prints, with a matching passport stamp on the top print. */

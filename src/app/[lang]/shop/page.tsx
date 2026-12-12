@@ -3,11 +3,15 @@ import JsonLd from "@/components/JsonLd";
 import { breadcrumbs, pageMetadata } from "@/lib/seo";
 import { shopSchema } from "@/lib/product-seo";
 import { listProducts } from "@/lib/lace/queries";
+import { catalogResults } from "@/components/shop/catalog";
 import ShopView from "./ShopView";
 
 export const revalidate = 300;
 
-type Props = { params: Promise<{ lang: string }> };
+type Props = {
+  params: Promise<{ lang: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
@@ -21,27 +25,18 @@ export async function generateMetadata({ params }: Props) {
   );
 }
 
-export default async function ShopPage({ params }: Props) {
-  const lang = await getLocale(params);
-  // Give the catalog and its ItemList exactly the same featured order.
-  const catalog = await listProducts();
-  const products = [...catalog].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
-  const collections = Array.from(
-    new Set(products.map((p) => p.collection).filter(Boolean)),
-  );
-  const styles = Array.from(
-    new Set(products.map((p) => p.style).filter(Boolean)),
-  );
-  const colors = Array.from(new Set(products.flatMap(p => p.variants.map(v => v.color))));
+export default async function ShopPage({ params, searchParams }: Props) {
+  const [lang, products, query] = await Promise.all([getLocale(params), listProducts(), searchParams]);
+  const { results } = catalogResults(products, {
+    get(key: string) {
+      const value = query?.[key];
+      return (Array.isArray(value) ? value[0] : value) ?? null;
+    },
+  });
   return (
     <>
-      <JsonLd data={[breadcrumbs([[lang === "es" ? "Tienda" : "Shop", "/shop"]], lang), shopSchema(products, lang)]} />
-      <ShopView
-        products={products}
-        collections={collections}
-        styles={styles}
-        colors={colors}
-      />
+      <JsonLd data={[breadcrumbs([[lang === "es" ? "Tienda" : "Shop", "/shop"]], lang), shopSchema(results, lang)]} />
+      <ShopView products={products} />
     </>
   );
 }
