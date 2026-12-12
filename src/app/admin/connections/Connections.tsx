@@ -18,6 +18,8 @@ const modes = [
 const hints = {
   operations: "Shipping, inbox, stock alerts and gifts",
   restock: "SKU quantities and suggested purchases",
+  finance: "Private estimates by SKU after gifts and fees",
+  workflow: "Veil quantities and batch counts at each stage",
   sales: "Two weeks of sales and order totals",
 };
 const primary = "rounded-xl px-4 py-3 text-sm text-white bg-burgundy hover:bg-burgundy/90 disabled:opacity-50";
@@ -53,6 +55,10 @@ export default function Connections({ demo, origin, keys }: { demo: boolean; ori
   const [view, setView] = useState<View>("brief");
   return (
     <>
+    <p className="text-sm text-warm-gray">
+      To check numbers privately before sharing, <Link href="/admin/chat?quick=review" className="text-burgundy underline">
+        compare prices and review gift and production stages in Vela</Link>.
+    </p>
     <div className="min-w-0 rounded-2xl border border-border bg-paper">
       <div role="group" aria-label="Connection method" className="flex flex-wrap p-2 gap-1 border-b border-border-light">
         {modes.map(([id, Icon, name]) => (
@@ -139,6 +145,17 @@ function Configure({ view, demo, origin, prepare }: { prepare: PrepareKey; view:
             </label>
           )}
         </fieldset>
+        {selected.includes("finance") && (
+          <p className="text-xs mt-3 leading-relaxed text-burgundy">
+            Contribution reveals sensitive cost information. Share only with a trusted service.
+            {view !== "brief" && " Ask how a $75 retail price would affect the contribution on one veil."}
+          </p>
+        )}
+        {selected.includes("workflow") && view !== "brief" && (
+          <p className="text-xs mt-3 leading-relaxed text-warm-gray">
+            Try asking how many gift veils are still owed and which batches need review.
+          </p>
+        )}
         {view === "brief" && <button className={cn(primary, "mt-4 w-full")} disabled={busy || !selected.length}
           onClick={generate}>{busy ? "Preparing…" : report ? "Refresh brief" : "Prepare brief"}</button>}
         {error && <p role="alert" className="mt-3 text-sm text-burgundy">{error}</p>}
@@ -148,7 +165,7 @@ function Configure({ view, demo, origin, prepare }: { prepare: PrepareKey; view:
           report ? <>
             <div className="flex justify-between flex-wrap gap-2 items-center">
               <h3 className="text-2xl">Review before sharing</h3>
-              <span className="text-xs text-warm-gray">{demo ? "Sample" : "Private"} · {report.partial ? "Some reports unavailable" : "Ready"}</span>
+              <span className="text-xs text-warm-gray">{demo ? "Sample" : "Private"} · {report.partial ? "Some figures unavailable" : "Ready"}</span>
             </div>
             <textarea aria-label="Studio brief preview" readOnly rows={12} value={report.text}
               className="w-full p-4 rounded-xl border border-border bg-cream/50 text-sm leading-relaxed"/>

@@ -2,9 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChatPage from "./page";
 
-const { actor, live, readBrief, sessions, messages, report, db } = vi.hoisted(() => ({
-  actor: vi.fn(), live: vi.fn(), readBrief: vi.fn(), sessions: vi.fn(), messages: vi.fn(), report: vi.fn(), db: vi.fn(),
+const { actor, live, readBrief, sessions, messages, report, db, margins, stages } = vi.hoisted(() => ({
+  margins: vi.fn(), stages: vi.fn(), actor: vi.fn(), live: vi.fn(), readBrief: vi.fn(), sessions: vi.fn(), messages: vi.fn(), report: vi.fn(), db: vi.fn(),
 }));
+vi.mock("@/lib/studio/insights", () => ({ marginInputs: margins, workflow: stages }));
 vi.mock("@/lib/admin-auth", () => ({ getAdminActorFromCookies: actor }));
 vi.mock("@/lib/lace/queries", () => ({ isLiveData: live, listSessions: sessions, listMessages: messages }));
 vi.mock("@/lib/lace/replenishment-data", () => ({
@@ -33,6 +34,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
   actor.mockResolvedValue({ role: "staff" });
   live.mockReturnValue(true);
+  margins.mockResolvedValue([]);
+  stages.mockResolvedValue({
+    gifts: { pending: 3, allocated: 2, shipped: 4, delivered: 5 },
+    runs: { sample: 1, approved: 0, cutting: 1, inspected: 0, cancelled: 0 },
+  });
   report.mockResolvedValue(Array.from({ length: 14 }, (_, i) => ({ day: "2026-01-" + (i + 1).toString().padStart(2,"0"), new_orders: 1, revenue_cents: 1510 })));
   sessions.mockResolvedValue([]);
   messages.mockResolvedValue([]);
@@ -59,6 +65,24 @@ describe("quick answers", () => {
     expect(html).toContain('href="/admin/orders/LL-1?status=to-ship"');
     expect(html).not.toMatch(/Ready to pack|Sample data|Send to Vela|New conversation|<form/);
     expect(readBrief).toHaveBeenCalledWith({ allowDemo: false });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps private review out of staff chat, even for an explicit URL", async () => {
+    expect(await render({ quick: "review" })).not.toMatch(/SKU margins|production batches|Open Margins/i);
+    expect(margins).not.toHaveBeenCalled();
+    expect(stages).not.toHaveBeenCalled();
+  });
+
+  it("lets owners open an actionable private review with no model or missing price assumptions", async () => {
+    actor.mockResolvedValue({ id: "owner", role: "owner" });
+    const html = await render({ quick: "review" });
+    expect(html).toContain("save a cost card");
+    expect(html).toContain("9 still owed");
+    expect(html).toContain("5 delivered");
+    expect(html).toContain("/admin/follow-ups?topic=purchasing");
+    expect(margins).toHaveBeenCalledWith(false);
+    expect(stages).toHaveBeenCalledWith(false);
     expect(fetch).not.toHaveBeenCalled();
   });
 

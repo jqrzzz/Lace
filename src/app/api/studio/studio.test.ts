@@ -7,11 +7,11 @@ import { GET as brief } from "../admin/brief-export/route";
 import { StudioDraftConflict } from "@/lib/studio/follow-ups";
 
 const db = vi.hoisted(() => ({
-  actor: vi.fn(), authorization: vi.fn(), configured: vi.fn(), operations: vi.fn(),
+  actor: vi.fn(), rpc: vi.fn(), authorization: vi.fn(), configured: vi.fn(), operations: vi.fn(),
   counts: vi.fn(), sales: vi.fn(), restock: vi.fn(), queue: vi.fn(),
 }));
 vi.mock("@/lib/admin-auth", () => ({ getAdminActor: db.actor }));
-vi.mock("@/lib/db", () => ({ isLaceDbConfigured: db.configured }));
+vi.mock("@/lib/db", () => ({ isLaceDbConfigured: db.configured, getLaceDb: () => ({ rpc: db.rpc }) }));
 vi.mock("@/lib/studio/access", () => ({ authorizeStudio: db.authorization }));
 vi.mock("@/lib/lace/operations-brief", () => ({ getOperationsBrief: db.operations }));
 vi.mock("@/lib/lace/overview", () => ({ getWorkCounts: db.counts, getSalesReport: db.sales }));
@@ -40,6 +40,15 @@ const restock = {
   asOf: at, demo: false, windowDays: 28, safetyDays: 7, leadDays: 14,
   activeSkus: 1, skusToOrder: 1, suggestedUnits: 4, unmatchedHolds: 0, truncated: false, items: [item],
 };
+const sku = {
+  sku: "L-1", retailCents: 4500, conflict: false, vendor: "secret-source",
+  costs: { supply_cents: 1000, labor_cents: 500, packaging_cents: 175, postage_cents: 500,
+    gift_cents: 1000, fixed_fee_cents: 30, fee_bps: 290, target_bps: 3200, quote: "secret-source" },
+};
+const stages = {
+  gifts: { pending: 2, allocated: 3, shipped: 5, delivered: 1, community: "secret-source" },
+  runs: { sample: 1, approved: 1, cutting: 0, inspected: 0, cancelled: 0, notes: "secret-source" },
+};
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
   db.actor.mockResolvedValue({ id: "owner", role: "owner" });
@@ -67,10 +76,28 @@ describe("Studio v1", () => {
     if (name === "sales") expect(data).toMatchObject({ salesChangeCents: -10500, current: { ordersPlaced: 14, salesCents: 7000 } });
     if (name === "restock") expect(data.items[0].suggested).toBe(4);
   });
+  it("reads only projected figures with finance access and stage counts with workflow access", async () => {
+    db.rpc.mockResolvedValueOnce({ data: [sku, { ...sku, sku: "L-2" }] }).mockResolvedValueOnce({ data: stages });
+    const result = await (await read("finance", "?sku=l-1&trialCents=7500")).json();
+    expect(result).toMatchObject({ matchedSkus: 1, items: [{ sku: "L-1", trial: { retailCents: 7500, shippingCents: 0 } }] });
+    const counts = await (await read("workflow")).json();
+    expect(counts).toMatchObject({ gifts: { pending: 2, shipped: 5 }, runs: { sample: 1 } });
+    expect(JSON.stringify([result, counts])).not.toMatch(/_cents|secret-source|community|quote|costs/);
+    expect(db.authorization.mock.calls.map(call => call[1])).toEqual(["finance", "workflow"]);
+    expect(db.rpc.mock.calls).toEqual([["studio_margin_inputs"], ["studio_workflow_snapshot"]]);
+  });
+  it.each(["?sku=", "?trialCents=0", "?trialCents=-4", "?trialCents=1.1", "?trialCents=1e3", "?trialCents=100000000",
+    "?sku=abc&sku=def", "?sku=bad%20name", "?draft=true"])("rejects invalid trials (%s) before reading", async query => {
+    expect((await read("finance", query)).status).toBe(400);
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
   it.each([401, 403, 429, 503])("stops reads and drafts after %i", async status => {
     db.authorization.mockResolvedValue({ ok: false, status });
     const res = await read("operations");
     expect(res.status).toBe(status);
+    expect((await read("finance")).status).toBe(status);
+    expect((await read("workflow")).status).toBe(status);
+    expect(db.rpc).not.toHaveBeenCalled();
     expect((await propose(input)).status).toBe(status);
     expect(db.operations).not.toHaveBeenCalled();
     expect(db.queue).not.toHaveBeenCalled();
@@ -112,6 +139,18 @@ describe("Studio v1", () => {
 });
 
 describe("GPT Action schema", () => {
+  it("requires explicit discovery of new reads and publishes typed trial inputs only on finance", async () => {
+    const defaults = await schema().json();
+    expect(JSON.stringify(defaults.paths)).not.toMatch(/finance|workflow/);
+    const { paths } = await schema("?scopes=finance,workflow,drafts").json();
+    expect(paths["/api/studio/v1/finance"].get.parameters).toMatchObject([
+      { name: "sku", required: false, in: "query", schema: { type: "string" } },
+      { name: "trialCents", required: false, in: "query", schema: { type: "integer", minimum: 1, maximum: 99999999 } },
+    ]);
+    expect(paths["/api/studio/v1/workflow"].get.parameters).toBeUndefined();
+    const fields = paths["/api/studio/v1/drafts"].post.requestBody.content["application/json"].schema.properties;
+    expect(fields.topic.enum).toEqual(expect.arrayContaining(["production", "marketing", "giving", "purchasing"]));
+  });
   it.each(["", "http://test.shop", "https://test.shop/path", "https://user@test.shop"])("keeps an invalid destination inert (%s)", async site => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", site);
     const data = await schema().json();
@@ -136,6 +175,15 @@ describe("GPT Action schema", () => {
 });
 
 describe("Owner brief", () => {
+  it("flags missing cost cards, separates deliveries from obligations and strips all source details", async () => {
+    db.rpc.mockResolvedValueOnce({ data: [sku, { ...sku, sku: "L-2", costs: null }] }).mockResolvedValueOnce({ data: stages });
+    const { data } = await (await exportBrief("finance,workflow")).json();
+    expect(data.partial).toBe(true);
+    expect(data.text).toContain("1 missing costs");
+    expect(data.text).toContain("Gift veils still owed — 10");
+    expect(data.text).toContain("1 delivered");
+    expect(data.text).not.toMatch(/secret-source|_cents|community|quote/);
+  });
   it.each(["staff", "viewer", null])("requires an owner before reading reports (%s)", async role => {
     db.actor.mockResolvedValue(role ? { role, id: "user" } : null);
     expect((await exportBrief("operations")).status).toBe(role ? 403 : 401);

@@ -1,5 +1,5 @@
 // Shared with the browser. Never put credential values on a StudioKey.
-export const studioScopes = ["operations", "restock", "sales", "drafts"] as const;
+export const studioScopes = ["operations", "restock", "sales", "drafts", "finance", "workflow"] as const;
 export type StudioScope = typeof studioScopes[number];
 
 export interface StudioKey {

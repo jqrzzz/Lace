@@ -5,6 +5,10 @@ export const topics = {
   partner: "Church partnerships",
   customer: "Customer care",
   stock: "Stock",
+  purchasing: "Purchasing",
+  production: "Production",
+  marketing: "Marketing",
+  giving: "Giving",
   other: "Other",
 };
 export type Topic = keyof typeof topics;
@@ -14,6 +18,25 @@ export type StudioDraft = {
   details: string;
   topic: Topic;
   dueOn?: string | null;
+};
+
+export const starters: Partial<Record<Topic, Pick<StudioDraft, "title" | "details">>> = {
+  purchasing: {
+    title: "Prepare a request for a quote",
+    details: "Check sales, held units and deliveries already in transit. List quantities by SKU and ask for landed costs, minimums and lead times. Review terms before contacting a supplier.",
+  },
+  production: {
+    title: "Review the sample before cutting",
+    details: "Compare the sample with the approved measurements, lace, color, place lettering and mark. Record inspection results and flag any changes before approving a batch.",
+  },
+  marketing: {
+    title: "Review campaign copy in English and Spanish",
+    details: "Check current prices and available colors. Verify photo rights, story consent and bilingual wording. Keep community details private and ask the owner to approve both versions before publication.",
+  },
+  giving: {
+    title: "Reconcile outstanding veils",
+    details: "Match pending veils to a community, check shipping progress and verify delivery evidence in the private ledger. Confirm consent separately before sharing any story.",
+  },
 };
 
 export type FollowUp = Omit<StudioDraft, "requestId" | "dueOn"> & {

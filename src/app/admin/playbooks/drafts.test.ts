@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { getPlaybook } from "@/lib/agent/playbooks";
 import { draftFor, draftHref } from "./drafts";
 import { startPlaybookSession } from "./start";
 import ChatPage from "../chat/page";
@@ -48,6 +49,15 @@ describe("playbook review", () => {
     expect(html).toContain("Traveler partnership invitation");
     expect(html).toContain("separate permission");
     expect(html).not.toContain("Preview only");
+    expect(send).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it.each(["sample_request", "bilingual_launch"])("opens %s as a manual, text-only draft", async playbook => {
+    const plan = getPlaybook(playbook);
+    expect(plan).toMatchObject({ allowedTools: [], trigger: { kind: "manual" } });
+    const html = renderToStaticMarkup(await ChatPage({ searchParams: Promise.resolve({ playbook }) }));
+    expect(html).toContain(plan!.name);
     expect(send).not.toHaveBeenCalled();
     expect(createSession).not.toHaveBeenCalled();
   });

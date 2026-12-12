@@ -23,6 +23,21 @@ export function formatStudioBrief(parts: ExportPart[], demo: boolean) {
         lines.push(`${p.from} through ${p.through} — ${p.ordersPlaced} orders placed, $${(p.salesCents / 100).toFixed(2)} in sales.`);
       }
       lines.push("Sales include shipping and tax on paid, processing, shipped and delivered orders. Order counts cover all statuses. Today may be incomplete.");
+    } else if ("runs" in report) {
+      const { gifts: g, runs: r } = report;
+      lines.push(
+        `Gift veils still owed — ${g.pending + g.allocated + g.shipped}. ${g.pending} pending, ${g.allocated} allocated and ${g.shipped} in transit.`,
+        `${g.delivered} delivered in the private ledger. Verify evidence and consent before publication.`,
+        `Production batches — ${r.sample} sample, ${r.approved} approved, ${r.cutting} cutting, ${r.inspected} inspected and ${r.cancelled} cancelled.`,
+      );
+    } else if ("projectedSkus" in report) {
+      lines.push(
+        `Estimated contribution on ${report.projectedSkus} of ${report.matchedSkus} active SKUs. ${report.belowGoal} below goal, ${report.missingCosts} missing costs and ${report.priceIssues} with pricing issues.`,
+        "One US veil sale including shipping collected, less direct costs, payment fees and a matched gift. Excludes overhead, tax, discounts and returns.",
+        ...(report.truncated ? ["Showing the ten highest estimates."] : []),
+        ...report.items.map(({ sku, current: c }) =>
+          `- ${sku} — $${(c.retailCents / 100).toFixed(2)} retail, $${(c.contributionCents / 100).toFixed(2)} contribution, ${(c.marginBps / 100).toFixed(2)}% margin · ${c.meetsGoal ? "on target" : "below goal"}.`),
+      );
     } else {
       lines.push(
         `Review ${report.skusToOrder} of ${report.activeSkus} colors. Suggested units across all colors — ${report.suggestedUnits}. Unmatched held units — ${report.unmatchedHolds}.`,

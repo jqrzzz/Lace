@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod/v4";
 import { authorizeStudio } from "@/lib/studio/access";
 import { readStudioBody } from "@/lib/studio/body";
-import { reportSchemas } from "@/lib/studio/report-schemas";
+import { reportSchemas, scenarioInputs } from "@/lib/studio/report-schemas";
 import { REPORTS, readStudioReport } from "@/lib/studio/reports";
 
 export const runtime = "nodejs";
@@ -53,11 +53,11 @@ export async function POST(req: Request) {
     for (const { name, title, description } of reports) {
       server.registerTool(name, {
         title, description,
-        inputSchema: z.strictObject({}), outputSchema: reportSchemas[name],
+        inputSchema: name === "margin_scenarios" ? scenarioInputs : z.strictObject({}), outputSchema: reportSchemas[name],
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      }, async () => {
+      }, async args => {
         try {
-          const report = await readStudioReport(name);
+          const report = await readStudioReport(name, { scenario: args });
           return { content: [{ type: "text", text: JSON.stringify(report) }], structuredContent: { ...report } };
         } catch {
           return { isError: true, content: [{ type: "text", text: "Report unavailable. Try again later." }] };
