@@ -1,17 +1,104 @@
 "use client";
 
-import { X, Plus, Minus, ShoppingBag, Heart, Lock } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
+import { useLocale } from "@/components/LocaleProvider";
 import { useEffect, useRef } from "react";
 import ProductPortrait from "@/components/shop/ProductPortrait";
 import { unitLimit } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
-import { formatPrice } from "@/lib/utils";
+import { colorName, displayPrice, productName } from "@/lib/catalog-i18n";
+
+export function CartItems({ inDrawer = false }: { inDrawer?: boolean }) {
+  const lang = useLocale();
+  const es = lang === "es";
+  const cart = useCart();
+  const onNavigate = inDrawer ? cart.closeCart : undefined;
+
+  return (
+    <ul className="divide-y divide-border">
+      {cart.items.map((item) => {
+        const product = { pathname: `/product/${item.slug}`, query: { color: item.color } };
+        const name = productName(item.name, lang);
+        const color = colorName(item.color, lang);
+        const description = es ? `${name} en color ${color}` : `${name} in ${color}`;
+        return (
+          <li
+            key={`${item.productId}-${item.color}`}
+            className="flex gap-4 py-6"
+          >
+            <Link
+              href={product}
+              onClick={onNavigate}
+              aria-label={es ? `Ver ${description}` : `View ${description}`}
+              className="shrink-0 self-start"
+            >
+              <ProductPortrait
+                slug={item.slug}
+                color={item.color}
+                gradient={item.gradient}
+                size="thumbnail"
+                className={inDrawer ? "h-28 w-20" : "h-28 w-20 sm:h-40 sm:w-28"}
+              />
+            </Link>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h3 className="font-heading text-2xl wrap-anywhere">
+                  <Link href={product} onClick={onNavigate} className="hover:text-burgundy">
+                    {name}
+                  </Link>
+                </h3>
+                <p className="text-sm font-medium tabular-nums">
+                  {displayPrice(item.price * item.quantity, lang)}
+                </p>
+              </div>
+              <p className="mt-1 text-sm wrap-anywhere text-warm-gray">
+                {color}
+                {item.quantity > 1 && ` · ${displayPrice(item.price, lang)} ${es ? "por velo" : "each"}`}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3">
+                <div className="inline-flex items-center border border-border">
+                  <button
+                    onClick={() => cart.updateQuantity(item.productId, item.color, item.quantity - 1)}
+                    aria-label={es ? `Disminuir cantidad de ${description}` : `Decrease quantity of ${description}`}
+                    className="size-10 text-lg hover:text-burgundy"
+                  >
+                    −
+                  </button>
+                  <span className="min-w-6 text-center text-sm tabular-nums" aria-live="polite">
+                    {item.quantity}
+                  </span>
+                  <button
+                    onClick={() => cart.updateQuantity(item.productId, item.color, item.quantity + 1)}
+                    aria-label={es ? `Aumentar cantidad de ${description}` : `Increase quantity of ${description}`}
+                    disabled={item.quantity >= unitLimit(item.stock)}
+                    className="size-10 text-lg hover:text-burgundy disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  onClick={() => cart.removeItem(item.productId, item.color)}
+                  aria-label={es ? `Quitar ${description}` : `Remove ${description}`}
+                  className="py-3 text-sm text-warm-gray underline underline-offset-4 hover:text-burgundy"
+                >
+                  {es ? "Quitar" : "Remove"}
+                </button>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function CartDrawer() {
+  const lang = useLocale();
+  const es = lang === "es";
   const cart = useCart();
-  const total = cart.totalPrice();
-
+  const itemCount = cart.totalItems();
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = drawer.current;
@@ -28,143 +115,53 @@ export default function CartDrawer() {
         if (event.target === event.currentTarget) cart.closeCart();
       }}
       aria-labelledby="cart-title"
-      className="studio-drawer ml-auto mr-0 h-dvh max-h-none w-full max-w-[420px] bg-ivory text-ink shadow-xl backdrop:bg-black/45"
+      className="studio-drawer mr-0 ml-auto h-dvh max-h-none w-full max-w-[420px] bg-ivory text-ink backdrop:bg-black/45"
     >
-      <div className="h-full flex flex-col min-h-[460px]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-border/60">
-          <h2 id="cart-title" className="font-heading text-3xl text-charcoal">Your Cart</h2>
+      <div className="flex h-full min-h-[490px] flex-col px-5 sm:px-6">
+        <div className="flex items-center justify-between border-b border-border py-4">
+          <h2 id="cart-title" className="font-heading text-3xl">{es ? "Tu carrito" : "Your Cart"}</h2>
           <button
             onClick={cart.closeCart}
-            aria-label="Close cart"
-            className="p-2 text-warm-gray hover:text-charcoal hover:bg-pearl/50 transition-all duration-200"
+            aria-label={es ? "Cerrar carrito" : "Close cart"}
+            className="py-3 text-sm text-warm-gray hover:text-burgundy"
           >
-            <X className="w-4 h-4" strokeWidth={1.5} />
+            {es ? "Cerrar" : "Close"}
           </button>
         </div>
 
-        {/* Items */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
-          {cart.items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center">
-              <div className="w-16 h-16 bg-blush/30 flex items-center justify-center mb-5">
-                <ShoppingBag className="w-8 h-8 text-rose-gold" strokeWidth={1.5} />
-              </div>
-              <p className="font-heading text-lg text-charcoal mb-2">
-                Your cart is empty
-              </p>
-              <p className="text-sm text-warm-gray mb-7">
-                Beautiful veils are waiting for you
-              </p>
-              <Link
-                href="/shop"
-                onClick={cart.closeCart}
-                className="btn-luxe px-7 py-3 bg-burgundy text-white text-sm tracking-[0.04em]"
-              >
-                Shop Veils
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {cart.items.map((item) => (
-                <div
-                  key={`${item.productId}-${item.color}`}
-                  className="flex gap-4 border-b border-border pb-4"
-                >
-                  <Link
-                    href={{ pathname: `/product/${item.slug}`, query: { color: item.color } }}
-                    onClick={cart.closeCart}
-                    aria-label={`View ${item.name} in ${item.color}`}
-                  >
-                    <ProductPortrait
-                      slug={item.slug}
-                      gradient={item.gradient}
-                      size="thumbnail"
-                      className="w-20 h-28"
-                    />
-                  </Link>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-heading text-xl text-charcoal">
-                      {item.name}
-                    </h3>
-                    <p className="text-xs text-warm-gray mt-0.5">
-                      {item.color}
-                    </p>
-                    <p className="text-sm font-medium text-charcoal mt-1">
-                      {formatPrice(item.price)}
-                    </p>
-                    <div className="flex items-center gap-2 mt-2.5">
-                      <button
-                        onClick={() =>
-                          cart.updateQuantity(item.productId, item.color, item.quantity - 1)
-                        }
-                        aria-label={`Decrease quantity of ${item.name} in ${item.color}`}
-                        className="w-8 h-8 flex items-center justify-center border border-border text-warm-gray hover:border-burgundy hover:text-burgundy transition-colors duration-200"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className="text-sm font-medium w-5 text-center">
-                        {item.quantity}
-                      </span>
-                      <button
-                        onClick={() =>
-                          cart.updateQuantity(item.productId, item.color, item.quantity + 1)
-                        }
-                        aria-label={`Increase quantity of ${item.name} in ${item.color}`}
-                        disabled={item.quantity >= unitLimit(item.stock)}
-                        className="w-8 h-8 flex items-center justify-center border border-border text-warm-gray hover:border-burgundy hover:text-burgundy transition-colors duration-200"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                      <button
-                        onClick={() => cart.removeItem(item.productId, item.color)}
-                        aria-label={`Remove ${item.name} in ${item.color}`}
-                        className="ml-auto text-xs text-warm-gray hover:text-burgundy transition-colors duration-200"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        {cart.items.length > 0 && (
-          <div className="border-t border-border/60 px-6 py-6 space-y-4">
-            {/* Mission note */}
-            <div className="bg-cream px-4 py-3 text-center">
-              <p className="text-xs text-burgundy font-medium flex items-center justify-center gap-1.5">
-                <Heart className="w-3 h-3 fill-burgundy" />
-                {cart.totalItems()} veil{cart.totalItems() > 1 ? "s" : ""} will be gifted with this order
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-warm-gray">Subtotal</span>
-              <span className="text-xl font-heading text-charcoal">
-                {formatPrice(total)}
-              </span>
-            </div>
-
-            <Link
-              href="/cart"
-              onClick={cart.closeCart}
-              className="btn-luxe flex items-center justify-center gap-2 w-full py-3.5 bg-burgundy text-white text-sm tracking-[0.06em] text-center"
-            >
-              <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
-              View Cart & Checkout
+        {cart.items.length === 0 ? (
+          <div className="my-auto text-center">
+            <p className="mb-6 font-heading text-3xl">{es ? "Tu carrito está vacío" : "Your cart is empty"}</p>
+            <Link href="/shop" onClick={cart.closeCart} className="studio-button">
+              {es ? "Ver velos" : "Shop Veils"}
             </Link>
-
-            <button
-              onClick={cart.closeCart}
-              className="block w-full text-center text-sm text-warm-gray hover:text-charcoal transition-colors duration-200"
-            >
-              Continue Shopping
-            </button>
           </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              <CartItems inDrawer />
+            </div>
+            <div className="border-t border-border pt-5 pb-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-heading text-2xl">Subtotal</span>
+                <span className="font-medium tabular-nums">{displayPrice(cart.totalPrice(), lang)}</span>
+              </div>
+              <p className="mt-2 mb-5 text-sm text-warm-gray">
+                {es
+                  ? `Apartaremos ${itemCount === 1 ? "un velo" : itemCount + " velos"} para donar.`
+                  : `We’ll set aside ${itemCount} veil${itemCount === 1 ? "" : "s"} for giving.`}
+              </p>
+              <Link href="/cart" onClick={cart.closeCart} className="studio-button w-full">
+                {es ? "Ver carrito y pagar" : "View Cart & Checkout"}
+              </Link>
+              <button
+                onClick={cart.closeCart}
+                className="mt-2 w-full py-3 text-center text-sm text-warm-gray hover:text-burgundy"
+              >
+                {es ? "Seguir comprando" : "Continue Shopping"}
+              </button>
+            </div>
+          </>
         )}
       </div>
     </dialog>

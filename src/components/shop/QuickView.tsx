@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import Link from "@/components/StoreLink";
+import { useLocale } from "@/components/LocaleProvider";
+import { colorName, displayPrice, productCopy } from "@/lib/catalog-i18n";
+import { Minus, Plus } from "lucide-react";
 import { remainingUnits } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
 import type { Product, ProductVariant } from "@/lib/products";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import ProductPortrait from "./ProductPortrait";
 import styles from "./QuickView.module.css";
 
@@ -19,12 +21,15 @@ interface Props {
 }
 
 export default function QuickView({ product, initialColor, onAdd, onDismiss }: Props) {
+  const lang = useLocale();
+  const es = lang === "es";
+  const copy = productCopy(product, lang);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [color, setColor] = useState(initialColor);
   const [requested, setRequested] = useState(1);
-  const variant = product.variants.find((v) => v.inStock && v.color === color)
-    ?? product.variants.find((v) => v.inStock);
+  const variant = product.variants.find((v) => remainingUnits(v, 0) > 0 && v.color === color)
+    ?? product.variants.find((v) => remainingUnits(v, 0) > 0);
   const inCart = useCart((state) => state.items.find(
     (item) => item.productId === product.id && item.color === variant?.color,
   )?.quantity ?? 0);
@@ -54,31 +59,32 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
     >
       <button
         type="button"
-        aria-label="Close quick view"
+        aria-label={es ? "Cerrar vista rápida" : "Close quick view"}
         onClick={close}
-        className="absolute top-2 right-2 z-10 grid size-11 place-items-center rounded-full bg-ivory/90 text-ink backdrop-blur-md hover:bg-cream"
+        className="absolute top-0 right-0 z-10 grid h-11 place-items-center text-sm px-4 bg-ivory text-ink underline underline-offset-4"
       >
-        <X size={21} strokeWidth={1.5} aria-hidden="true" />
+        {es ? "Cerrar" : "Close"}
       </button>
       <div className={styles.spread}>
         <ProductPortrait
           slug={product.slug}
+          color={variant?.color}
           gradient={product.placeholder.gradient}
           className={styles.portrait}
         />
         <div className={styles.details}>
-          <p className="studio-kicker mr-8">
-            {product.collection === "Limited" ? "Limited edition" : product.collection}
-            {variant && product.preOrder && " · Pre-order"}
+          <p className="studio-kicker mr-12">
+            {!es && product.collection === "Limited" ? "Limited edition" : copy.collection}
+            {variant && product.preOrder && (es ? " · Preventa" : " · Pre-order")}
           </p>
           <div className="mt-3 flex items-baseline justify-between gap-3">
             <h2 id={title} className="text-4xl sm:text-5xl leading-none tracking-tight">
-              {product.name}
+              {copy.name}
             </h2>
-            <span className="text-lg">{formatPrice(product.price)}</span>
+            <span className="shrink-0 text-base sm:text-lg">{displayPrice(product.price, lang)}</span>
           </div>
-          <p className="mt-2 text-burgundy font-heading text-xl italic">{product.tagline}</p>
-          <p className="mt-4 hidden text-sm leading-relaxed text-warm-gray sm:block">{product.description}</p>
+          <p className="mt-2 text-burgundy font-heading text-xl italic">{copy.tagline}</p>
+          <p className="mt-4 hidden text-sm leading-relaxed text-warm-gray sm:block">{copy.description}</p>
 
           {product.variants.length > 0 && (
             <fieldset className="mt-5">
@@ -88,9 +94,9 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
                   <button
                     key={option.color}
                     type="button"
-                    disabled={!option.inStock}
+                    disabled={!remainingUnits(option, 0)}
                     aria-pressed={variant?.color === option.color}
-                    onClick={() => setColor(option.color)}
+                    onClick={() => { setColor(option.color); setRequested(1); }}
                     className={cn(
                       "inline-flex min-h-11 items-center gap-1.5 border px-2 text-xs sm:gap-2 sm:px-2.5 disabled:cursor-not-allowed disabled:opacity-60",
                       variant?.color === option.color
@@ -98,8 +104,8 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
                         : "border-border enabled:hover:border-rose-gold",
                     )}
                   >
-                    <span className="size-4 sm:size-5 rounded-full border border-black/20" style={{ background: option.colorHex }} />
-                    {option.color}{!option.inStock && " (sold out)"}
+                    <span className="size-4 sm:size-5 border border-black/20" style={{ background: option.colorHex }} />
+                    {colorName(option.color, lang)}{!remainingUnits(option, 0) && (es ? " (agotado)" : " (sold out)")}
                   </button>
                 ))}
               </div>
@@ -108,12 +114,12 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
 
           <div className="mt-6 flex flex-wrap gap-3">
             {quantity > 0 && (
-              <div role="group" aria-label="Quantity" className="inline-flex items-center border border-border">
-                <button type="button" aria-label="Decrease quantity" className={styles.step} disabled={quantity <= 1} onClick={() => setRequested(quantity - 1)}>
+              <div role="group" aria-label={es ? "Cantidad" : "Quantity"} className="inline-flex items-center border border-border">
+                <button type="button" aria-label={es ? "Disminuir cantidad" : "Decrease quantity"} className={styles.step} disabled={quantity <= 1} onClick={() => setRequested(quantity - 1)}>
                   <Minus size={15} />
                 </button>
                 <output className="w-6 text-center text-sm tabular-nums">{quantity}</output>
-                <button type="button" aria-label="Increase quantity" className={styles.step} disabled={quantity >= limit} onClick={() => setRequested(quantity + 1)}>
+                <button type="button" aria-label={es ? "Aumentar cantidad" : "Increase quantity"} className={styles.step} disabled={quantity >= limit} onClick={() => setRequested(quantity + 1)}>
                   <Plus size={15} />
                 </button>
               </div>
@@ -129,14 +135,13 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
                 else useCart.getState().openCart();
               }}
             >
-              <ShoppingBag size={17} strokeWidth={1.5} aria-hidden="true" />
-              {!variant ? "Sold out" : quantity === 0 ? "View cart" :
-                `${product.preOrder ? "Pre-order" : "Add to cart"} · ${formatPrice(product.price * quantity)}`}
+              {!variant ? (es ? "Agotado" : "Sold out") : quantity === 0 ? (es ? "Ver carrito" : "View cart") :
+                `${product.preOrder ? (es ? "Preventa" : "Pre-order") : (es ? "Agregar al carrito" : "Add to cart")} · ${displayPrice(product.price * quantity, lang)}`}
             </button>
           </div>
           {variant && limit === 0 && (
             <p role="status" className="mt-3 text-xs text-warm-gray">
-              You already have the maximum available in {variant.color}.
+              {es ? `Ya tienes el máximo disponible en ${colorName(variant.color, lang)}.` : `You already have the maximum available in ${variant.color}.`}
             </p>
           )}
           <Link
@@ -144,10 +149,11 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
               ? { pathname: `/product/${product.slug}`, query: { color: variant.color } }
               : `/product/${product.slug}`}
             onNavigate={close}
-            className="mt-3 inline-flex items-center gap-2 min-h-11 text-sm text-burgundy hover:underline underline-offset-4"
+            className="mt-2 inline-flex items-center min-h-11 text-sm text-burgundy underline underline-offset-4"
           >
-            View full details <ArrowRight size={17} strokeWidth={1.5} aria-hidden="true" />
+            {es ? "Ver todos los detalles" : "View full details"}
           </Link>
+          <p className="text-xs leading-relaxed text-warm-gray">{es ? "Imagen ilustrativa. El encaje y los colores pueden variar." : "Illustration only. Lace and colors may vary."}</p>
         </div>
       </div>
     </dialog>,

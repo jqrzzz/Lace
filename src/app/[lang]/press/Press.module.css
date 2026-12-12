@@ -1,0 +1,25 @@
+.artwork, .studies {
+  display: grid;
+  gap: clamp(10px, 1.25vw, 18px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: .85rem;
+}
+.artwork a, .studies a { display: block; }
+.wine, .linen {
+  margin-bottom: 10px;
+  aspect-ratio: 1.4;
+  display: grid;
+  place-items: center;
+}
+.wine { background: #54222c; }
+.linen { background: #f1e8dd; }
+.artwork img { width: 78%; }
+.artwork img[width="100"] { width: 44%; }
+.studies { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 22px 28px; }
+.studies img { width: 100%; aspect-ratio: 1; object-fit: cover; margin-bottom: 10px; }
+@media (max-width: 35rem) {
+  .artwork { font-size: .78rem; }
+  .wine, .linen { aspect-ratio: 1; }
+  .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .studies img { aspect-ratio: 1.45; }
+}

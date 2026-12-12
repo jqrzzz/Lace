@@ -1,18 +1,12 @@
 import type { MetadataRoute } from "next";
+import { absoluteUrl } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const base =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "https://lacebylaluz.com";
+  // A named crawler uses its own group instead of inheriting the wildcard.
+  // Keep restrictions identical. Public noindex pages must remain fetchable.
+  const disallow = ["/admin", "/account", "/api/", "/order/", "/es/account", "/es/order/"];
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/admin", "/account", "/api", "/order/success"],
-      },
-    ],
-    sitemap: `${base}/sitemap.xml`,
-    host: base,
+    rules: ["*", "OAI-SearchBot", "ChatGPT-User"].map(userAgent => ({ userAgent, allow: "/", disallow })),
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

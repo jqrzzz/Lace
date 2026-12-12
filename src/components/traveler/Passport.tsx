@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Heart } from "lucide-react";
 import { type Edition, readPassport } from "@/lib/traveler";
+import { useLocale } from "@/components/LocaleProvider";
 import { useToast } from "@/components/ui/Toast";
 
 const storageKey = "lace-traveler-passport";
@@ -28,6 +28,7 @@ export function usePassport() {
 }
 
 export function SaveButton({ edition, compact = false }: { edition: Edition; compact?: boolean }) {
+  const es = useLocale() === "es";
   const { toast } = useToast();
   const saved = usePassport().some((e) => e.slug === edition.slug);
 
@@ -38,23 +39,31 @@ export function SaveButton({ edition, compact = false }: { edition: Edition; com
     try {
       localStorage.setItem(storageKey, JSON.stringify([...slugs]));
       window.dispatchEvent(new Event(storageKey));
-      toast(`${edition.city} ${saved ? "removed from" : "saved to"} your passport.`, "info");
+      const message = es
+        ? saved ? `Quitaste ${edition.city} de tu pasaporte.` : `Guardaste ${edition.city} en tu pasaporte.`
+        : `${edition.city} ${saved ? "removed from" : "saved to"} your passport.`;
+      toast(message, "info");
     } catch {
-      toast("Enable browser storage to save designs on this device.", "error");
+      toast(es
+        ? "Activa el almacenamiento del navegador para guardar diseños en este dispositivo."
+        : "Enable browser storage to save designs on this device.", "error");
     }
   }
 
-  const label = saved ? "Remove from passport" : "Save to passport";
+  const label = es
+    ? saved ? "Quitar del pasaporte" : "Guardar en el pasaporte"
+    : saved ? "Remove from passport" : "Save to passport";
+  const shortLabel = es ? saved ? "Quitar" : "Guardar" : saved ? "Remove" : "Save";
   return (
     <button
+      type="button"
       onClick={toggle}
       aria-pressed={saved}
       aria-label={`${label} · ${edition.city}`}
       title={label}
-      className={compact ? "save-heart" : "studio-button"}
+      className={compact ? "save-stamp" : "studio-button"}
     >
-      <Heart size={18} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} aria-hidden />
-      {!compact && label}
+      {compact ? shortLabel : label}
     </button>
   );
 }

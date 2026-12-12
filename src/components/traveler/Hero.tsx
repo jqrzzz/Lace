@@ -1,23 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
+import { useLocale } from "@/components/LocaleProvider";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Globe, Pause, Play } from "lucide-react";
-import { EDITIONS } from "@/lib/traveler";
+import { EDITIONS, localizeEdition } from "@/lib/traveler";
 
-const INTERVAL = 8500;
+const INTERVAL = 10500;
+const slides = ["/images/story/inheritance.webp", ...EDITIONS.map(item => item.portrait)];
 
 export default function Hero() {
   const [index, setIndex] = useState(0);
+  const [coverReady, setCoverReady] = useState(false);
   const [playing, setPlaying] = useState(true);
   const hero = useRef<HTMLElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const edition = EDITIONS[index];
+  const lang = useLocale();
+  const es = lang === "es";
+  const edition = index ? localizeEdition(EDITIONS[index - 1], lang) : null;
+  const alt = edition
+    ? es ? `Diseño de ${edition.city} en encaje color ${edition.color.toLowerCase()}` : `${edition.city} concept in ${edition.color.toLowerCase()} lace`
+    : es ? "Ilustración de una madre ajustando el velo de su hija" : "Illustration of a mother adjusting her daughter’s lace veil";
 
   function step(delta: number) {
     setPlaying(false);
-    setIndex((i) => (i + delta + EDITIONS.length) % EDITIONS.length);
+    setIndex((i) => (i + delta + slides.length) % slides.length);
   }
 
   useEffect(() => {
@@ -29,7 +36,7 @@ export default function Hero() {
     function schedule() {
       window.clearInterval(timer);
       if (!visible || document.hidden || reduced.matches) return;
-      timer = window.setInterval(() => setIndex(i => (i + 1) % EDITIONS.length), INTERVAL);
+      timer = window.setInterval(() => setIndex(i => (i + 1) % slides.length), INTERVAL);
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.intersectionRatio >= 0.35;
@@ -47,7 +54,7 @@ export default function Hero() {
   }, [playing]);
 
   return (
-    <section ref={hero} className="traveler-hero" data-playing={playing} aria-label="Traveler Collection" aria-roledescription="carousel"
+    <section ref={hero} className="traveler-hero" data-playing={playing} aria-label={es ? "Velos e historias" : "Veils and stories"} aria-roledescription={es ? "carrusel" : "carousel"}
       onFocus={e => { if (e.target.matches(":focus-visible")) setPlaying(false); }}
       onKeyDown={event => {
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -69,41 +76,60 @@ export default function Hero() {
       }}
     >
       <div className="campaign-image">
-        {EDITIONS.map((item, i) => (
-          <Image key={item.slug} src={item.portrait}
-            alt={i === index ? `${item.city} concept in ${item.color.toLowerCase()} lace` : ""}
+        {slides.map((src, i) => (i === 0 || coverReady || i === index) && (
+          <Image key={src} src={src} className={i === 0 ? "family-cover" : undefined}
+            alt={i === index ? alt : ""}
             aria-hidden={i !== index}
-            fill unoptimized fetchPriority={i === 0 ? "high" : "low"} loading="eager" />
+            fill unoptimized onLoad={i === 0 ? () => setCoverReady(true) : undefined}
+            onError={i === 0 ? () => setCoverReady(true) : undefined} fetchPriority={i === 0 ? "high" : "low"} loading="eager" />
         ))}
       </div>
       <div className="campaign-inner">
         <div className="campaign-copy">
-          <div className="studio-kicker"><Globe size={17} strokeWidth={1.4} /> Veils of the world <span /></div>
-          <h1>The Traveler<br /><em>Collection</em></h1>
-          <p>Lace veils inspired by church communities around the world, each with a little piece of home stitched in gold.</p>
-          <Link className="studio-button" href="/traveler">Explore the collection <ArrowRight size={19} strokeWidth={1.5} /></Link>
+          <div className="studio-kicker">{edition
+            ? es ? "Velos del mundo" : "Veils of the world"
+            : es ? "Encaje de Bali · Guadalajara" : "Bali lace · Guadalajara"}</div>
+          <h1>{edition
+            ? es ? <>Colección <br /><em>Viajera</em></> : <>The Traveler <br /><em>Collection</em></>
+            : es ? <>Un velo <br /><em>para ella</em></> : <>A veil of <br /><em>her own</em></>}</h1>
+          <p>{edition
+            ? es ? "Cuatro velos inspirados en iglesias del mundo. Cada diseño lleva un recuerdo de su ciudad bordado en hilo dorado."
+              : "Four lace veils inspired by church communities around the world. Each design carries a little piece of home in gold thread."
+            : es ? "En nuestra familia, colocarnos el velo antes de orar es una tradición. Por cada velo que compras, apartamos otro para una hermana."
+              : "In our family, putting on a veil is part of getting ready for prayer. For every veil you choose, we set one aside for a sister."}</p>
+          <div className="campaign-links">
+            <Link className="studio-button" href={edition ? "/traveler" : "/shop"}>
+              {edition ? es ? "Ver la colección" : "Explore the collection" : es ? "Ver velos" : "Shop veils"}
+            </Link>
+            <Link className="studio-link" href={edition ? "/shop" : "/story"}>
+              {edition ? es ? "Ver velos" : "Shop veils" : es ? "Nuestra historia" : "Our story"}
+            </Link>
+          </div>
         </div>
         <div className="campaign-controls">
-          <button aria-label="Previous destination" onClick={() => step(-1)}><ChevronLeft /></button>
+          <button aria-label={es ? "Anterior" : "Previous destination"} onClick={() => step(-1)}>{es ? "Anterior" : "Previous"}</button>
           <div aria-hidden="true" className="campaign-progress">
-            {edition.number}
-            <div><span style={{ width: `${(index + 1) * 100 / EDITIONS.length}%` }} /></div>
-            {String(EDITIONS.length).padStart(2, "0")}
+            {String(index + 1).padStart(2, "0")}
+            <div><span style={{ width: `${(index + 1) * 100 / slides.length}%` }} /></div>
+            {String(slides.length).padStart(2, "0")}
           </div>
-          <button aria-label="Next destination" onClick={() => step(1)}><ChevronRight /></button>
-          <button className="campaign-play" aria-label={playing ? "Pause slideshow" : "Play slideshow"}
+          <button aria-label={es ? "Siguiente" : "Next destination"} onClick={() => step(1)}>{es ? "Siguiente" : "Next"}</button>
+          <button className="campaign-play" aria-label={es ? playing ? "Pausar" : "Reproducir" : playing ? "Pause slideshow" : "Play slideshow"}
             onClick={() => setPlaying(value => !value)}>
-            {playing ? <Pause /> : <Play />}
+            {es ? playing ? "Pausar" : "Reproducir" : playing ? "Pause" : "Play"}
           </button>
         </div>
         <div className="campaign-caption" aria-live={playing ? "off" : "polite"} aria-atomic="true">
-          <Link href={edition.href} aria-label={`View ${edition.city} design`} onMouseEnter={() => setPlaying(false)}>
-            <Image key={edition.slug} src={edition.detail} width={54} height={54} unoptimized alt="" />
-            <span key={edition.city}>
-              <span>{edition.city}, {edition.country}</span>
-              <small>{edition.motif} · {edition.color}</small>
+          <Link href={edition?.href ?? "/founder"} onMouseEnter={() => setPlaying(false)}>
+            <span key={index}>
+              {edition ? <>
+                <small>Nº {edition.number} &nbsp; / &nbsp; {edition.motif}</small>
+                {edition.city}<span>, {edition.country}</span>
+              </> : <>
+                <small>{es ? "Carta de la fundadora" : "Founder’s letter"}</small>
+                {es ? "De madre a hija" : "Mother to daughter"}
+              </>}
             </span>
-            <ArrowUpRight size={18} strokeWidth={1.5} />
           </Link>
         </div>
       </div>

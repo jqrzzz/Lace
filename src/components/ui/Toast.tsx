@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Check, Info, AlertCircle, X } from "lucide-react";
+import { useLocale } from "@/components/LocaleProvider";
 import { cn } from "@/lib/utils";
 
 type ToastKind = "success" | "info" | "error";
@@ -64,47 +64,33 @@ function ToastRow({
   item: ToastItem;
   onDismiss: () => void;
 }) {
+  const es = useLocale() === "es";
   const [enter, setEnter] = useState(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setEnter(true));
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const Icon =
-    item.kind === "success" ? Check : item.kind === "error" ? AlertCircle : Info;
-  const accent =
-    item.kind === "success"
-      ? "text-burgundy"
-      : item.kind === "error"
-        ? "text-red-600"
-        : "text-gold";
-
   return (
     <div
       role="status"
       className={cn(
-        "pointer-events-auto luxury-card rounded-full pl-4 pr-2 py-2 flex items-center gap-3 min-w-[260px] max-w-[340px] shadow-xl",
-        "transition-all duration-300",
+        "pointer-events-auto flex w-[min(340px,calc(100vw-2rem))] items-center gap-4 border border-border border-l-4 bg-ivory py-2 px-4 shadow-md",
+        item.kind === "error" ? "border-l-red-600" : "border-l-burgundy",
+        "motion-safe:transition-all motion-safe:duration-300",
         enter ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"
       )}
     >
-      <span
-        className={cn(
-          "w-7 h-7 rounded-full bg-blush/50 flex items-center justify-center flex-shrink-0",
-          accent
-        )}
-      >
-        <Icon className="w-4 h-4" strokeWidth={2} />
-      </span>
-      <p className="text-sm text-charcoal flex-1 leading-tight">
+      <p className="text-sm text-ink flex-1">
+        {item.kind === "error" && <span className="sr-only">Error. </span>}
         {item.message}
       </p>
       <button
         onClick={onDismiss}
-        className="w-7 h-7 rounded-full flex items-center justify-center text-warm-gray hover:text-charcoal hover:bg-pearl/70 transition-colors flex-shrink-0"
-        aria-label="Dismiss notification"
+        className="min-h-11 text-xs text-burgundy underline underline-offset-4"
+        aria-label={es ? "Cerrar aviso" : "Dismiss notification"}
       >
-        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+        {es ? "Cerrar" : "Dismiss"}
       </button>
     </div>
   );

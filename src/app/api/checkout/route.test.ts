@@ -60,11 +60,11 @@ const item = {
 };
 const cart = { items: [item], isGift: true, giftMessage: "For  Mom" };
 
-function submit(items = [item]) {
+function submit(items = [item], locale?: string) {
   return POST(new NextRequest("https://store.example/api/checkout", {
     method: "POST",
     headers: { origin: "https://untrusted.example" },
-    body: JSON.stringify({ ...cart, items }),
+    body: JSON.stringify({ ...cart, items, locale }),
   }));
 }
 
@@ -103,6 +103,20 @@ describe("checkout", () => {
       },
       success_url: "https://store.example/order/success?session_id={CHECKOUT_SESSION_ID}",
     }));
+  });
+
+  it("uses Spanish checkout while keeping the original variant and price", async () => {
+    catalog(2);
+    create.mockResolvedValue({ id, url: "https://checkout.example/" });
+    expect((await submit([item], "es")).status).toBe(200);
+    expect(create.mock.calls[0][0]).toMatchObject({
+      locale: "es",
+      line_items: [{ price_data: { unit_amount: 4900, product_data: {
+        description: "Color: Marfil · Talla única", metadata: { color: "Ivory", sku: "LL-IVO", canonical_name: "Grace Veil" },
+      } } }],
+      success_url: "https://store.example/es/order/success?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: "https://store.example/es/cart",
+    });
   });
 
   it("fails closed when the store or its active catalog is offline", async () => {

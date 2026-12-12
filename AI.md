@@ -25,6 +25,8 @@ Review the [staging checklist](OPERATIONS.md) first. Apply missing [database mig
 
 ### Optional model for Vela
 
+The public site has no floating assistant. Its veil guide runs in the browser without a model. Vela remains available to staff in the studio. The standalone `/api/concierge/turn` endpoint is still accessible to existing clients and has its own provider setting. [Public search discovery](SEO.md) works independently of these connections.
+
 In your host’s server environment set one provider and its key. Use a model your account can access that supports the required tools. Rebuild or restart after changes.
 
 | Setting | Effect |
@@ -32,10 +34,10 @@ In your host’s server environment set one provider and its key. Use a model yo
 | `LACE_AI_PROVIDER=openai` and `OPENAI_API_KEY` | OpenAI Responses API. Override `OPENAI_MODEL` to change the default `gpt-4.1-mini` |
 | `LACE_AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` | Anthropic Messages API. Set `ANTHROPIC_MODEL` to a supported model if the existing `claude-sonnet-4-20250514` is unavailable |
 | `LACE_AI_PROVIDER=local` | Quick answers only in the console |
-| `LACE_CONCIERGE_PROVIDER=local` | FAQ only for shoppers. Set this explicitly to keep public model use off |
-| `LACE_CONCIERGE_PROVIDER=openai` or `anthropic` | Public concierge uses the selected provider and its model setting, with no business tools. The FAQ handles outages |
+| `LACE_CONCIERGE_PROVIDER=local` | The concierge endpoint uses local FAQ matching only. Set this explicitly to keep public model use off |
+| `LACE_CONCIERGE_PROVIDER=openai` or `anthropic` | The public endpoint uses the selected provider and its model setting, with no business tools. The FAQ handles outages |
 
-If console selection is blank, an existing Anthropic key takes priority over an OpenAI key. A blank public setting preserves existing Anthropic visitor chat when that key is present. Adding only an OpenAI key leaves the public chat local. Visitor limits are per IP per running app instance. Set provider spending limits before enabling public AI. A ChatGPT subscription and API usage have separate billing. A private GPT Action can work without configuring either model in Lace.
+If console selection is blank, an existing Anthropic key takes priority over an OpenAI key. A blank concierge setting preserves Anthropic API access when that key is present. Adding only an OpenAI key leaves the endpoint local. Visitor limits are per IP per running app instance. Set provider spending limits before enabling public AI. A ChatGPT subscription and API usage have separate billing. A private GPT Action can work without configuring either model in Lace.
 
 **Test Vela** with **Weekly buying review** in Playbooks. The first request must read both sales and replenishment reports. Confirm the dates and quantities against the studio. Try **Traveler partnership invitation** to test a text-only workflow. The first turn is limited to the playbook’s allowed tools. Later ordinary chat turns can use the regular staff tools. Playbooks are manually started. Saving owner preferences enables no scheduled mail or unattended approvals.
 

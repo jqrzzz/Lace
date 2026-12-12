@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Eye, ShoppingBag } from "lucide-react";
+import Link from "@/components/StoreLink";
+import { useLocale } from "@/components/LocaleProvider";
+import { collectionName, colorName, displayPrice, productName, styleName } from "@/lib/catalog-i18n";
 import type { Product, ProductVariant } from "@/lib/products";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/components/ui/Toast";
 import { track } from "@/lib/analytics";
-import { formatPrice } from "@/lib/utils";
 import ProductPortrait from "./ProductPortrait";
 import QuickView from "./QuickView";
 import { remainingUnits } from "@/lib/storefront-catalog";
@@ -19,10 +19,18 @@ export default function ProductCard({
   product: Product;
   color?: string;
 }) {
+  const lang = useLocale();
+  const es = lang === "es";
+  const name = productName(product.name, lang);
   const [preview, setPreview] = useState(false);
   const { toast } = useToast();
-  const variant = product.variants.find((v) => v.inStock && (!color || color === v.color));
-  const available = product.variants.filter((v) => v.inStock);
+  const available = product.variants.filter(v => remainingUnits(v, 0) > 0);
+  const [chosen, setChosen] = useState<string>();
+  const variant = available.find(v => v.color === (chosen ?? color)) ?? available[0];
+  const shade = variant && colorName(variant.color, lang);
+  const href = variant && (chosen || color)
+    ? { pathname: `/product/${product.slug}`, query: { color: variant.color } }
+    : `/product/${product.slug}`;
 
   function add(selection: ProductVariant, quantity: number, source: "quick_add" | "quick_view") {
     const cart = useCart.getState();
@@ -31,7 +39,7 @@ export default function ProductCard({
     )?.quantity ?? 0;
     if (quantity > remainingUnits(selection, current)) {
       cart.openCart();
-      toast(`You already have the maximum available in ${selection.color}.`, "info");
+      toast(es ? `Ya tienes el máximo disponible en ${colorName(selection.color, lang)}.` : `You already have the maximum available in ${selection.color}.`, "info");
       return;
     }
     cart.addItem({
@@ -43,7 +51,7 @@ export default function ProductCard({
       gradient: product.placeholder.gradient,
       stock: selection.stock,
     }, quantity);
-    toast(`${product.name} in ${selection.color} added to your bag.`);
+    toast(es ? `Agregaste ${name} en ${colorName(selection.color, lang)} a tu carrito.` : `${name} in ${selection.color} added to your cart.`);
     track("add_to_cart", {
       item_id: product.slug,
       item_name: product.name,
@@ -55,25 +63,66 @@ export default function ProductCard({
   }
 
   return (
-    <article className="group relative">
-      <div className="relative">
-        <ProductPortrait
-          slug={product.slug}
-          gradient={product.placeholder.gradient}
-          className="aspect-[3/4]"
-        />
-        <button
-          type="button"
-          aria-label={`Quick view ${product.name}`}
-          aria-haspopup="dialog"
-          className="absolute z-10 right-3 top-3 flex h-11 items-center gap-2 rounded-[3px] bg-[#fffcf7]/90 px-3 text-xs font-medium text-[#58232e] backdrop-blur-md hover:bg-[#fffcf7] focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+    <article className="group relative min-w-0 wrap-anywhere">
+      <ProductPortrait
+        slug={product.slug}
+        color={variant?.color}
+        gradient={product.placeholder.gradient}
+        className="aspect-[3/4]"
+      />
+      <div className="mt-4 flex items-center justify-between gap-x-2 text-[11px] tracking-[0.12em] uppercase text-burgundy">
+        <p>{!es && product.collection === "Limited" ? "Limited edition" : collectionName(product.collection, lang)}</p>
+        <p>{!variant ? (es ? "Agotado" : "Sold out") : product.preOrder ? (es ? "Preventa" : "Pre-order") : styleName(product.style, lang)}</p>
+      </div>
+      <div className="mt-1 flex items-baseline justify-between gap-x-3">
+        <h3 className="text-[clamp(1.75rem,2.2vw,2.25rem)] leading-tight text-ink group-hover:text-burgundy transition-colors">
+          <Link href={href} className="after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-4">
+            {name}
+          </Link>
+        </h3>
+        <span className="shrink-0 text-sm text-ink">{displayPrice(product.price, lang)}</span>
+      </div>
+      {variant && (
+        <div className="flex flex-wrap items-center gap-x-2 min-h-11">
+          <div className="flex flex-wrap -ml-1">
+            {available.map(v => (
+              <button
+                key={v.color}
+                type="button"
+                title={colorName(v.color, lang)}
+                aria-label={es ? `Elegir ${colorName(v.color, lang)} para ${name}` : `Choose ${v.color} for ${name}`}
+                aria-pressed={v.color === variant.color}
+                className="relative grid place-items-center h-11 w-8"
+                onClick={() => setChosen(v.color)}
+              >
+                <span className="size-5 border border-black/20 outline-offset-2"
+                  style={{ backgroundColor: v.colorHex, outline: v.color === variant.color ? "1px solid var(--color-burgundy)" : undefined }} />
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-warm-gray">{shade}</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 mt-1 border-t border-border">
+        <button type="button" aria-label={es ? `Vista rápida de ${name}` : `Quick view ${name}`} aria-haspopup="dialog"
+          className="relative text-[13px] min-h-11 text-warm-gray hover:underline underline-offset-4"
           onClick={(event) => {
             event.currentTarget.focus();
             setPreview(true);
-          }}
-        >
-          <Eye aria-hidden="true" size={17} strokeWidth={1.5} /> Quick view
+          }}>
+          {es ? "Vista rápida" : "Quick view"}
         </button>
+        {variant && (
+          <button
+            type="button"
+            onClick={() => add(variant, 1, "quick_add")}
+            className="relative text-[13px] min-h-11 text-burgundy underline underline-offset-4 decoration-burgundy/40 hover:decoration-current"
+            aria-label={es ? `Agregar al carrito · ${name} en ${shade}` : `Add to cart · ${name} in ${shade}`}
+            title={es ? `Agregar en ${shade} al carrito` : `Add ${shade} to cart`}
+          >
+            {es ? "Agregar al carrito" : "Add to cart"}
+          </button>
+        )}
       </div>
       {preview && (
         <QuickView
@@ -82,48 +131,6 @@ export default function ProductCard({
           onAdd={(selection, quantity) => add(selection, quantity, "quick_view")}
           onDismiss={() => setPreview(false)}
         />
-      )}
-      <div className="mt-4 flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[10px] tracking-[0.18em] uppercase text-burgundy font-medium">
-            {product.collection === "Limited" ? "Limited edition" : product.collection}
-            {!variant ? " · Sold out" : product.preOrder ? " · Pre-order" : null}
-          </p>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
-            <h3 className="text-2xl text-ink group-hover:text-burgundy transition-colors">
-              <Link href={color ? { pathname: `/product/${product.slug}`, query: { color } } : `/product/${product.slug}`} className="after:absolute after:inset-0">
-                {product.name}
-              </Link>
-            </h3>
-            <span className="text-sm text-warm-gray">{formatPrice(product.price)}</span>
-          </div>
-          <p className="text-[13px] leading-relaxed text-warm-gray mt-1">{product.tagline}</p>
-        </div>
-        {variant && (
-          <button
-            type="button"
-            onClick={() => add(variant, 1, "quick_add")}
-            className="relative size-11 shrink-0 border border-border text-burgundy hover:text-white hover:bg-burgundy transition-colors grid place-items-center"
-            aria-label={`Add ${product.name} in ${variant.color} to cart`}
-            title={`Add ${variant.color} to cart`}
-          >
-            <ShoppingBag size={19} strokeWidth={1.5} />
-          </button>
-        )}
-      </div>
-      {available.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 mt-3">
-          {available.map((v) => (
-            <span
-              key={v.color}
-              className="size-4 rounded-full border border-black/20"
-              style={{ backgroundColor: v.colorHex }}
-            />
-          ))}
-          <span className="text-xs text-warm-gray">
-            {color || `${available.length} color${available.length === 1 ? "" : "s"}`}
-          </span>
-        </div>
       )}
     </article>
   );

@@ -183,11 +183,10 @@ export async function listProducts(opts?: {
     .order("sort", { ascending: true });
   if (activeOnly) q = q.eq("active", true);
   const { data, error } = await q;
-  if (error) {
-    console.error("[queries] listProducts failed:", error);
-    return PRODUCTS;
-  }
-  return ((data ?? []) as unknown as ProductDbRow[]).map(toProduct);
+  // Let Next keep the last successful snapshot during a failed revalidation.
+  // An outage must never publish the demo catalog or wipe the live sitemap.
+  if (error || !data) throw new Error("Could not load the store catalog.");
+  return (data as unknown as ProductDbRow[]).map(toProduct);
 }
 
 // Checkout must use live stock and exact integer prices. Demo products are
@@ -228,10 +227,7 @@ export async function getProductBySlug(
     .eq("slug", slug)
     .eq("active", true)
     .maybeSingle();
-  if (error) {
-    console.error("[queries] getProductBySlug failed:", error);
-    return null;
-  }
+  if (error) throw new Error("Could not load the requested veil.");
   return data ? toProduct(data as unknown as ProductDbRow) : null;
 }
 

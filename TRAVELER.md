@@ -1,6 +1,6 @@
 # The Traveler Collection · Series 01
 
-[Open the six-page lookbook](public/brand/traveler-collection.pdf) · [View the brand artwork](public/brand)
+[Open the six-page lookbook](public/brand/traveler-collection.pdf) · [Catálogo en español](public/brand/coleccion-viajera.pdf) · [View the brand artwork](public/brand)
 
 Each veil has one small embroidered detail near the hem. A ribbon inside carries the Lace by La Luz rosette, the city and a permanent edition number. A traveler can save the matching stamp and print a card with room for a memory from that place.
 
@@ -24,13 +24,13 @@ Start with Guadalajara. A single gold thread color makes it easier to judge the 
 
 ## Working with contributors
 
-Collect one specific memory through `/traveler/contribute`. A useful question is “What makes you feel at home as soon as you reach the church?” A tile, flower or line of a window gives the maker a starting point.
+Collect one specific memory through `/traveler/contribute` or `/es/traveler/contribute`. A useful question is “What makes you feel at home as soon as you reach the church?” A tile, flower or line of a window gives the maker a starting point.
 
 Open `/admin/inbox?filter=traveler` for submissions stored in Supabase. The contributor agrees to private review and follow-up only. The app excludes these notes from automated inbox drafting and does not publish them. Before using an idea, agree in writing on the exact design, attribution, any compensation, and where the story or artwork may appear. Confirm the congregation’s name and permission to use any identifying marks. Keep private correspondence out of the repository.
 
 ## Adding another city
 
-- Link the proposal to a verified community ID in [the registry](src/lib/gifted.ts). Add the next number, a unique permanent slug, the motif and stitch notes in [the edition list](src/lib/traveler.ts). Keep previous slugs and numbers stable for saved passports and printed keepsakes.
+- Link the proposal to a verified community ID in [the registry](src/lib/gifted.ts). Add the next number, a unique permanent slug, the motif and stitch notes in English and Spanish in [the edition list](src/lib/traveler.ts). Keep previous slugs and numbers stable for saved passports and printed keepsakes.
 - Add `public/images/traveler/{slug}.webp` for the detail and `{slug}-portrait.webp` for the wide image. Compose portraits with the subject on the right. Add `public/brand/{slug}.svg` and `{slug}-label.svg` using the existing artwork sizes.
-- Check the collection copy, FAQ, assistant guidance, press facts and the lookbook for series-specific counts. Run the [project checks](README.md#check-a-change), then inspect the gallery, dark theme, phone layout and printed card.
+- Check the collection copy, FAQ, assistant guidance, press facts and both editions of the lookbook for series-specific counts. Test the printed links in both languages. Run the [project checks](README.md#check-a-change), then inspect the gallery, dark theme, phone layout and printed card.
 - Keep the preview separate from checkout. For a retail release, approve a physical sample and actual photography, confirm the unit cost including the matching gift, set price and inventory, then create a real catalog product and link it to its edition.

@@ -1,0 +1,117 @@
+.atlas {
+  background: var(--color-cream);
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.map {
+  position: relative;
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.land {
+  fill: color-mix(in srgb, var(--color-burgundy) 19%, var(--color-cream));
+}
+
+.arc {
+  fill: none;
+  stroke: var(--color-burgundy);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.dot {
+  display: none;
+}
+
+.pin {
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.pin::before {
+  content: "";
+  width: .65rem;
+  height: .65rem;
+  border-radius: 50%;
+  background: var(--color-burgundy);
+  outline: 2px solid var(--color-cream);
+}
+
+.pin:is(:hover, :focus-visible, [aria-pressed="true"])::before {
+  box-shadow: 0 0 0 4px var(--color-burgundy);
+}
+
+.selection {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: .9rem;
+  font-weight: 500;
+}
+
+.selection select {
+  color: var(--color-ink);
+  background: var(--color-ivory);
+  border: 1px solid var(--color-warm-gray);
+  border-radius: 0;
+  padding: .65rem;
+  font-size: 1rem;
+  max-width: 100%;
+}
+
+.selection a {
+  display: inline-block;
+  padding-block: .5rem;
+  color: var(--color-burgundy);
+  text-decoration: underline;
+  text-underline-offset: .35em;
+}
+
+@media (max-width: 55rem) {
+  .selection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .6rem;
+    text-align: center;
+  }
+
+  .selection select {
+    width: min(100%, 22rem);
+    justify-self: center;
+  }
+
+  .pin {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+/* Where tap targets would overlap, use the full-width city selector. */
+@media (max-width: 48rem) {
+  .pin {
+    display: none;
+  }
+
+  .dot {
+    display: block;
+    fill: var(--color-burgundy);
+    stroke: var(--color-cream);
+    stroke-width: 1;
+  }
+}

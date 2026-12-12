@@ -22,7 +22,7 @@ function Unavailable({ label }: { label: string }) {
     <div className={styles.surface}>
       <h2>{label}</h2>
       <p className="mt-3 text-sm text-warm-gray">
-        This section couldn’t load. <a href="/admin" className="underline">Try again</a>
+        This section couldn’t load. <Link href="/admin" className="underline" prefetch={false}>Try again</Link>
       </p>
     </div>
   );

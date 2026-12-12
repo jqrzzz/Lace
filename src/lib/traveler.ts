@@ -1,4 +1,5 @@
 import { GIFTED_COMMUNITIES } from "./gifted";
+import type { Locale } from "./i18n";
 
 // Stable edition numbers are printed on the keepsake cards. The collections
 // below are studio proposals, deliberately outside the checkout catalog.
@@ -29,7 +30,18 @@ const designs = [
   },
 ] as const;
 
-export const EDITIONS = designs.map((design) => {
+type Design = (typeof designs)[number];
+type EditionCopy = Record<"motif" | "color" | "story" | "stitch", string>;
+export type Edition = Pick<Design, "number" | "slug" | "communityId"> & EditionCopy & {
+  city: string;
+  country: string;
+  church: string;
+  href: string;
+  detail: string;
+  portrait: string;
+};
+
+export const EDITIONS: Edition[] = designs.map((design) => {
   const match = GIFTED_COMMUNITIES.find((entry) => entry.id === design.communityId);
   if (!match) throw new Error(`No community for ${design.slug}`);
   return {
@@ -42,7 +54,42 @@ export const EDITIONS = designs.map((design) => {
     portrait: `/images/traveler/${design.slug}-portrait.webp`,
   };
 });
-export type Edition = (typeof EDITIONS)[number];
+
+const spanish: Record<Edition["slug"], EditionCopy & Partial<Pick<Edition, "country" | "church">>> = {
+  guadalajara: {
+    motif: "Sol de la mañana", color: "Marfil",
+    story: "El viaje empieza en Guadalajara, donde damos el último toque a cada velo. Imagina la luz sobre los escalones de la iglesia antes de la oración de la mañana. En el borde del encaje, esa luz toma la forma de un pequeño sol.",
+    stitch: "Alrededor de un círculo de tul color marfil se alternan rayos finos, unos rectos y otros curvos.",
+  },
+  manila: {
+    country: "Filipinas", motif: "Sampaguita", color: "Rosa antiguo",
+    story: "En las calles de Manila se venden guirnaldas de sampaguitas blancas. Para las hermanas de la ciudad elegimos una sola flor de ese jazmín, tan pequeña que cabe entre dos ondas del encaje.",
+    stitch: "Cinco pétalos de hilo blanco se unen en un centro dorado. Dos hojas siguen la curva del dobladillo.",
+  },
+  nairobi: {
+    country: "Kenia", church: "Hermanas de Nairobi", motif: "Acacia", color: "Verde olivo",
+    story: "En las llanuras que rodean Nairobi se distingue a lo lejos la copa de las acacias. Sus ramas abiertas nos recuerdan a las hermanas que siempre hacen un lugar más a su lado.",
+    stitch: "De un tronco delgado nacen ramas finas. Pequeños nudos de hilo dorado salpican la copa.",
+  },
+  bogota: {
+    motif: "Cumbres andinas", color: "Azul lavanda",
+    story: "Los cerros al oriente de Bogotá sirven de guía para recorrer la ciudad. Trazamos un pedacito de ese horizonte pensando en quienes se saben de memoria el camino a la iglesia.",
+    stitch: "Un hilo dorado dibuja tres picos que se superponen. Las puntadas cortas e inclinadas reflejan la luz de cada ladera.",
+  },
+};
+
+// Localization is display-only. Links, saved slugs and the English catalog stay stable.
+export function localizeEdition(edition: Edition, lang: Locale): Edition {
+  const original = EDITIONS.find(item => item.slug === edition.slug) ?? edition;
+  return lang === "es" ? { ...original, ...spanish[original.slug] } : original;
+}
+
+export function embroideryAlt(edition: Edition, lang: Locale) {
+  const color = edition.color.toLowerCase();
+  return lang === "es"
+    ? `${edition.motif} en hilo dorado sobre encaje color ${color}`
+    : `${edition.motif} in gold thread on ${color} lace`;
+}
 
 export function readPassport(value: string | null): Edition[] {
   if (!value) return [];

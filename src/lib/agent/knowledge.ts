@@ -76,9 +76,8 @@ export const POLICIES = {
     "Direct wholesale inquiries to the wholesale@lacebylaluz.com alias and flag them for Sofia.",
   ],
   gift_matching: [
-    "Every standard veil sold = 1 veil gifted to a sister.",
-    "Every Centennial Edition sold = 2 veils gifted.",
-    "Share the public Journey page for community stories. Keep recipient identities private.",
+    BUSINESS_FACTS.mission,
+    "Describe the Journey map as illustrative. Never cite examples as confirmed deliveries. Keep recipient identities private.",
   ],
   marketing: [
     "We send at most 4 marketing emails per month to any one subscriber.",
@@ -99,6 +98,7 @@ export const POLICIES = {
  * and specific intents like "save a Traveler veil" from the series itself.
  */
 interface Question {
+  topic: "shipping" | "fit" | "care" | "traveler" | "giving";
   q: string;
   a: string;
   match: RegExp;
@@ -107,95 +107,111 @@ interface Question {
 
 export const FAQ: Question[] = [
   {
+    topic: "giving",
     q: "What does buy one, give one mean?",
     a: BUSINESS_FACTS.mission,
     match: /\b(gifting|give one|mission|buy one|sisterhood)\b/,
     link: { href: "/mission", label: "Our giving mission" },
   },
   {
+    topic: "traveler",
     q: "How can I suggest a church for the Traveler Collection?",
     a: "Tell us the church’s name, city and country, then describe a detail you’d like to see in the lace or share a memory from your visit. We review contributions privately and ask separately before publishing a story or using a design.",
     match: /\b(contribut\w*|suggest\w*|submit\w*|nominat\w*|propose|share (a |my )?(travel )?story)\b/,
     link: { href: "/traveler/contribute", label: "Share a suggestion or story" },
   },
   {
+    topic: "traveler",
     q: "Where are my saved Traveler designs?",
     a: "Your Traveler passport keeps your favorite designs in this browser on this device. Clearing site data removes them. Saving a design doesn’t reserve a veil.",
     match: /\b(passport|saved|sav(e|ing) (a |the |my )?(travell?er|veil|design|destination|motif)|favou?rites?|stamps?)\b/,
     link: { href: "/traveler/passport", label: "Open my passport" },
   },
   {
+    topic: "shipping",
     q: "Can I return or exchange a veil?",
     a: BUSINESS_FACTS.returns,
     match: /\b(returns?|refunds?|exchanges?|exchangeable|damaged?|defects?|defective|wrong colou?r)\b/,
     link: { href: "/returns", label: "Returns and exchanges" },
   },
   {
+    topic: "shipping",
     q: "Where do you ship, and how much does shipping cost?",
     a: BUSINESS_FACTS.shipping,
     match: /\b(ship|ships|shipping|shipped|deliver\w*|international\w*|overseas|postage)\b/,
   },
   {
+    topic: "traveler",
     q: "Can I order a veil from the Traveler Collection?",
     a: "The Traveler Collection is a preview of four independent designs inspired by church communities. Look for Guadalajara’s sun, Manila’s jasmine, Nairobi’s acacia and Bogotá’s peaks. These veils aren’t available for purchase or pre-order.",
     match: /\b(travell?ers?|guadalajara|manila|nairobi|bogota|motifs?|destinations?|jasmine|acacia|travel collection|church collection)\b/,
     link: { href: "/traveler", label: "Explore the four designs" },
   },
   {
+    topic: "shipping",
     q: "Are pre-orders available?",
     a: "Look for the Pre-Order label on individual veils in the shop. You can order available colors there. Traveler designs are still in preview.",
     match: /\bpre[ -]?orders?\b/,
     link: { href: "/shop", label: "Browse the shop" },
   },
   {
+    topic: "fit",
     q: "What materials are your veils made from?",
     a: BUSINESS_FACTS.origin,
     match: /\b(materials?|fabric|hand[ -]?(made|stitched)|made|origin|bali)\b/,
     link: { href: "/story", label: "Read our story" },
   },
   {
+    topic: "fit",
     q: "How do I choose the right veil?",
     a: "For a classic look, start with Grace or Luz. Rosa and Hermosa feature floral details. Esperanza has gold threading that catches the light.",
     match: /\b(choose|recommend\w*|which veil|wedding|quinceanera)\b/,
     link: { href: "/shop", label: "Compare styles" },
   },
   {
+    topic: "fit",
     q: "What size are the veils?",
     a: "Our veils come in one size with a generous drape. For extra length, try the cathedral-length Serena.",
     match: /\b(sizes?|sizing|fit|big|lengths?|measurements?|dimensions?|coverage|how long)\b/,
   },
   {
+    topic: "fit",
     q: "What colors are available?",
     a: "Choose a style in the shop to see its colors and current availability. Please contact us about special requests.",
     match: /\b(colou?rs?|customi[sz]\w*|shades?)\b/,
     link: { href: "/shop", label: "See the colors" },
   },
   {
+    topic: "care",
     q: "How do I care for my veil?",
     a: "Hand wash in cold water with gentle soap, then lay flat on a clean towel to dry. Store your veil folded in its pouch. Steam lightly if needed and never iron the lace directly.",
     match: /\b(care|wash(ing)?|clean(ing)?|iron(ing)?|steam(ing)?|dry(ing)?|stor(age|ing)|store (it|my|a|the))\b/,
   },
   {
+    topic: "giving",
     q: "Who receives the gifted veils?",
-    a: "We work with church communities to reach sisters who need a veil. Visit our Journey page to see the communities and read their stories.",
+    a: "We work with church communities to reach sisters who need a veil. Our Journey map uses examples to show how a gift reaches a community.",
     match: /\b(gifted|recipients?|who receives)\b/,
     link: { href: "/journey", label: "Follow the journey" },
   },
   {
+    topic: "giving",
     q: "Can I donate extra veils without buying one?",
     a: "Each purchase funds a gift. If you’d like to help in another way, please reach out to our team.",
     match: /\b(donations?|donate|donating)\b/,
     link: { href: "/contact", label: "Contact us" },
   },
   {
+    topic: "shipping",
     q: "Can I send a veil as a gift?",
     a: "Choose the gift option in your bag and add a message for the recipient. Enter their US shipping address at checkout.",
     match: /\bgifts?\b/,
     link: { href: "/cart", label: "Open your bag" },
   },
   {
+    topic: "giving",
     q: "What is the Centennial Edition?",
-    a: "The Centennial Edition celebrates La Luz del Mundo’s centennial with 100 numbered veils. Gold thread marks the years 1926–2026. The edition doubles the gift to two veils for each one sold.",
+    a: "Our family’s design for the centennial of La Luz del Mundo features the years 1926–2026 in gold thread. The plan is for 100 numbered veils. Each veil purchased funds one gift.",
     match: /\b(centennial|anniversary|100 years?|numbered)\b/,
     link: { href: "/centennial", label: "Discover the Centennial Edition" },
   },
