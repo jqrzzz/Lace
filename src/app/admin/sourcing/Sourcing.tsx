@@ -192,8 +192,8 @@ export default function Sourcing() {
           <p className={note + " mt-2"}>Plan one color or city at a time. Start with example rates in USD and replace them with quotes.
             Trials leave inventory, supplier orders and store prices unchanged.</p>
         </div>
-        <nav aria-label="Related tools" className="flex gap-5 text-burgundy text-sm">
-          {["Margins", "Purchasing"].map(item => <Link key={item} href={"/admin/" + item.toLowerCase()} className="flex gap-1 items-center">{item} <ArrowUpRight size={15} /></Link>)}
+        <nav aria-label="Related tools" className="flex flex-wrap gap-5 text-burgundy text-sm">
+          {["Production", "Margins", "Purchasing"].map(item => <Link key={item} href={"/admin/" + item.toLowerCase()} className="flex gap-1 items-center">{item} <ArrowUpRight size={15} /></Link>)}
         </nav>
       </header>
 
