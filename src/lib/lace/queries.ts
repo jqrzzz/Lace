@@ -237,6 +237,7 @@ export async function getProductBySlug(
 // ── Orders ─────────────────────────────────────────────────────
 
 export interface OrderRow {
+  inventory_issues?: unknown;
   id: string;
   order_number: string | null;
   customer_name: string | null;
@@ -250,7 +251,7 @@ export interface OrderRow {
 }
 
 export const ORDER_SUMMARY_COLS =
-  "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, order_items(quantity)";
+  "id, order_number, customer_name, customer_email, status, total_cents, created_at, shipped_at, tracking_number, inventory_issues:metadata->inventory_issues, order_items(quantity)";
 
 export function toOrderSummary(r: OrderRow): OrderSummary {
   return {
@@ -260,6 +261,7 @@ export function toOrderSummary(r: OrderRow): OrderSummary {
     customer_email: r.customer_email,
     status: r.status,
     total_cents: r.total_cents,
+    inventory_hold: Array.isArray(r.inventory_issues) && r.inventory_issues.length > 0,
     item_count: r.order_items?.reduce((n, item) => n + item.quantity, 0) ?? 0,
     created_at: r.created_at,
     shipped_at: r.shipped_at,
@@ -294,6 +296,7 @@ export async function listOrders(opts?: {
 }
 
 interface OrderFullDbRow {
+  inventory_issues?: unknown;
   id: string;
   order_number: string | null;
   status: OrderStatus;
@@ -353,6 +356,7 @@ const ORDER_FULL_COLS = `
   tracking_number, carrier,
   subtotal_cents, shipping_cents, tax_cents, discount_cents, total_cents, currency,
   shipping_address, gift_note, internal_notes,
+  inventory_issues:metadata->inventory_issues,
   gift_flag:metadata->stripe_session_metadata->>is_gift,
   customer_id, customer_email, customer_name,
   order_items ( id, sku, name, variant_name, unit_price_cents, quantity, line_total_cents ),
@@ -413,6 +417,7 @@ function toOrderFull(r: OrderFullDbRow): OrderFull {
     total_cents: r.total_cents,
     currency: r.currency,
     shipping_address: r.shipping_address,
+    inventory_hold: Array.isArray(r.inventory_issues) && r.inventory_issues.length > 0,
     is_gift: r.gift_flag === "true" || Boolean(r.gift_note),
     gift_note: r.gift_note,
     internal_notes: r.internal_notes,

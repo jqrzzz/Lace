@@ -17,9 +17,12 @@ export function missingPackingInfo(order: OrderFull): string[] {
   if (!a?.name?.trim()) missing.push("recipient name");
   if (
     !a?.line1?.trim() || !a.city?.trim() || !a.zip?.trim() ||
-    !a.country?.trim() || (a.country === "US" && !a.state?.trim())
+    !a.country?.trim() || (a.country.trim().toUpperCase() === "US" && !a.state?.trim())
   ) missing.push("shipping address");
   if (!order.items.length) missing.push("order items");
+  if (order.items.some(i => !i.name?.trim() || !i.sku?.trim() || !Number.isSafeInteger(i.quantity) || i.quantity < 1)) {
+    missing.push("SKU, item name or quantity");
+  }
   return missing;
 }
 

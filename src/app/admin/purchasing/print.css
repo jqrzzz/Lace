@@ -1,0 +1,37 @@
+[data-purchase-print] {
+  display: none;
+}
+
+@media print {
+  /* Keep the order in normal document flow for multi-page orders. Remove all
+     other branches of the admin shell including the private notes panel. */
+  body:has([data-purchase-print]) *:not(:has([data-purchase-print]), [data-purchase-print], [data-purchase-print] *) {
+    display: none !important;
+  }
+  html:has([data-purchase-print]),
+  body:has([data-purchase-print]),
+  body :has([data-purchase-print]),
+  [data-purchase-print] {
+    display: block !important;
+    background: white !important;
+    color: black !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  body:has([data-purchase-print])::before {
+    display: none;
+  }
+  [data-purchase-print] {
+    font-size: 11pt;
+    overflow-wrap: anywhere;
+  }
+  [data-purchase-print] tr { break-inside: avoid; }
+  [data-purchase-print] :is(td, th) {
+    padding: 0.65rem 0.4rem;
+    border-bottom: 1px solid #bbb;
+  }
+}

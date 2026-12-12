@@ -3,9 +3,9 @@
 //
 // One turn of the agent loop:
 //
-//   1. Receive { sessionId, userText, actor }
+//   1. Verify the signed-in actor and console session
 //   2. Append the user message to the store
-//   3. Call Claude with the full tool catalog + prior turns
+//   3. Call Claude with the allowed tools and previous conversation
 //   4. For each tool call Claude returns:
 //        - router decides: execute_now | require_approval | deny
 //        - readonly tools run via executeReadonly() and feed
@@ -26,6 +26,7 @@ import { fail, ok } from "@/lib/api";
 import {
   appendMessage,
   createApproval,
+  getSession,
   listMessagesStore,
 } from "@/lib/agent/store";
 import {
@@ -33,6 +34,7 @@ import {
   getAdminActor,
 } from "@/lib/admin-auth";
 import type { AgentMessage } from "@/lib/lace/types";
+import { getOperationsBrief } from "@/lib/lace/operations-brief";
 import {
   canDraftWithVela,
   getOrder,
@@ -75,7 +77,16 @@ export async function POST(req: NextRequest) {
     if (!sessionId || !userText) {
       return fail("A session and message are required.", { status: 400 });
     }
+    // Never replay or enrich a conversation from a visitor-facing channel.
+    const session = await getSession(sessionId);
+    if (session?.channel !== "console") {
+      return fail("Console session unavailable.", { status: 404 });
+    }
     const actorLabel = buildActorLabel(actor);
+    // Operations playbooks can only narrow the tool list. Enforce that
+    // restriction at dispatch as well as in the model request.
+    const reviewOnly = body.operationsReview === true;
+    const tools = toolsForClaude().filter(tool => !reviewOnly || tool.name === "operations_brief");
 
     const priorMessages = await listMessagesStore(sessionId);
     const turn = (priorMessages.at(-1)?.turn ?? 0) + 1;
@@ -97,10 +108,17 @@ export async function POST(req: NextRequest) {
       today: new Date().toISOString().slice(0, 10),
     });
 
-    // Build the Claude message history from our stored turns.
-    const history: Array<{ role: "user" | "assistant"; content: unknown }> = (
-      await listMessagesStore(sessionId)
-    ).map(claudeMessageFromTurn);
+    // Stored tool rows have no matching Claude tool_use IDs. Replay text
+    // only, keeping each tool_use/tool_result pair local to its own turn.
+    const history: Array<{ role: "user" | "assistant"; content: unknown }> = [];
+    for (const message of priorMessages) {
+      if (message.role === "tool" || !message.content?.trim()) continue;
+      history.push({
+        role: message.role === "user" ? "user" : "assistant",
+        content: message.content,
+      });
+    }
+    history.push({ role: "user", content: userText });
 
     const newMessages: AgentMessage[] = [];
     let nextTurn = turn + 1;
@@ -111,7 +129,8 @@ export async function POST(req: NextRequest) {
       const resp = await callClaude(apiKey, {
         system,
         messages: history,
-        tools: toolsForClaude(),
+        tools,
+        requireBrief: reviewOnly && hop === 0,
       });
 
       // Separate text vs tool_use blocks.
@@ -143,11 +162,7 @@ export async function POST(req: NextRequest) {
         break;
       }
 
-      // Persist the assistant turn that issued the tool calls.
-      // We save the FIRST tool call's metadata on the message so the
-      // UI can render the "called tool_name" chip; subsequent tool
-      // calls in the same block each get their own placeholder row.
-      // Simpler for now: one message per tool call.
+      // Keep the original IDs until Claude has received all tool results.
       const history_assistant_content: ClaudeContentBlock[] = [
         ...(textContent ? [{ type: "text" as const, text: textContent }] : []),
         ...toolBlocks,
@@ -169,11 +184,21 @@ export async function POST(req: NextRequest) {
         const tool = getTool(name);
         const decision = routeToolCall(name, input, MOM_DEFAULT_POLICY);
 
-        if (decision.kind === "deny" || !tool) {
+        if (decision.kind === "deny" || !tool || !tools.some(t => t.name === name)) {
           toolResults.push({
             type: "tool_result",
             tool_use_id: tb.id ?? "",
             content: `Tool denied: ${decision.kind === "deny" ? decision.reason : "unknown tool"}`,
+            is_error: true,
+          });
+          continue;
+        }
+
+        if (name === "operations_brief" && Object.keys(input).length) {
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: tb.id ?? "",
+            content: "The operations brief takes no arguments.",
             is_error: true,
           });
           continue;
@@ -194,7 +219,7 @@ export async function POST(req: NextRequest) {
           toolResults.push({
             type: "tool_result",
             tool_use_id: tb.id ?? "",
-            content: JSON.stringify(result).slice(0, 4000),
+            content: name === "operations_brief" ? JSON.stringify(result) : JSON.stringify(result).slice(0, 4000),
           });
           newMessages.push(
             await appendMessage({
@@ -261,6 +286,7 @@ async function callClaude(
     system: string;
     messages: unknown[];
     tools: unknown[];
+    requireBrief: boolean;
   }
 ): Promise<ClaudeResponse> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -275,6 +301,9 @@ async function callClaude(
       max_tokens: 1024,
       system: opts.system,
       tools: opts.tools,
+      tool_choice: opts.requireBrief
+        ? { type: "tool", name: "operations_brief", disable_parallel_tool_use: true }
+        : undefined,
       messages: opts.messages,
     }),
   });
@@ -283,43 +312,6 @@ async function callClaude(
     throw new Error(`Claude ${res.status}: ${text.slice(0, 400)}`);
   }
   return (await res.json()) as ClaudeResponse;
-}
-
-/** Translate one of our stored AgentMessage rows into a Claude message. */
-function claudeMessageFromTurn(m: AgentMessage) {
-  if (m.role === "user") {
-    return { role: "user" as const, content: m.content ?? "" };
-  }
-  if (m.role === "assistant") {
-    if (m.tool_name && m.tool_input) {
-      return {
-        role: "assistant" as const,
-        content: [
-          ...(m.content ? [{ type: "text" as const, text: m.content }] : []),
-          {
-            type: "tool_use" as const,
-            id: m.id,
-            name: m.tool_name,
-            input: m.tool_input,
-          },
-        ],
-      };
-    }
-    return { role: "assistant" as const, content: m.content ?? "" };
-  }
-  if (m.role === "tool") {
-    return {
-      role: "user" as const,
-      content: [
-        {
-          type: "tool_result" as const,
-          tool_use_id: m.id,
-          content: JSON.stringify(m.tool_output ?? {}).slice(0, 4000),
-        },
-      ],
-    };
-  }
-  return { role: "user" as const, content: m.content ?? "" };
 }
 
 /**
@@ -349,6 +341,8 @@ async function executeReadonly(
       return listMissionRecipients();
     case "briefing_today":
       return getTodayBriefing();
+    case "operations_brief":
+      return getOperationsBrief();
     default:
       return { error: `No executor for ${name}` };
   }

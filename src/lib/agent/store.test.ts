@@ -15,6 +15,7 @@ interface MockCall {
 }
 
 const calls: MockCall[] = [];
+const reviewer = { id: "owner-id", role: "owner", label: "Luz Maria (owner)" } as const;
 
 function makeClient() {
   return {
@@ -96,24 +97,36 @@ function makeClient() {
           };
         },
         update: (payload: unknown) => {
-          calls.push({ table, op: "update", payload });
-          return {
-            eq: (col: string, val: unknown) => {
+          calls.push({ table, op: "update", payload, filters });
+          const query = {
+            eq(col: string, val: unknown) {
               filters[col] = val;
-              return {
-                select: () => ({
-                  maybeSingle: () =>
-                    Promise.resolve({
-                      data: {
-                        id: val,
-                        ...(payload as object),
-                      },
-                      error: null,
-                    }),
-                }),
-              };
+              return query;
             },
+            in(col: string, values: unknown[]) {
+              filters[col] = values;
+              return query;
+            },
+            is(col: string, val: unknown) {
+              filters[col] = val;
+              return query;
+            },
+            gt(col: string, val: unknown) {
+              filters[col] = { gt: val };
+              return query;
+            },
+            select: () => ({
+              maybeSingle: () =>
+                Promise.resolve({
+                  data: {
+                    id: filters.id ?? filters.order_number,
+                    ...(payload as object),
+                  },
+                  error: null,
+                }),
+            }),
           };
+          return query;
         },
       };
       return builder;
@@ -155,7 +168,7 @@ function fakeApproval(
     requested_by_label: "Agent",
     created_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + 3600_000).toISOString(),
-    executed_at: new Date().toISOString(),
+    executed_at: null,
   };
 }
 
@@ -204,7 +217,7 @@ describe("agent/store — DB dispatch", () => {
     const updated = await decideApproval(
       "a-xyz",
       "approved",
-      "Luz Maria (owner)",
+      reviewer,
       "ok by me",
     );
 
@@ -217,9 +230,12 @@ describe("agent/store — DB dispatch", () => {
       status: "approved",
       review_comment: "ok by me",
     });
-    expect((update?.payload as Record<string, unknown>).executed_at).toEqual(
-      expect.any(String),
-    );
+    expect(update?.payload).not.toHaveProperty("executed_at");
+    expect(update?.payload).toMatchObject({ reviewed_by: reviewer.id });
+    expect(update?.filters).toEqual({
+      id: "a-xyz", status: "pending", executed_at: null, execution_result: null,
+      expires_at: { gt: expect.any(String) },
+    });
 
     const auditInsert = calls.find(
       (c) => c.op === "insert" && c.table === "audit_log",
@@ -306,7 +322,7 @@ describe("agent/store — DB dispatch", () => {
         tracking_number: "9405511899223456789001",
         carrier: "usps",
       }),
-      "Luz Maria (owner)",
+      reviewer,
     );
 
     expect(result.effects[0]).toContain("shipped");
@@ -314,6 +330,11 @@ describe("agent/store — DB dispatch", () => {
     const update = calls.find(
       (c) => c.op === "update" && c.table === "orders",
     );
+    expect(update?.filters).toEqual({
+      order_number: "LL-2026-1042",
+      status: ["paid", "processing"],
+      "metadata->inventory_issues->0": null,
+    });
     expect(update?.payload).toMatchObject({
       status: "shipped",
       tracking_number: "9405511899223456789001",
@@ -342,13 +363,29 @@ describe("agent/store — DB dispatch", () => {
     });
   });
 
+  it("limits approved tracking edits to eligible orders without an inventory hold", async () => {
+    await executeApproval(
+      fakeApproval("add_tracking_number", {
+        order_number: "LL-2026-1042",
+        tracking_number: "9405511899223456789001",
+      }),
+      reviewer,
+    );
+    const update = calls.find(c => c.op === "update" && c.table === "orders");
+    expect(update?.filters).toEqual({
+      order_number: "LL-2026-1042",
+      status: ["paid", "processing", "shipped"],
+      "metadata->inventory_issues->0": null,
+    });
+  });
+
   it("executeApproval(assign_mission_gift) updates the gift in DB", async () => {
     const result = await executeApproval(
       fakeApproval("assign_mission_gift", {
         gift_id: "gift-abc",
         recipient_id: "rec-xyz",
       }),
-      "Luz Maria (owner)",
+      reviewer,
     );
 
     expect(result.effects[0]).toContain("assigned");

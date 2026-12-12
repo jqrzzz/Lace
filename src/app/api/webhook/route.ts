@@ -1,207 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import Stripe from "stripe";
-import { getLaceDb, type LaceServiceClient } from "@/lib/db";
-import type { OrderShippingAddress } from "@/lib/lace/types";
+import type Stripe from "stripe";
+import { getStripe } from "../checkout/stripe";
+import { revalidatePath } from "next/cache";
+import { getLaceDb } from "@/lib/db";
+import { handleCheckoutCompleted, isPaidLaceCheckout } from "./checkout";
 import { sendEmail } from "@/lib/email";
-
-function getStripe() {
-  return new Stripe(process.env.STRIPE_SECRET_KEY!, {
-    apiVersion: "2026-03-25.dahlia",
-  });
-}
-
-function stripeAddrToJson(
-  a: Stripe.Address | null | undefined,
-  recipient?: string | null,
-): OrderShippingAddress | null {
-  if (!a) return null;
-  return {
-    name: recipient?.trim() || null,
-    line1: a.line1 ?? null,
-    line2: a.line2 ?? null,
-    city: a.city ?? null,
-    state: a.state ?? null,
-    zip: a.postal_code ?? null,
-    country: a.country ?? null,
-  };
-}
-
-// Idempotent on stripe_session_id: if we've already recorded this
-// session, skip the whole insert chain. Stripe redelivers events,
-// so the webhook must be safe to run twice.
-export async function handleCheckoutCompleted(
-  session: Stripe.Checkout.Session,
-  lineItems: Stripe.LineItem[],
-  db: LaceServiceClient,
-): Promise<{ orderId: string | null; skipped?: "duplicate" }> {
-  const existing = await db
-    .from("orders")
-    .select("id")
-    .eq("stripe_session_id", session.id)
-    .maybeSingle();
-  if (existing.data) {
-    return { orderId: existing.data.id as string, skipped: "duplicate" };
-  }
-
-  const email = (
-    session.customer_email ||
-    session.customer_details?.email ||
-    ""
-  ).toLowerCase();
-  const name = session.customer_details?.name || null;
-  const [firstName, ...rest] = (name ?? "").split(" ");
-  const lastName = rest.join(" ") || null;
-
-  let customerId: string | null = null;
-  if (email) {
-    const upsert = await db
-      .from("customers")
-      .upsert(
-        {
-          email,
-          first_name: firstName || null,
-          last_name: lastName,
-          stripe_customer_id:
-            typeof session.customer === "string" ? session.customer : null,
-        },
-        { onConflict: "email" },
-      )
-      .select("id")
-      .single();
-    if (upsert.error || !upsert.data) {
-      console.error("[webhook] customer upsert failed", upsert.error);
-      throw upsert.error ?? new Error("customer upsert returned no row");
-    }
-    customerId = upsert.data.id as string;
-  }
-
-  // Older webhook endpoints can still deliver the pre-Basil shape.
-  const legacySession = session as Stripe.Checkout.Session & {
-    shipping_details?: {
-      address?: Stripe.Address | null;
-      name?: string | null;
-    } | null;
-  };
-  const destination =
-    session.collected_information?.shipping_details ?? legacySession.shipping_details;
-  const shippingAddress = stripeAddrToJson(destination?.address, destination?.name);
-
-  const subtotal = session.amount_subtotal ?? 0;
-  const total = session.amount_total ?? 0;
-  const shipping =
-    session.total_details?.amount_shipping ?? Math.max(0, total - subtotal);
-  const tax = session.total_details?.amount_tax ?? 0;
-  const discount = session.total_details?.amount_discount ?? 0;
-
-  const order = await db
-    .from("orders")
-    .insert({
-      stripe_session_id: session.id,
-      stripe_payment_intent:
-        typeof session.payment_intent === "string"
-          ? session.payment_intent
-          : null,
-      customer_id: customerId,
-      customer_email: email,
-      customer_name: name,
-      status: "paid",
-      subtotal_cents: subtotal,
-      shipping_cents: shipping,
-      tax_cents: tax,
-      discount_cents: discount,
-      total_cents: total,
-      currency: (session.currency ?? "USD").toUpperCase(),
-      shipping_address: shippingAddress,
-      // Gift note (set at checkout) surfaces on the order so the admin's
-      // "Gift note" panel shows it. Falls back to null for non-gift orders.
-      gift_note: session.metadata?.gift_message || null,
-      metadata: { stripe_session_metadata: session.metadata ?? {} },
-    })
-    .select("id")
-    .single();
-  if (order.error || !order.data) {
-    console.error("[webhook] order insert failed", order.error);
-    throw order.error ?? new Error("order insert returned no row");
-  }
-  const orderId = order.data.id as string;
-
-  const itemRows = lineItems.map((li) => {
-    const product =
-      typeof li.price?.product === "object" &&
-      li.price.product &&
-      !("deleted" in li.price.product)
-        ? (li.price.product as Stripe.Product)
-        : null;
-    const productMeta = (product?.metadata ?? {}) as Record<string, string>;
-    const unit = li.price?.unit_amount ?? 0;
-    const qty = li.quantity ?? 1;
-    return {
-      order_id: orderId,
-      sku: productMeta.sku || productMeta.product_id || null,
-      name: product?.name || li.description || "Veil",
-      variant_name: productMeta.color || null,
-      unit_price_cents: unit,
-      quantity: qty,
-      line_total_cents: unit * qty,
-      gifts_matched: qty,
-      metadata: productMeta,
-    };
-  });
-
-  if (itemRows.length) {
-    const items = await db
-      .from("order_items")
-      .insert(itemRows)
-      .select("id, quantity");
-    if (items.error || !items.data) {
-      console.error("[webhook] order_items insert failed", items.error);
-      throw items.error ?? new Error("order_items insert returned no rows");
-    }
-
-    const giftRows = items.data.map((r) => ({
-      order_id: orderId,
-      order_item_id: r.id as string,
-      quantity: r.quantity as number,
-      status: "pending" as const,
-    }));
-    const gifts = await db.from("mission_gifts").insert(giftRows);
-    if (gifts.error) {
-      console.error("[webhook] mission_gifts insert failed", gifts.error);
-      throw gifts.error;
-    }
-  }
-
-  await db.from("audit_log").insert({
-    actor_type: "webhook",
-    actor_id: "stripe",
-    actor_label: "Stripe webhook",
-    action: "order.created",
-    entity_type: "order",
-    entity_id: orderId,
-    after_data: {
-      stripe_session_id: session.id,
-      total_cents: total,
-      item_count: itemRows.length,
-    },
-    metadata: { stripe_session_id: session.id },
-  });
-
-  return { orderId };
-}
 
 async function sendConfirmationEmail(
   session: Stripe.Checkout.Session,
   lineItems: Stripe.LineItem[],
+  inventoryReview: boolean,
 ): Promise<void> {
   const email = session.customer_email || session.customer_details?.email;
   if (!email) return;
 
   const totalVeils = lineItems.reduce((s, li) => s + (li.quantity ?? 1), 0);
   const veilWord = totalVeils === 1 ? "veil" : "veils";
+  const confirmation = inventoryReview
+    ? "Your payment was received. We need to confirm availability before shipping. Please contact us with any questions."
+    : "Your order is confirmed. We’ll prepare it for shipping.";
   const text = [
     "Thank you, Sister.",
     "",
-    `Your order is confirmed. We’ll prepare your order and set aside ${totalVeils} matching ${veilWord} for our giving mission.`,
+    confirmation,
+    `We’ll set aside ${totalVeils} matching ${veilWord} for our giving mission.`,
     "",
     "Visit the Journey page to learn about the communities that receive gifted veils.",
     "",
@@ -211,7 +33,7 @@ async function sendConfirmationEmail(
     <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 40px 20px;">
       <h1 style="font-size: 28px; color: #2C2527; margin-bottom: 8px;">Thank You, Sister</h1>
       <p style="color: #8B7A7E; font-size: 15px; line-height: 1.8;">
-        Your order is confirmed. We’ll prepare your order and set aside
+        ${confirmation} We’ll set aside
         ${totalVeils} matching ${veilWord} for our giving mission.
       </p>
       <hr style="border: none; border-top: 1px solid #E8E0DC; margin: 24px 0;" />
@@ -225,7 +47,7 @@ async function sendConfirmationEmail(
   `;
   await sendEmail({
     to: email,
-    subject: "Thank you, Sister — Your order is confirmed",
+    subject: inventoryReview ? "Thank you, Sister — Payment received" : "Thank you, Sister — Your order is confirmed",
     text,
     html,
   });
@@ -254,9 +76,40 @@ export async function POST(req: NextRequest) {
       sig,
       process.env.STRIPE_WEBHOOK_SECRET!,
     );
-  } catch (err) {
-    console.error("[webhook] signature verification failed:", err);
+  } catch {
+    // Stripe signature errors may include the complete request body.
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  // Stripe sends refund.created for immediate success and refund.updated
+  // when a pending refund settles. Never assume a pending refund moved funds.
+  if (event.type === "refund.created" || event.type === "refund.updated") {
+    const refund = event.data.object;
+    const intent = typeof refund.payment_intent === "string" ? refund.payment_intent : refund.payment_intent?.id;
+    if (!intent || refund.status !== "succeeded") return NextResponse.json({ received: true });
+    const db = getLaceDb();
+    if (!db) return NextResponse.json({ error: "Storage unavailable" }, { status: 503 });
+    try {
+      const { data, error } = await db.rpc("record_order_refund", {
+        p_intent: intent, p_refund: refund.id, p_cents: refund.amount, p_currency: refund.currency,
+        p_actor: null, p_reason: refund.reason ?? null,
+        p_request_id: refund.metadata?.store === "lace" ? refund.metadata.request_id ?? null : null,
+      });
+      if (error) throw new Error("Failed to record refund");
+      if (!data) {
+        // Events can arrive before the paid checkout. Request redelivery
+        // only for this shop's payments on a shared Stripe account.
+        if (refund.metadata?.store === "lace" || (await stripe.paymentIntents.retrieve(intent)).metadata?.store === "lace") {
+          return NextResponse.json({ error: "Order not available yet" }, { status: 503 });
+        }
+      } else {
+        for (const path of ["/admin", "/admin/orders", "/admin/books", "/admin/shipping", "/admin/inventory"]) revalidatePath(path);
+        revalidatePath("/admin/orders/[orderNumber]", "page");
+      }
+      return NextResponse.json({ received: true });
+    } catch {
+      return NextResponse.json({ error: "Refund reconciliation unavailable" }, { status: 503 });
+    }
   }
 
   if (
@@ -264,34 +117,42 @@ export async function POST(req: NextRequest) {
     event.type === "checkout.session.async_payment_succeeded"
   ) {
     const session = event.data.object;
-    // Delayed payment methods may complete Checkout before the money clears.
-    // Only the later paid event should create an order, gift or receipt.
-    if (session.payment_status !== "paid") {
-      return NextResponse.json({ received: true });
-    }
+    if (!isPaidLaceCheckout(session)) return NextResponse.json({ received: true });
     const db = getLaceDb();
-    if (!db) {
-      // Ask Stripe to retry instead of silently losing a paid order.
-      return NextResponse.json({ error: "Storage unavailable" }, { status: 503 });
-    }
-    const items = await stripe.checkout.sessions.listLineItems(session.id, {
-      expand: ["data.price.product"],
-      limit: 100,
-    });
+    if (!db) return NextResponse.json({ error: "Storage unavailable" }, { status: 503 });
+
     try {
-      const result = await handleCheckoutCompleted(session, items.data, db);
-      if (result.skipped !== "duplicate") {
-        await sendConfirmationEmail(session, items.data);
+      // Checkout creation allows 20 lines. Fetch the complete list even if
+      // Stripe sends a smaller page than requested.
+      const items: Stripe.LineItem[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await stripe.checkout.sessions.listLineItems(session.id, {
+          expand: ["data.price.product"],
+          limit: 100,
+          ...(cursor ? { starting_after: cursor } : {}),
+        });
+        items.push(...page.data);
+        if (!page.has_more) break;
+        const last = page.data.at(-1)?.id;
+        if (!last || last === cursor) throw new Error("Incomplete Stripe line items");
+        cursor = last;
+      } while (cursor);
+
+      const result = await handleCheckoutCompleted(session, items, db);
+      if (!result.duplicate) {
+        revalidatePath("/");
+        revalidatePath("/shop");
+        revalidatePath("/product/[slug]", "page");
+        await sendConfirmationEmail(session, items, result.inventory_issues.length > 0);
       }
     } catch (err) {
-      console.error("[webhook] handleCheckoutCompleted failed", err);
-      return NextResponse.json(
-        { error: "Persistence failed" },
-        { status: 500 },
-      );
+      console.error("[webhook] checkout processing failed", err instanceof Error ? err.message : "unknown");
+      return NextResponse.json({ error: "Checkout processing failed" }, { status: 500 });
     }
   } else if (event.type === "payment_intent.payment_failed") {
-    const intent = event.data.object as Stripe.PaymentIntent;
+    const intent = event.data.object;
+    if (intent.metadata?.store !== "lace") return NextResponse.json({ received: true });
     // Record failed charges in audit_log so a missed payment is visible
     // to mom without going to the Stripe dashboard. Best-effort: if the
     // DB isn't configured we silently drop (matches the rest of the

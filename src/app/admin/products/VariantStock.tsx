@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Save } from "lucide-react";
+import { useReceivedUnits } from "../useDemoReceipts";
 import { useAdminActor } from "../AdminContext";
 import type { CatalogProduct, CatalogVariant } from "@/lib/lace/catalog-data";
 import { skuFor } from "@/lib/lace/catalog-values";
@@ -15,7 +16,8 @@ export default function VariantStock({ product, demo }: { product: CatalogProduc
   const editable = !demo && actor?.role === "owner" && actor.id !== "demo";
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
-  const variants = product.product_variants;
+  const received = useReceivedUnits(demo);
+  const variants = product.product_variants.map(v => ({ ...v, stock: v.stock + received(v.sku) }));
   return (
     <section className="rounded-2xl border border-border bg-white p-4 sm:p-6" aria-labelledby="stock-heading">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
@@ -49,7 +51,7 @@ export default function VariantStock({ product, demo }: { product: CatalogProduc
           }} />
         )}
         {variants.map((v) => (
-          <StockRow key={v.id} product={product} variant={v} editable={editable} />
+          <StockRow key={demo ? v.id + "-" + v.stock : v.id} product={product} variant={v} editable={editable} />
         ))}
         {!variants.length && !adding && <p className="text-sm text-warm-gray">No colors yet.</p>}
       </div>

@@ -68,11 +68,15 @@ export async function markOrderShipped(
     .from("orders")
     .update(update)
     .eq("order_number", orderNumber)
+    .in("status", ["paid", "processing"])
+    .is("metadata->inventory_issues->0", null)
     .select("id, order_number")
     .maybeSingle();
+  if (error?.code === "LC422") return notOk("Review the recipient, shipping address and order items first.");
+  if (error?.code === "LC423") return notOk("Resolve the stock hold in Inventory first.");
   if (error || !data) {
     return notOk(
-      `Couldn't mark ${orderNumber} shipped${error ? `: ${error.message}` : " — not found"}.`,
+      `Couldn't mark ${orderNumber} shipped${error ? `: ${error.message}` : " — not found, on hold or no longer eligible"}.`,
     );
   }
   const human = `Marked ${data.order_number ?? orderNumber} shipped${
@@ -116,11 +120,15 @@ export async function addTrackingNumber(
     .from("orders")
     .update(update)
     .eq("order_number", payload.order_number)
+    .in("status", ["paid", "processing", "shipped"])
+    .is("metadata->inventory_issues->0", null)
     .select("id, order_number")
     .maybeSingle();
+  if (error?.code === "LC422") return notOk("Review the recipient, shipping address and order items first.");
+  if (error?.code === "LC423") return notOk("Resolve the stock hold in Inventory first.");
   if (error || !data) {
     return notOk(
-      `Couldn't update ${payload.order_number}${error ? `: ${error.message}` : " — not found"}.`,
+      `Couldn't update ${payload.order_number}${error ? `: ${error.message}` : " — not found, on hold or no longer eligible"}.`,
     );
   }
   const human = `Tracking ${payload.tracking_number} added to ${data.order_number ?? payload.order_number}.`;
@@ -142,137 +150,130 @@ export async function addTrackingNumber(
 
 export interface RefundOrderPayload {
   order_number: string;
+  request_id?: string;
   amount_cents?: number;
   reason: string;
 }
 
-/**
- * Refund a Stripe-paid order. Calls stripe.refunds.create when
- * STRIPE_SECRET_KEY is configured; otherwise records the intent and
- * marks the audit row simulated=true so local dev keeps working.
- *
- * Full refunds flip the order status to 'refunded'. Partial refunds
- * leave the status alone and rely on the audit row + Stripe to keep
- * the truth.
- */
+export function isRefundRequestId(id: unknown): id is string {
+  return typeof id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+}
+
+export function isRefundAmount(cents: unknown): cents is number {
+  return typeof cents === "number" && Number.isSafeInteger(cents) && cents > 0;
+}
+
+// The direct action and the Stripe webhook share a single ledger transaction.
+// Only the first confirmed receipt may trigger a customer notice.
 export async function refundOrder(
   db: LaceServiceClient,
   payload: RefundOrderPayload,
   ctx: ActionContext,
 ): Promise<ActionResult> {
-  if (!payload.order_number || !payload.reason?.trim()) {
+  if (typeof payload.order_number !== "string" || !payload.order_number.trim() ||
+      typeof payload.reason !== "string" || !payload.reason.trim() || payload.reason.includes("\0")) {
     return notOk("Order number and reason are required for refunds.");
   }
+  const request = payload.request_id ?? ctx.approvalId;
+  if (!isRefundRequestId(request)) return notOk("A refund request ID is required.");
+  const requestId = request.toLowerCase();
+  if ("amount_cents" in payload && !isRefundAmount(payload.amount_cents)) {
+    return notOk("Enter a positive refund amount in whole cents.");
+  }
+  const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!stripeKey) return notOk("Refunds are unavailable until Stripe is configured.");
 
   const { data: order, error: readErr } = await db
     .from("orders")
-    .select(
-      "id, order_number, total_cents, stripe_payment_intent, status, customer_email, customer_name",
-    )
+    .select("id, order_number, total_cents, stripe_payment_intent, status, customer_email, customer_name")
     .eq("order_number", payload.order_number)
     .maybeSingle();
-  if (readErr || !order) {
-    return notOk(`Couldn't find order ${payload.order_number}.`);
+  if (readErr || !order) return notOk("Could not verify this order.");
+  if (!["paid", "processing", "shipped", "delivered", "refunded"].includes(order.status) ||
+      typeof order.stripe_payment_intent !== "string" || !/^pi_\w+$/.test(order.stripe_payment_intent)) {
+    return notOk("This order has no eligible Stripe payment.");
   }
-
   const amount = payload.amount_cents ?? order.total_cents;
-  if (amount <= 0 || amount > order.total_cents) {
-    return notOk(
-      `Refund amount must be between $0.01 and $${(order.total_cents / 100).toFixed(2)}.`,
-    );
-  }
-  if (order.status === "refunded") {
-    return notOk(`${order.order_number} has already been refunded.`);
+  if (!isRefundAmount(order.total_cents) || amount > order.total_cents) {
+    return notOk("Refund amount exceeds the original payment.");
   }
 
-  const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
-  let stripeRefundId: string | null = null;
-  let simulated = true;
-
-  if (stripeKey) {
-    if (!order.stripe_payment_intent) {
-      return notOk(
-        `${order.order_number} has no Stripe payment recorded — can't refund.`,
-      );
+  // Stripe may expire its idempotency key. Check the durable receipt first.
+  const { data: prior, error: auditError } = await db.from("audit_log")
+    .select("metadata").eq("action", "order.refund").eq("entity_type", "order")
+    .eq("entity_id", order.id).eq("metadata->>request_id", requestId).maybeSingle();
+  if (auditError) return notOk("Could not verify previous refunds. No new refund was requested.");
+  if (prior) {
+    const receipt = prior.metadata;
+    if (receipt?.simulated !== false || typeof receipt.stripe_refund_id !== "string" ||
+        !receipt.stripe_refund_id.trim() || receipt.amount_cents !== amount) {
+      return notOk("This request ID was already used. Review the order before continuing.");
     }
-    try {
-      const stripe = new Stripe(stripeKey, {
-        apiVersion: "2026-03-25.dahlia",
-      });
-      const refund = await stripe.refunds.create({
-        payment_intent: order.stripe_payment_intent,
-        amount,
-        reason: "requested_by_customer",
-        metadata: {
-          order_number: order.order_number ?? "",
-          reason: payload.reason.slice(0, 500),
-          actor: ctx.actorLabel.slice(0, 200),
-        },
-      });
-      stripeRefundId = refund.id;
-      simulated = false;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error("[actions/refundOrder] Stripe refund failed:", err);
-      return notOk(`Stripe refund failed: ${message}`);
-    }
+    const note = `This refund on ${order.order_number} was already confirmed.`;
+    return { ok: true, effects: [note], sessionNote: note };
+  }
+  if (order.status === "refunded") return notOk(`${order.order_number} has already been refunded.`);
+
+  let refund: Stripe.Refund;
+  try {
+    const stripe = new Stripe(stripeKey, { apiVersion: "2026-03-25.dahlia" });
+    refund = await stripe.refunds.create({
+      payment_intent: order.stripe_payment_intent,
+      amount,
+      reason: "requested_by_customer",
+      metadata: {
+        store: "lace",
+        request_id: requestId,
+        order_number: order.order_number,
+        reason: payload.reason.slice(0, 500),
+      },
+    }, { idempotencyKey: `lace:refund:${order.id}:${requestId}` });
+  } catch {
+    return notOk("Stripe could not confirm the refund. Check Stripe before starting another refund.");
+  }
+  const returnedIntent = typeof refund.payment_intent === "string"
+    ? refund.payment_intent : refund.payment_intent?.id;
+  if (refund.status !== "succeeded" || !refund.id || refund.amount !== amount || !refund.currency ||
+      returnedIntent !== order.stripe_payment_intent) {
+    return notOk("The refund is not confirmed. Check its status in Stripe before trying again.");
   }
 
-  const isFull = amount === order.total_cents;
-  if (isFull) {
-    const { error: statusErr } = await db
-      .from("orders")
-      .update({ status: "refunded" })
-      .eq("id", order.id);
-    if (statusErr) {
-      console.error(
-        "[actions/refundOrder] status update failed:",
-        statusErr,
-      );
+  const unrecorded = "Stripe confirmed the refund, but the order record could not be verified. Check Stripe and the books before starting another refund.";
+  let full: boolean;
+  let duplicate: boolean;
+  try {
+    const { data, error } = await db.rpc("record_order_refund", {
+      p_intent: order.stripe_payment_intent,
+      p_refund: refund.id,
+      p_cents: amount,
+      p_currency: refund.currency,
+      p_actor: ctx.actorLabel,
+      p_reason: payload.reason,
+      p_request_id: requestId,
+    });
+    if (error || !data || data.number !== order.order_number ||
+        typeof data.full !== "boolean" || typeof data.duplicate !== "boolean") {
+      return notOk(unrecorded);
     }
+    full = data.full;
+    duplicate = data.duplicate;
+  } catch {
+    return notOk(unrecorded);
   }
 
-  // Customer notice — only when the refund actually happened (skip
-  // in the simulated/no-Stripe-key path so we don't email people
-  // about money that didn't move).
-  let emailNoticed: { id: string | null; simulated: boolean } | null = null;
-  if (!simulated && order.customer_email) {
-    emailNoticed = await sendRefundEmail({
+  if (!duplicate && order.customer_email) {
+    await sendRefundEmail({
       to: order.customer_email,
-      firstName:
-        (typeof order.customer_name === "string"
-          ? order.customer_name.split(" ")[0]
-          : null) ?? null,
-      orderNumber: order.order_number ?? "",
+      firstName: typeof order.customer_name === "string" ? order.customer_name.split(" ")[0] : null,
+      orderNumber: order.order_number,
       amountCents: amount,
-      isFull,
+      isFull: full,
     });
   }
-
-  const human = simulated
-    ? `Refund recorded: $${(amount / 100).toFixed(2)} on ${order.order_number} (no Stripe key set — audit only).`
+  const human = duplicate
+    ? `This refund on ${order.order_number} was already confirmed.`
     : `Refunded $${(amount / 100).toFixed(2)} on ${order.order_number} via Stripe.`;
-
-  await writeAudit({
-    actor_type: ctx.actorType ?? "user",
-    actor_label: ctx.actorLabel,
-    action: "order.refund",
-    entity_type: "order",
-    entity_id: order.id,
-    metadata: {
-      order_number: order.order_number,
-      amount_cents: amount,
-      full_refund: isFull,
-      reason: payload.reason,
-      stripe_refund_id: stripeRefundId,
-      simulated,
-      customer_email_sent: emailNoticed
-        ? { resend_id: emailNoticed.id, simulated: emailNoticed.simulated }
-        : null,
-      approval_id: ctx.approvalId ?? null,
-    },
-  });
-
   return { ok: true, effects: [human], sessionNote: human };
 }
 

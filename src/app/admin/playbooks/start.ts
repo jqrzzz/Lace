@@ -8,7 +8,7 @@ import { draftFor } from "./drafts";
 // and leave the edited text for the normal, authenticated chat turn.
 export async function startPlaybookSession(id: string) {
   const play = draftFor(id);
-  if (!play || !process.env.ANTHROPIC_API_KEY) return null;
+  if (!play || !process.env.ANTHROPIC_API_KEY?.trim()) return null;
   const actor = await getAdminActorFromCookies();
   if (!actor || (actor.role !== "owner" && actor.role !== "staff")) return null;
 

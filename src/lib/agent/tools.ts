@@ -75,7 +75,7 @@ const listOrders: ToolDefinition<{
 }> = {
   name: "list_orders",
   description:
-    "List recent orders. Use when mom asks about sales, pending shipments, or a specific customer's order history. Optional status filter.",
+    "List recent orders for sales or customer history. Use operations_brief for the shipping queue. Optional status filter.",
   input_schema: {
     type: "object",
     properties: {
@@ -173,12 +173,23 @@ const listMissionRecipients: ToolDefinition<Record<string, never>> = {
 const briefingToday: ToolDefinition<Record<string, never>> = {
   name: "briefing_today",
   description:
-    "Summarize today: new orders, revenue, unshipped orders, pending approvals, new inbox messages, newsletter signups. Use for the morning briefing or when mom asks 'how's the store today?'",
+    "Summarize today's sales, revenue, pending approvals, new inbox messages and newsletter signups. Use operations_brief for current stock, shipping or gift queues.",
   input_schema: { type: "object", properties: {} },
   risk: "low",
   readonly: true,
   category: "ops",
   summarize: () => "Pull today's briefing.",
+};
+
+const operationsBrief: ToolDefinition<Record<string, never>> = {
+  name: "operations_brief",
+  description:
+    "Check active SKU alerts, the paid and processing shipping queue, and the giving backlog. Returns current totals, up to five lowest-stock SKUs and five oldest orders with packing issues if any. A null section means that source is unavailable.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+  risk: "low",
+  readonly: true,
+  category: "ops",
+  summarize: () => "Check inventory, shipping and giving.",
 };
 
 // ── Normal-risk tools (edits, require approval only if mom opts in) ──
@@ -490,6 +501,7 @@ export const TOOL_REGISTRY = {
   list_inbox: listInbox,
   list_mission_recipients: listMissionRecipients,
   briefing_today: briefingToday,
+  operations_brief: operationsBrief,
   draft_inbox_reply: replyToInboxDraft,
   draft_journal_post: draftJournalPost,
   tag_customer: tagCustomer,

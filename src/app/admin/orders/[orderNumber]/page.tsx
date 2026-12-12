@@ -18,6 +18,7 @@ import PackingSlip from "./PackingSlip";
 import PrintButton from "./PrintButton";
 import { listAuditForEntity } from "@/lib/agent/store";
 import { formatCentsExact, timeAgo } from "@/lib/format";
+import AddressCorrection from "./AddressCorrection";
 import OrderActions from "./OrderActions";
 import StatusBadge from "@/components/ui/StatusBadge";
 
@@ -53,7 +54,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   const live = isLiveData();
   const order = live ? source : samplePackingDetails(source);
   const missing = missingPackingInfo(order);
-  const canPrint = ["paid", "processing", "shipped", "delivered"].includes(order.status) && !missing.length;
+  const canPrint = !order.inventory_hold && ["paid", "processing", "shipped", "delivered"].includes(order.status) && !missing.length;
   const tracking = live ? trackingUrl(order.carrier, order.tracking_number) : null;
   const audit = await listAuditForEntity("order", order.id);
   const address = formatAddress(order.shipping_address);
@@ -62,7 +63,18 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   return (
     <div className="mx-auto max-w-6xl [overflow-wrap:anywhere]">
       {canPrint && <PackingSlip order={order} demo={!live} />}
-      {/* Breadcrumb + header */}
+      {order.status === "refunded" && (
+        <p className="mb-4 bg-burgundy/5 p-4 text-sm rounded-xl">
+          Review any returns and matched gifts. Refunds leave physical stock and giving records unchanged.{" "}
+          <Link href="/admin/inventory" className="underline text-burgundy">Review stock</Link>
+        </p>
+      )}
+      {order.inventory_hold && ["paid", "processing"].includes(order.status) && (
+        <div className="mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 p-4 text-sm">
+          <strong>Stock hold.</strong> Resolve the missing units before packing or adding tracking.{" "}
+          <Link href="/admin/inventory#holds" className="underline">Review inventory</Link>
+        </div>
+      )}
       <div className="mb-6">
         <Link
           href={back}
@@ -260,6 +272,9 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
             <p className="text-charcoal whitespace-pre-line leading-relaxed">
               {address || "No shipping address on file."}
             </p>
+            {live && ["paid", "processing"].includes(order.status) && (
+              <AddressCorrection orderNumber={order.order_number} address={order.shipping_address} />
+            )}
             {missing.length > 0 && (
               <p className="text-xs text-amber-800 bg-amber-50 mt-3 rounded-lg p-3">
                 Verify the missing {missing.join(", ")} before shipping. Packing slip unavailable.
@@ -285,6 +300,8 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
           </section>
           {live ? (
             <OrderActions
+              incomplete={missing.length > 0}
+              inventoryHold={order.inventory_hold}
               orderNumber={order.order_number}
               status={order.status}
               totalCents={order.total_cents}

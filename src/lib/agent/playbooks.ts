@@ -38,10 +38,25 @@ export interface Playbook {
 export const PLAYBOOKS: Playbook[] = [
   // ── Ops ────────────────────────────────────────────────────────
   {
+    id: "operations_review",
+    name: "Operations review",
+    description:
+      "Check stock alerts, the oldest orders in the shipping queue and veils waiting for a community.",
+    category: "ops",
+    trigger: { kind: "manual" },
+    allowedTools: ["operations_brief"],
+    prompt: `Use only operations_brief. Give me a short read-only review of today's queues.
+1. List out-of-stock and low SKU counts and show the lowest quantities by SKU.
+2. Give the shipping queue total and the oldest order numbers. Flag packing issues for review.
+3. Separate veils awaiting a community from those assigned and awaiting delivery.
+Label partial lists and unavailable data. Suggest one next step I can take myself. Do not change records or queue any actions.`,
+    estTokens: 900,
+  },
+  {
     id: "morning_triage",
     name: "Morning triage",
     description:
-      "Summarize today, surface anything urgent, queue drafts for every new inbox message.",
+      "Check stock, orders, gifts and new inbox messages. Recommend where to start.",
     category: "ops",
     trigger: {
       kind: "scheduled",
@@ -49,15 +64,13 @@ export const PLAYBOOKS: Playbook[] = [
       description: "Every day at 8am local",
     },
     allowedTools: [
-      "briefing_today",
-      "list_orders",
+      "operations_brief",
       "list_inbox",
-      "draft_inbox_reply",
     ],
     prompt: `Run the morning triage:
-1. Call briefing_today and summarize the numbers in one paragraph.
-2. Call list_orders with status=paid to surface any unshipped orders older than 48h — flag them.
-3. Call list_inbox with status=new. For each new message, call draft_inbox_reply with a warm, in-voice draft. The owner will review each draft in the approvals queue.
+1. Call operations_brief and summarize stock alerts, pending shipments and gifts awaiting a community. Identify any orders with packing issues.
+2. Call list_inbox with status=new. Flag urgent topics among the messages returned without quoting private content.
+3. Label partial lists. If a source is unavailable, say so. Leave all records unchanged.
 Finish with a single-line bottom line: what most deserves the owner's attention first.`,
     estTokens: 2000,
   },
@@ -65,15 +78,15 @@ Finish with a single-line bottom line: what most deserves the owner's attention 
     id: "unshipped_sweep",
     name: "Unshipped order sweep",
     description:
-      "Find orders paid but not shipped, group by age, flag anything past SLA.",
+      "Check the oldest paid and processing orders for packing issues.",
     category: "ops",
     trigger: {
       kind: "scheduled",
       cron: "0 15 * * 1-5",
       description: "Weekdays at 3pm",
     },
-    allowedTools: ["list_orders"],
-    prompt: `Call list_orders for statuses paid and processing. Any order older than 72 hours without shipment is past SLA — list them with order numbers, customer names, and age in hours. Recommend which should be escalated to the atelier.`,
+    allowedTools: ["operations_brief"],
+    prompt: `Use only operations_brief. Report the shipping queue total and the oldest order numbers shown. Separate orders with packing issues from those ready to pack. Tell me how many orders are outside this preview. If shipping is unavailable, say so. Do not change any orders.`,
     estTokens: 800,
   },
 
@@ -163,17 +176,17 @@ Queue it through send_broadcast for owner approval. Audience: all active subscri
   // ── Mission ───────────────────────────────────────────────────
   {
     id: "gift_matching_report",
-    name: "Weekly gift-matching report",
+    name: "Gift-matching report",
     description:
-      "Reconcile veils sold vs gifted this week; flag any allocation gap.",
+      "Count gifts waiting for a community and check how many veils are awaiting delivery.",
     category: "mission",
     trigger: {
       kind: "scheduled",
       cron: "0 11 * * 1",
       description: "Mondays at 11am",
     },
-    allowedTools: ["list_orders", "list_mission_recipients"],
-    prompt: `Count veils sold in the last 7 days (orders with status in paid/processing/shipped/delivered). Count gifts allocated in the same window (mission_recipients.veils_gifted delta). Report the running buyer→recipient ratio. If any recipient has received 0 gifts in 30+ days, recommend moving allocation their way.`,
+    allowedTools: ["operations_brief"],
+    prompt: `Use only operations_brief. Report pending gifts and their veil quantity separately from assigned gifts and their veil quantity. Assigned includes shipped gifts awaiting delivery. If the ledger is unavailable, say so. Do not allocate gifts or mark deliveries.`,
     estTokens: 1400,
   },
 ];

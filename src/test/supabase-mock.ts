@@ -222,6 +222,14 @@ export function makeMockDb(scenario: MockScenario = {}): MockHandle {
           eq(col: string, val: unknown) {
             filters[col] = val;
             return {
+              in(col: string, values: unknown[]) {
+                filters[col] = values;
+                return this;
+              },
+              is(col: string, val: unknown) {
+                filters[col] = val;
+                return this;
+              },
               select() {
                 return {
                   maybeSingle() {

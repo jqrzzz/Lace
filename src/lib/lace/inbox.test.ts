@@ -9,6 +9,7 @@ vi.mock("@/lib/admin-auth", () => ({
   actorLabel: () => "Reviewer",
 }));
 vi.mock("@/lib/agent/store", () => ({
+  getSession: async () => ({ channel: "console" }),
   appendMessage: async (message: unknown) => message,
   listMessagesStore: async () => [],
   createApproval: vi.fn(),

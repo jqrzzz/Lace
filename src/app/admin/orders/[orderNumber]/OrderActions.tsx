@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   Truck,
   Package,
@@ -16,6 +16,8 @@ import { useAdminActor } from "../../AdminContext";
 import type { OrderStatus } from "@/lib/lace/types";
 
 interface OrderActionsProps {
+  inventoryHold?: boolean;
+  incomplete: boolean;
   orderNumber: string;
   status: OrderStatus;
   totalCents: number;
@@ -34,6 +36,8 @@ const FINAL = new Set<OrderStatus>([
 ]);
 
 export default function OrderActions({
+  inventoryHold,
+  incomplete,
   orderNumber,
   status,
   totalCents,
@@ -50,15 +54,16 @@ export default function OrderActions({
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const canShip = status === "paid" || status === "processing";
-  const canTrack = canShip || status === "shipped";
-  const canRefund = canTrack && actor?.role === "owner" && stripeReady;
+  const awaiting = status === "paid" || status === "processing";
+  const canShip = !inventoryHold && !incomplete && awaiting;
+  const canTrack = !inventoryHold && (canShip || status === "shipped");
+  const canRefund = (awaiting || status === "shipped" || status === "delivered") && actor?.role === "owner" && stripeReady;
 
   if (status === "pending") {
     return <p className="p-4 text-sm text-warm-gray">Wait for payment before shipping.</p>;
   }
 
-  if (FINAL.has(status)) {
+  if (FINAL.has(status) && !canRefund) {
     return (
       <div className="bg-cream/50 rounded-2xl border border-border-light p-5 text-center">
         <p className="text-sm text-warm-gray">
@@ -120,6 +125,9 @@ export default function OrderActions({
         </div>
       )}
 
+      {mode === null && !canShip && !canTrack && !canRefund && (
+        <p className="text-sm text-warm-gray">Resolve the packing checks above before shipping.</p>
+      )}
       {mode === null && (
         <div className="space-y-2">
           {canShip && (
@@ -171,7 +179,7 @@ export default function OrderActions({
           pending={pending}
           totalCents={totalCents}
           onSubmit={(payload) =>
-            submit("refund", payload, "Refund queued.")
+            submit("refund", payload, "Refund confirmed.")
           }
           onCancel={() => setMode(null)}
         />
@@ -331,6 +339,7 @@ function ShipmentForm({
             <option value="ups">UPS</option>
             <option value="fedex">FedEx</option>
             <option value="dhl">DHL</option>
+            <option value="other">Other</option>
           </select>
         </Field>
       </FormShell>
@@ -346,11 +355,12 @@ function RefundForm({
 }: {
   pending: boolean;
   totalCents: number;
-  onSubmit: (p: { amount_cents?: number; reason: string }) => void;
+  onSubmit: (p: { request_id: string; amount_cents?: number; reason: string }) => void;
   onCancel: () => void;
 }) {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const attempt = useRef<string | null>(null);
   const dollars = amount.trim();
   const cents =
     dollars === "" ? undefined : Math.round(Number(dollars) * 100);
@@ -361,8 +371,11 @@ function RefundForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!canSubmit) return;
+        if (!canSubmit || pending) return;
+        // Keep one identifier through network retries until the dialog closes.
+        attempt.current ??= crypto.randomUUID();
         onSubmit({
+          request_id: attempt.current,
           amount_cents: cents,
           reason: reason.trim(),
         });
@@ -379,6 +392,9 @@ function RefundForm({
         <p className="text-xs text-warm-gray mb-3">
           Leave the amount blank for a full refund of $
           {(totalCents / 100).toFixed(2)}.
+        </p>
+        <p className="text-xs text-warm-gray mb-3">
+          Check Stripe for earlier or pending refunds first. Review returned stock and matched gifts separately.
         </p>
         <Field label="Amount in dollars (optional)">
           <input

@@ -30,6 +30,7 @@ export type InboxStatus = "new" | "drafted" | "replied" | "archived";
 export type AgentRole = "system" | "user" | "assistant" | "tool";
 
 export interface OrderSummary {
+  inventory_hold?: boolean;
   id: string;
   order_number: string;
   customer_name: string;
@@ -206,6 +207,7 @@ export interface OrderCustomerCard {
 
 /** Full order graph for the admin detail page. */
 export interface OrderFull {
+  inventory_hold?: boolean;
   id: string;
   order_number: string;
   status: OrderStatus;

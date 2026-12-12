@@ -45,6 +45,16 @@ describe("playbook review", () => {
     expect(createSession).not.toHaveBeenCalled();
   });
 
+  it("limits operations drafts to the read-only brief and leaves sending to the reviewer", async () => {
+    for (const id of ["operations_review", "gift_matching_report", "unshipped_sweep"]) {
+      expect(draftFor(id)?.operationsReview).toBe(true);
+    }
+    const page = await ChatPage({ searchParams: Promise.resolve({ playbook: "operations_review" }) });
+    expect(renderToStaticMarkup(page)).toContain("This first request can only read the operations brief.");
+    expect(createSession).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("leaves a draft editable when Vela is offline", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     const page = await ChatPage({ searchParams: Promise.resolve({ playbook: "morning_triage" }) });

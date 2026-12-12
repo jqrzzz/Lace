@@ -13,11 +13,10 @@ import { adminFetchJSON } from "@/lib/admin-fetch";
 import VelaAvatar from "@/components/ui/VelaAvatar";
 
 const SUGGESTED_PROMPTS = [
-  "How are we doing today?",
-  "Who bought the Esperanza veil this week?",
-  "Draft a reply to Patricia about the quinceañera.",
-  "Write a centennial Instagram caption.",
-  "How many veils have we gifted to Nairobi?",
+  "Give me a read-only operations review.",
+  "Which SKUs are low or out of stock?",
+  "Which orders need packing checks?",
+  "How many gifted veils need a community?",
 ];
 
 const sessionHref = (id: string) => `/admin/chat?session=${encodeURIComponent(id)}`;
@@ -25,7 +24,7 @@ const sessionHref = (id: string) => `/admin/chat?session=${encodeURIComponent(id
 // A playbook opens an unsent, editable composer. Nothing is written until
 // the reviewer explicitly submits, even on refresh or link prefetch.
 export function PlaybookDraft({ draft, enabled }: {
-  draft: { id: string; name: string; prompt: string };
+  draft: { id: string; name: string; prompt: string; operationsReview: boolean };
   enabled: boolean;
 }) {
   const router = useRouter();
@@ -51,7 +50,7 @@ export function PlaybookDraft({ draft, enabled }: {
       await adminFetchJSON("/api/agent/turn", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ sessionId: id, userText: text }),
+        body: JSON.stringify({ sessionId: id, userText: text, operationsReview: draft.operationsReview }),
       });
       void refreshCounts();
       router.replace(sessionHref(id));
@@ -67,6 +66,7 @@ export function PlaybookDraft({ draft, enabled }: {
       <h1 className="font-heading text-3xl text-charcoal mb-3">{draft.name}</h1>
       <label htmlFor="playbook-prompt" className="block text-sm text-warm-gray mb-4">
         Review the prompt and make any changes before sending it in a new chat.
+        {draft.operationsReview && " This first request can only read the operations brief."}
       </label>
       <textarea
         id="playbook-prompt"
@@ -90,7 +90,12 @@ export function PlaybookDraft({ draft, enabled }: {
         >
           <Send size={16} /> {sending ? "Sending…" : "Send to Vela"}
         </button>
-        {!enabled && <p className="text-sm text-warm-gray">Preview only. Connect Supabase and Vela to send.</p>}
+        {!enabled && (
+          <p className="text-sm text-warm-gray">
+            Preview only. Connect the store and AI chat to send.{" "}
+            <Link href="/admin/chat" className="text-burgundy underline">Use quick answers</Link>
+          </p>
+        )}
       </div>
     </form>
   );
@@ -154,14 +159,14 @@ export default function AgentChat({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 lg:h-[calc(100vh-220px)] min-h-[520px]">
+    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 lg:h-[calc(100dvh-255px)] min-h-[520px]">
       {/* Session list */}
       <aside className="bg-white border border-border-light rounded-2xl p-3 overflow-y-auto max-h-36 lg:max-h-none">
         <p className="text-[10px] uppercase tracking-[0.18em] text-warm-gray px-3 py-2">
           Recent sessions
         </p>
-        <Link href="/admin/chat?fresh=1" className="block text-sm font-medium text-burgundy px-3 py-2 hover:underline">
-          New conversation
+        <Link href={enabled ? "/admin/chat?fresh=1" : "/admin/chat"} className="block text-sm font-medium text-burgundy px-3 py-2 hover:underline">
+          {enabled ? "New conversation" : "Back to quick answers"}
         </Link>
         {sessions.map((s) => (
           <Link
@@ -196,7 +201,7 @@ export default function AgentChat({
         {/* Transcript */}
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
           {messages.length === 0 ? (
-            <EmptyState onPick={(p) => setInput(p)} />
+            enabled ? <EmptyState onPick={setInput} /> : <p className="text-sm text-warm-gray">No messages to display.</p>
           ) : (
             messages.map((m) => <MessageBubble key={m.id} message={m} />)
           )}
@@ -209,20 +214,7 @@ export default function AgentChat({
         </div>
 
         {/* Composer */}
-        <div className="border-t border-border-light px-4 py-3 bg-cream">
-          {messages.length === 0 && (
-            <div className="flex flex-wrap gap-2 mb-3">
-              {SUGGESTED_PROMPTS.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setInput(p)}
-                  className="px-3 py-1.5 text-xs bg-white border border-border rounded-full text-warm-gray hover:text-charcoal hover:border-gold transition-colors"
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          )}
+        {enabled ? <div className="border-t border-border-light px-4 py-3 bg-cream">
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -253,10 +245,12 @@ export default function AgentChat({
             )}</p>
           ) : (
             <p className="text-xs text-warm-gray mt-2 text-center">
-              {enabled ? "Review proposed changes in Approvals." : "Preview only. Connect Supabase and Vela to send."}
+              Review proposed changes in Approvals.
             </p>
           )}
-        </div>
+        </div> : (
+          <p className="p-4 bg-cream text-sm text-warm-gray">This conversation is read-only while AI chat is disconnected.</p>
+        )}
       </div>
     </div>
   );
@@ -264,7 +258,7 @@ export default function AgentChat({
 
 function EmptyState({ onPick }: { onPick: (p: string) => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-full text-center py-8">
+    <div className="flex flex-col items-center justify-center min-h-full text-center py-4">
       <VelaAvatar size={80} whole ring={false} className="mb-4" />
       <h3 className="font-heading text-xl text-charcoal mb-1">
         Hola, soy Vela. How can I help?
@@ -334,10 +328,21 @@ function MessageBubble({ message }: { message: AgentMessage }) {
     );
   }
 
+  if (message.role === "tool" && message.tool_name === "operations_brief") {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-warm-gray">
+        <Wrench size={14} aria-hidden /> Operations brief · Check current records
+        <Link href="/admin/shipping" className="text-burgundy underline">Shipping</Link>
+        <Link href="/admin/inventory" className="text-burgundy underline">Inventory</Link>
+        <Link href="/admin/mission" className="text-burgundy underline">Giving</Link>
+      </div>
+    );
+  }
+
   // system / tool roles — compact
   return (
     <div className="text-xs text-warm-gray italic text-center py-1">
-      {message.content}
+      {message.content || (message.tool_name && humanizeToolName(message.tool_name))}
     </div>
   );
 }

@@ -6,7 +6,8 @@ export function draftFor(id: unknown) {
   if (typeof id !== "string" || id === "abandoned_cart_sweep") return;
   const play = getPlaybook(id);
   if (!play) return;
-  return { id, name: play.name, prompt: play.prompt };
+  const operationsReview = play.allowedTools.length === 1 && play.allowedTools[0] === "operations_brief";
+  return { id, name: play.name, prompt: play.prompt, operationsReview };
 }
 
 export function draftHref(id: string) {

@@ -168,43 +168,24 @@ describe("POST /api/admin/orders/[orderNumber]/refund", () => {
   it("requires a reason on the body", async () => {
     setup();
     const res = await refund(
-      postJSON("https://x/api/admin/orders/LL-1/refund", {}),
+      postJSON("https://x/api/admin/orders/LL-1/refund", { request_id: "9b76b102-a633-4219-9a88-735f141a48fa" }),
       { params: Promise.resolve({ orderNumber: "LL-1" }) },
     );
     expect(res.status).toBe(400);
   });
 
-  it("returns 200 and records the simulated refund when no Stripe key", async () => {
-    const handle = setup({
-      selects: {
-        orders: {
-          data: {
-            id: "order-1",
-            order_number: "LL-2026-1042",
-            total_cents: 4900,
-            stripe_payment_intent: "pi_test",
-            status: "paid",
-          },
-        },
-      },
-      updates: { orders: { data: { id: "order-1" } } },
-    });
+  it("leaves order and audit untouched without a Stripe key", async () => {
+    const handle = setup();
     const res = await refund(
       postJSON("https://x/api/admin/orders/LL-2026-1042/refund", {
+        request_id: "9b76b102-a633-4219-9a88-735f141a48fa",
         amount_cents: 4900,
         reason: "Customer complaint",
       }),
       { params: Promise.resolve({ orderNumber: "LL-2026-1042" }) },
     );
-    expect(res.status).toBe(200);
-    const audit = findCall(handle.calls, {
-      table: "audit_log",
-      op: "insert",
-    });
-    expect(audit?.payload).toMatchObject({ action: "order.refund" });
-    expect(
-      ((audit?.payload as { metadata: Record<string, unknown> }).metadata as Record<string, unknown>).simulated,
-    ).toBe(true);
+    expect(res.status).toBe(409);
+    expect(handle.calls).toHaveLength(0);
   });
 });
 
