@@ -1,7 +1,16 @@
+import JsonLd from "@/components/JsonLd";
+import { breadcrumbs, pageMetadata } from "@/lib/seo";
+import { shopSchema } from "@/lib/product-seo";
 import { listProducts } from "@/lib/lace/queries";
 import ShopView from "./ShopView";
 
 export const revalidate = 300;
+
+export const metadata = pageMetadata(
+  "/shop",
+  "Shop Lace Church Veils and Mantillas",
+  "Compare lace church veils by style, color and price. Each veil you buy helps provide another for a sister in a church community.",
+);
 
 export default async function ShopPage() {
   const products = await listProducts();
@@ -25,11 +34,14 @@ export default async function ShopPage() {
     colorHex,
   }));
   return (
-    <ShopView
-      products={products}
-      collections={collections}
-      styles={styles}
-      colors={colors}
-    />
+    <>
+      <JsonLd data={[breadcrumbs([["Shop", "/shop"]]), shopSchema(products)]} />
+      <ShopView
+        products={products}
+        collections={collections}
+        styles={styles}
+        colors={colors}
+      />
+    </>
   );
 }

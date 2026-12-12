@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { ArrowLeft } from "lucide-react";
-import VelaAvatar from "@/components/ui/VelaAvatar";
+import styles from "./faq/Care.module.css";
+import info from "./Information.module.css";
 
 export default function GlobalError({
   error,
@@ -17,36 +17,18 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <section className="min-h-screen flex items-center justify-center py-24 px-4 bg-ivory">
-      <div className="absolute inset-0 lace-pattern opacity-15 pointer-events-none" />
-      <div className="relative max-w-md text-center animate-fade-up">
-        <VelaAvatar size={96} whole ring={false} className="mx-auto mb-5" />
-        <h1 className="font-heading text-3xl text-charcoal mb-3">
-          Something went a little sideways
-        </h1>
-        <p className="text-warm-gray leading-relaxed mb-6">
-          I logged the issue. Try the page again — and if it keeps misbehaving,
-          take a moment, then come back to it.
+    <section className={styles.spread} aria-labelledby="error-heading">
+      <div className={info.recovery}>
+        <p className={styles.eyebrow}>Lace by La Luz</p>
+        <h1 id="error-heading">This page couldn’t <em>load</em></h1>
+        <p>
+          Please try again. If the problem continues, <Link href="/contact">contact the studio</Link>
+          {error.digest ? " and include the reference below." : "."}
         </p>
-        {error.digest && (
-          <p className="text-xs text-soft-gray mb-6 font-mono">
-            Reference: {error.digest}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-center gap-3">
-          <button
-            onClick={reset}
-            className="btn-luxe inline-flex items-center gap-2 px-7 py-3 bg-burgundy text-white text-sm tracking-[0.04em] rounded-full"
-          >
-            Try again
-          </button>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm text-warm-gray hover:text-charcoal transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to the store
-          </Link>
+        {error.digest && <p className={info.reference}>Reference <code>{error.digest}</code></p>}
+        <div className={info.actions}>
+          <button type="button" className={styles.action} onClick={reset}>Try again</button>
+          <Link href="/">Return home</Link>
         </div>
       </div>
     </section>

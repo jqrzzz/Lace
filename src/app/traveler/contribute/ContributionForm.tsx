@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Copy, Mail } from "lucide-react";
 import { contactMessage, limits, SUPPORT_EMAIL } from "@/app/api/contact/message";
 
 const label = "block text-[11px] font-medium uppercase tracking-[0.14em] text-ink";
@@ -39,11 +38,9 @@ function EmailDraft({ draft, onEdit }: { draft: Draft; onEdit: () => void }) {
       </p>
       <textarea className={field} readOnly rows={10} value={text} aria-label="Email draft" />
       <div className="mt-5 flex flex-wrap items-center gap-5">
-        <a className={action} href={url}>
-          <Mail size={16} aria-hidden="true" /> Open email app
-        </a>
+        <a className={action} href={url}>Open email app</a>
         <button type="button" onClick={copy} className="flex cursor-pointer items-center gap-2 py-3 text-sm text-burgundy hover:underline">
-          <Copy size={15} aria-hidden="true" /> Copy draft
+          Copy draft
         </button>
       </div>
       <p role="status" className="mt-2 text-sm text-warm-gray">{copyStatus}</p>
@@ -127,14 +124,13 @@ export default function ContributionForm({ canSend }: { canSend: boolean }) {
   if (status === "sent") {
     return (
       <div className="border-y border-border py-12 self-start">
-        <Check size={28} className="mb-5 text-burgundy" aria-hidden="true" />
         <h2 className="scroll-mt-32 text-3xl text-ink" tabIndex={-1} ref={focusOnMount}>Thank you for your note</h2>
         <p className="my-6 leading-7 text-warm-gray">
           Your contribution is in our inbox for private review. We’ll email you
           for permission before sharing it or using it in a design.
         </p>
         <Link href="/traveler" className={action}>
-          Back to the collection <ArrowRight size={16} aria-hidden="true" />
+          Back to the collection
         </Link>
       </div>
     );
@@ -216,7 +212,6 @@ export default function ContributionForm({ canSend }: { canSend: boolean }) {
           </label>
           <button type="submit" className={action}>
             {sending ? "Sending…" : canSend ? "Send for review" : "Prepare email draft"}
-            <ArrowRight size={16} aria-hidden="true" />
           </button>
           <p className="text-xs leading-5 text-warm-gray">
             {!canSend && "You’ll review the draft here and send it from your email app. "}

@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Globe, Pause, Play } from "lucide-react";
 import { EDITIONS } from "@/lib/traveler";
 
 const INTERVAL = 8500;
 
 export default function Hero() {
   const [index, setIndex] = useState(0);
+  const [coverReady, setCoverReady] = useState(false);
   const [playing, setPlaying] = useState(true);
   const hero = useRef<HTMLElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -69,41 +69,43 @@ export default function Hero() {
       }}
     >
       <div className="campaign-image">
-        {EDITIONS.map((item, i) => (
+        {EDITIONS.map((item, i) => (i === 0 || coverReady || i === index) && (
           <Image key={item.slug} src={item.portrait}
             alt={i === index ? `${item.city} concept in ${item.color.toLowerCase()} lace` : ""}
             aria-hidden={i !== index}
-            fill unoptimized fetchPriority={i === 0 ? "high" : "low"} loading="eager" />
+            fill unoptimized onLoad={i === 0 ? () => setCoverReady(true) : undefined}
+            onError={i === 0 ? () => setCoverReady(true) : undefined} fetchPriority={i === 0 ? "high" : "low"} loading="eager" />
         ))}
       </div>
       <div className="campaign-inner">
         <div className="campaign-copy">
-          <div className="studio-kicker"><Globe size={17} strokeWidth={1.4} /> Veils of the world <span /></div>
-          <h1>The Traveler<br /><em>Collection</em></h1>
-          <p>Lace veils inspired by church communities around the world, each with a little piece of home stitched in gold.</p>
-          <Link className="studio-button" href="/traveler">Explore the collection <ArrowRight size={19} strokeWidth={1.5} /></Link>
+          <div className="studio-kicker">Veils of the world</div>
+          <h1>The Traveler <br /><em>Collection</em></h1>
+          <p>Four lace veils inspired by church communities around the world. Each design carries a little piece of home in gold thread.</p>
+          <div className="campaign-links">
+            <Link className="studio-button" href="/traveler">Explore the collection</Link>
+            <Link className="studio-link" href="/shop">Shop veils</Link>
+          </div>
         </div>
         <div className="campaign-controls">
-          <button aria-label="Previous destination" onClick={() => step(-1)}><ChevronLeft /></button>
+          <button aria-label="Previous destination" onClick={() => step(-1)}>Previous</button>
           <div aria-hidden="true" className="campaign-progress">
             {edition.number}
             <div><span style={{ width: `${(index + 1) * 100 / EDITIONS.length}%` }} /></div>
             {String(EDITIONS.length).padStart(2, "0")}
           </div>
-          <button aria-label="Next destination" onClick={() => step(1)}><ChevronRight /></button>
+          <button aria-label="Next destination" onClick={() => step(1)}>Next</button>
           <button className="campaign-play" aria-label={playing ? "Pause slideshow" : "Play slideshow"}
             onClick={() => setPlaying(value => !value)}>
-            {playing ? <Pause /> : <Play />}
+            {playing ? "Pause" : "Play"}
           </button>
         </div>
         <div className="campaign-caption" aria-live={playing ? "off" : "polite"} aria-atomic="true">
-          <Link href={edition.href} aria-label={`View ${edition.city} design`} onMouseEnter={() => setPlaying(false)}>
-            <Image key={edition.slug} src={edition.detail} width={54} height={54} unoptimized alt="" />
+          <Link href={edition.href} onMouseEnter={() => setPlaying(false)}>
             <span key={edition.city}>
-              <span>{edition.city}, {edition.country}</span>
-              <small>{edition.motif} · {edition.color}</small>
+              <small>Nº {edition.number} &nbsp; / &nbsp; {edition.motif}</small>
+              {edition.city}<span>, {edition.country}</span>
             </span>
-            <ArrowUpRight size={18} strokeWidth={1.5} />
           </Link>
         </div>
       </div>

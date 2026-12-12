@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import JsonLd from "@/components/JsonLd";
+import { absoluteUrl, breadcrumbs, pageMetadata } from "@/lib/seo";
 import { EDITIONS } from "@/lib/traveler";
 import { SaveButton } from "@/components/traveler/Passport";
 import { ContributeBand, PassportLink, Stamp } from "@/components/traveler/Collection";
@@ -22,12 +23,9 @@ async function getEdition({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const edition = await getEdition(props);
-  const title = `${edition.city} · Traveler Collection`;
+  const title = `${edition.city} Lace Veil · Traveler Collection`;
   const description = `${edition.motif} in gold thread on ${edition.color.toLowerCase()} lace. A veil concept inspired by ${edition.church}.`;
-  return {
-    title, description,
-    openGraph: { title, description, url: edition.href, images: [edition.detail] },
-  };
+  return pageMetadata(edition.href, title, description, edition.href + "/opengraph-image");
 }
 
 export default async function EditionPage(props: Props) {
@@ -35,9 +33,20 @@ export default async function EditionPage(props: Props) {
   const next = EDITIONS[(EDITIONS.indexOf(edition) + 1) % EDITIONS.length];
   return (
     <>
+      <JsonLd data={[
+        breadcrumbs([["Traveler Collection", "/traveler"], [edition.city, edition.href]]),
+        {
+          "@context": "https://schema.org", "@type": "CreativeWork",
+          name: edition.city + " · Traveler Collection", url: absoluteUrl(edition.href),
+          creativeWorkStatus: "Design preview", creator: { "@id": absoluteUrl("/#organization") },
+          isPartOf: { "@type": "CollectionPage", url: absoluteUrl("/traveler") },
+          description: edition.story + " " + edition.stitch,
+          image: [absoluteUrl(edition.detail), absoluteUrl(edition.portrait)],
+        },
+      ]} />
       <section className="studio-width edition-page">
         <nav className="studio-row" aria-label="Traveler">
-          <Link href="/traveler" className="studio-link"><ArrowLeft /> All destinations</Link>
+          <Link href="/traveler" className="studio-link">All destinations</Link>
           <PassportLink />
         </nav>
         <div className="edition-spread">
@@ -67,7 +76,7 @@ export default async function EditionPage(props: Props) {
         </div>
         <div className="studio-row mt-12">
           <Link className="studio-link" href={`/journey#${edition.communityId}`}>View sample giving story</Link>
-          <Link className="studio-link" href={next.href}>Next · {next.city} <ArrowRight /></Link>
+          <Link className="studio-link" href={next.href}>Next · {next.city}</Link>
         </div>
       </section>
       <ContributeBand />

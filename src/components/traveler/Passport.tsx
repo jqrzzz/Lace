@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Heart } from "lucide-react";
 import { type Edition, readPassport } from "@/lib/traveler";
 import { useToast } from "@/components/ui/Toast";
 
@@ -51,10 +50,9 @@ export function SaveButton({ edition, compact = false }: { edition: Edition; com
       aria-pressed={saved}
       aria-label={`${label} · ${edition.city}`}
       title={label}
-      className={compact ? "save-heart" : "studio-button"}
+      className={compact ? "save-stamp" : "studio-button"}
     >
-      <Heart size={18} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} aria-hidden />
-      {!compact && label}
+      {compact ? saved ? "Remove" : "Save" : label}
     </button>
   );
 }

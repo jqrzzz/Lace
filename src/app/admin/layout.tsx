@@ -2,11 +2,13 @@
 // against lace.app_users via the Supabase auth cookie and redirects
 // when missing. Renders the client AdminShell only after.
 
+import { privateMetadata } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { getAdminActorFromCookies } from "@/lib/admin-auth";
 import { isLaceDbConfigured } from "@/lib/db";
 import AdminShell from "./AdminShell";
 
+export const metadata = privateMetadata("Studio");
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({

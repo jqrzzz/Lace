@@ -2,11 +2,10 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Printer, X } from "lucide-react";
 import type { Edition } from "@/lib/traveler";
 
 export function PrintCard() {
-  return <button className="studio-link" onClick={() => window.print()}><Printer /> Print keepsake card</button>;
+  return <button className="studio-link" onClick={() => window.print()}>Print keepsake card</button>;
 }
 
 const views = ["Embroidery", "Drape", "Woven label"] as const;
@@ -39,7 +38,7 @@ export default function Gallery({ edition }: { edition: Edition }) {
         )}
         <button className="enlarge-study" aria-label="Enlarge design" aria-haspopup="dialog"
           onClick={() => dialog.current?.showModal()}>
-          <Maximize2 size={18} />
+          Enlarge
         </button>
       </div>
       <div className="gallery-controls">
@@ -59,12 +58,12 @@ export default function Gallery({ edition }: { edition: Edition }) {
           if (event.key === "ArrowLeft") move(-1);
         }}>
         <div>
-          <button className="viewer-close" aria-label="Close gallery" onClick={() => dialog.current?.close()}><X /></button>
+          <button className="viewer-close" aria-label="Close gallery" onClick={() => dialog.current?.close()}>Close</button>
           <Image src={label ? labelAsset : image} key={view} unoptimized width={1400} height={900} alt={alt} />
           <div>
-            <button aria-label="Previous view" onClick={() => move(-1)}><ChevronLeft /></button>
+            <button aria-label="Previous view" onClick={() => move(-1)}>Previous</button>
             <p aria-live="polite">{edition.city} · {view}<span>Design preview · {index + 1} of {views.length}</span></p>
-            <button aria-label="Next view" onClick={() => move(1)}><ChevronRight /></button>
+            <button aria-label="Next view" onClick={() => move(1)}>Next</button>
           </div>
         </div>
       </dialog>

@@ -1,310 +1,124 @@
 import Link from "next/link";
-import { EDITIONS } from "@/lib/traveler";
-import type { Metadata } from "next";
-import { Heart, MapPin, Plane, Sparkles, ArrowRight, Globe2 } from "lucide-react";
-import Reveal from "@/components/ui/Reveal";
-import GoldShimmer from "@/components/ui/GoldShimmer";
 import GlobeMap from "@/components/journey/GlobeMap";
-import GiftedCounter from "@/components/journey/GiftedCounter";
-import {
-  GIFTED_COMMUNITIES,
-  TOTAL_COMMUNITIES,
-  TOTAL_COUNTRIES,
-  TOTAL_CONTINENTS,
-  TOTAL_GIFTED,
-} from "@/lib/gifted";
+import { GIFTED_COMMUNITIES } from "@/lib/gifted";
+import { pageMetadata } from "@/lib/seo";
+import { EDITIONS } from "@/lib/traveler";
+import s from "@/app/story/Editorial.module.css";
+import j from "./Journey.module.css";
 
-export const metadata: Metadata = {
-  title: "The Journey · Where Every Veil Travels",
-  description:
-    "Trace the path of every Lace by La Luz veil — from Bali artisans, through our Guadalajara workshop, to sisters in growing church communities around the world.",
-};
+export const metadata = pageMetadata(
+  "/journey",
+  "The Journey of a Lace Veil",
+  "Follow our lace from Bali to Guadalajara, where each church veil is finished by hand. Explore an illustrated map of how a donated veil could reach a congregation.",
+);
+
+// Use city centers for the illustration. Keep the sample counts, dates and
+// congregation names out of the public page and the client map payload.
+const illustrations = [
+  {
+    id: "mx-gdl", longitude: -103.35, latitude: 20.67,
+    text: "A congregation near the workshop could share veils with sisters gathering for a centennial prayer service.",
+  },
+  {
+    id: "sv-ss", longitude: -89.2, latitude: 13.7,
+    text: "A church could welcome newly baptized sisters with a veil of their own.",
+  },
+  {
+    id: "co-bog", longitude: -74.1, latitude: 4.7,
+    text: "Ahead of Holy Week, local leaders might ask older members of the congregation who needs a veil.",
+  },
+  {
+    id: "pe-lim", longitude: -77.04, latitude: -12.05,
+    text: "Sisters who have been borrowing veils for worship could take one home for the first time.",
+  },
+  {
+    id: "ke-nai", longitude: 36.82, latitude: -1.29,
+    text: "As a congregation grows, a church leader could request veils to share with new members.",
+  },
+  {
+    id: "ng-lag", longitude: 3.4, latitude: 6.46,
+    text: "In the weeks before a church anniversary, a congregation might bring together sisters who need veils for the service.",
+  },
+  {
+    id: "za-joh", longitude: 28.05, latitude: -26.2,
+    text: "A young congregation could offer veils to women preparing to attend their first communion service.",
+  },
+  {
+    id: "ph-man", longitude: 120.98, latitude: 14.6,
+    text: "Members returning home from a visit abroad could carry veils to share with their congregation.",
+  },
+  {
+    id: "in-che", longitude: 80.27, latitude: 13.08,
+    text: "After morning prayer, a local leader might meet with sisters individually to share the veils.",
+  },
+].map((example) => {
+  const city = GIFTED_COMMUNITIES.find((entry) => entry.id === example.id);
+  if (!city) throw new Error("Unknown city in the Journey map");
+  return { ...example, city: city.city, country: city.country };
+});
 
 export default function JourneyPage() {
   return (
-    <>
-      {/* ── Hero ── */}
-      <section className="relative bg-gradient-to-b from-blush/30 via-rose/5 to-ivory overflow-hidden py-24 sm:py-28">
-        <div className="lace-pattern absolute inset-0 opacity-25 pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.gold/12)_0%,transparent_65%)] pointer-events-none" />
-        <GoldShimmer density="sparse" />
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
+    <div className={s.page}>
+      <header className={s.centered}>
+        <p className={s.eyebrow}>From Bali to Guadalajara</p>
+        <h1>The journey of <em>a veil</em></h1>
+        <p className={s.lead}>
+          We select our lace in Bali, Indonesia, and finish each veil by hand
+          in Guadalajara, México. For every veil sold, we set another aside
+          to give through a church community.
+        </p>
+        <div className={s.actions}>
+          <Link href="/journal/bali-to-guadalajara" className={s.link}>Inside the workshop</Link>
+          <Link href="/mission" className={s.link}>How giving works</Link>
+        </div>
+      </header>
 
-        <div className="relative max-w-3xl mx-auto px-4 text-center animate-fade-up">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-pearl/60 backdrop-blur-sm rounded-full border border-gold/25 mb-7">
-            <Globe2 className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />
-            <span className="text-[10px] tracking-[0.35em] uppercase text-gold-dark font-medium">
-              Global Sisterhood
-            </span>
-          </div>
-          <div className="gold-line mx-auto mb-8" />
-          <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl text-charcoal mb-6 leading-tight">
-            The Journey of <br className="hidden sm:block" />
-            <span className="italic text-burgundy">Every Veil</span>
-          </h1>
-          <p className="text-lg text-warm-gray max-w-xl mx-auto leading-relaxed">
-            From Bali to Guadalajara, follow the making of a veil. Our map uses
-            example deliveries and stories to illustrate how giving works.
+      <section className={s.ruled}>
+        <div className={j.intro}>
+          <h2>Where a gift <em>could go</em></h2>
+          <p className={s.copy}>
+            Explore an example destination. The map and stories below are
+            illustrations. They don’t represent confirmed deliveries.
           </p>
         </div>
-      </section>
-
-      {/* ── Global Impact Counters ── */}
-      <section className="relative py-20 bg-ivory">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center mb-12">
-              <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-                Giving preview · Sample figures
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl text-charcoal">
-                A Century of Faith,{" "}
-                <span className="italic text-burgundy">Shared Across Borders</span>
-              </h2>
-              <div className="gold-line mx-auto mt-4 opacity-40" />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { end: TOTAL_GIFTED, label: "Veils Gifted", accent: "burgundy" as const },
-              { end: TOTAL_COMMUNITIES, label: "Communities Reached", accent: "gold" as const },
-              { end: TOTAL_COUNTRIES, label: "Countries", accent: "rose" as const },
-              { end: TOTAL_CONTINENTS, label: "Continents", accent: "burgundy" as const },
-            ].map((c, i) => (
-              <Reveal key={c.label} delay={i * 0.08}>
-                <div className="luxury-card rounded-2xl p-6">
-                  <GiftedCounter end={c.end} label={c.label} accent={c.accent} />
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Interactive Map ── */}
-      <section className="relative py-20 bg-gradient-to-b from-ivory via-cream to-ivory overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
-        <div className="lace-pattern absolute inset-0 opacity-[0.08] pointer-events-none" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center mb-12">
-              <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-                Interactive atlas · Sample destinations
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl text-charcoal mb-4">
-                Where Every Veil <span className="italic text-burgundy">Travels</span>
-              </h2>
-              <div className="gold-line mx-auto mb-5" />
-              <p className="text-warm-gray max-w-xl mx-auto leading-relaxed">
-                Each arc connects our workshop to a sister community.
-                Choose any pin to read an example of a delivery.
-              </p>
-            </div>
-          </Reveal>
-
-          <Reveal delay={0.1}>
-            <GlobeMap />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── Three-Step Flow ── */}
-      <section className="relative py-24 bg-cream overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 section-divider" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,theme(colors.blush/20)_0%,transparent_55%)] pointer-events-none" />
-
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center mb-16">
-              <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-                The Path
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl text-charcoal">
-                From Thread to <span className="italic text-burgundy">Sister</span>
-              </h2>
-              <div className="gold-line mx-auto mt-4 opacity-40" />
-            </div>
-          </Reveal>
-
-          <div className="grid md:grid-cols-3 gap-6 relative">
-            {/* Connector line */}
-            <div className="hidden md:block absolute top-[60px] left-[12%] right-[12%] h-px bg-gradient-to-r from-gold/40 via-gold/60 to-gold/40" />
-
-            {[
-              {
-                step: "01",
-                flag: "🇮🇩",
-                icon: Sparkles,
-                title: "Bali, Indonesia",
-                sub: "Where the lace begins",
-                desc: "Premium Bali lace is hand-selected from artisans who have woven delicate fabrics for generations.",
-              },
-              {
-                step: "02",
-                flag: "🇲🇽",
-                icon: Heart,
-                title: "Guadalajara, México",
-                sub: "Where the veil is finished",
-                desc: "Each piece is finished, blessed, and packaged in Guadalajara — the city where La Luz del Mundo was founded in 1926.",
-              },
-              {
-                step: "03",
-                flag: "🌍",
-                icon: Plane,
-                title: "Around the World",
-                sub: "Where the gift arrives",
-                desc: "For every veil purchased, one is gifted to a sister in a growing church community — in another part of the world.",
-              },
-            ].map((s, i) => (
-              <Reveal key={s.step} delay={i * 0.12}>
-                <div className="relative luxury-card rounded-2xl p-7 text-center z-10 h-full">
-                  <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blush/60 to-champagne/50 border border-gold/30 flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <span>{s.flag}</span>
-                  </div>
-                  <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-1 font-semibold">
-                    Step {s.step}
-                  </p>
-                  <h3 className="font-heading text-xl text-charcoal mb-1">
-                    {s.title}
-                  </h3>
-                  <p className="text-[11px] italic text-burgundy/80 mb-3">
-                    {s.sub}
-                  </p>
-                  <div className="gold-line mx-auto mb-4 opacity-40" />
-                  <p className="text-sm text-warm-gray leading-relaxed">
-                    {s.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Gifting Stories Gallery ── */}
-      <section className="relative py-24 bg-ivory overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center mb-14">
-              <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-                Stories from the Sisterhood
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl text-charcoal mb-4">
-                Every Gift Has{" "}
-                <span className="italic text-burgundy">a Story</span>
-              </h2>
-              <div className="gold-line mx-auto mb-5" />
-              <p className="text-warm-gray max-w-xl mx-auto leading-relaxed">
-                These stories illustrate the journey of a gift. Look for a link
-                to the Traveler design inspired by each featured city.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {GIFTED_COMMUNITIES.map((c, i) => (
-              <Reveal key={c.id} delay={(i % 3) * 0.08}>
-                <article id={c.id} className="luxury-card rounded-2xl overflow-hidden h-full flex flex-col">
-                  {/* Photo placeholder with gradient */}
-                  <div
-                    className={`relative aspect-[4/3] bg-gradient-to-br ${c.accentGradient} overflow-hidden product-lace-trim`}
-                  >
-                    <div className="absolute inset-0 product-lace opacity-30" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-charcoal/40 via-transparent to-transparent" />
-                    <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/70 backdrop-blur-md border border-white/60">
-                      <span className="text-sm">{c.flag}</span>
-                      <span className="text-[10px] tracking-[0.2em] uppercase text-charcoal font-semibold">
-                        {c.country}
-                      </span>
-                    </div>
-                    <div className="absolute bottom-4 left-4 right-4 text-white">
-                      <p className="text-[10px] tracking-[0.25em] uppercase font-medium text-white/80">
-                        {c.region} · Example
-                      </p>
-                      <p className="font-heading text-xl">{c.city}</p>
-                    </div>
-                    <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-burgundy/90 text-white text-[10px] tracking-[0.2em] uppercase font-semibold flex items-center gap-1.5 shadow-md">
-                      <Heart className="w-3 h-3 fill-white" />
-                      {c.veilsGifted} gifted
-                    </div>
-                  </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <h3 className="font-heading text-lg text-charcoal mb-1">
-                      {c.community}
-                    </h3>
-                    <p className="text-[10px] tracking-[0.2em] uppercase text-gold mb-3 font-medium">
-                      {new Date(c.date + "-01T00:00:00Z").toLocaleDateString("en-US", {
-                        month: "long", timeZone: "UTC",
-                        year: "numeric",
-                      })}
-                    </p>
-                    <div className="gold-line mb-3 opacity-40" />
-                    <p className="text-sm text-warm-gray leading-relaxed italic">
-                      &ldquo;{c.story}&rdquo;
-                    </p>
-                    {EDITIONS.filter(e => e.communityId === c.id).map(e => (
-                      <Link key={e.slug} className="studio-link mt-3" href={e.href}>
-                        Preview the {e.city} veil <ArrowRight />
-                      </Link>
-                    ))}
-                  </div>
+        <div data-nosnippet="">
+          <GlobeMap cities={illustrations.map(({ id, city, country, longitude, latitude }) => (
+            { id, city, country, longitude, latitude }
+          ))} />
+          <div className={j.stories}>
+            {illustrations.map(({ id, city, country, text }) => {
+              const design = EDITIONS.find((entry) => entry.communityId === id);
+              return (
+                <article key={id} id={id} tabIndex={-1}>
+                  <p className={s.eyebrow}>Example · {country}</p>
+                  <h3>{city}</h3>
+                  <p className={s.copy}>{text}</p>
+                  {design && (
+                    <Link className={s.link} href={design.href}>
+                      Preview the {city} veil
+                    </Link>
+                  )}
                 </article>
-              </Reveal>
-            ))}
+              );
+            })}
           </div>
-
-          <Reveal delay={0.2}>
-            <div className="text-center mt-14">
-              <p className="text-sm text-warm-gray mb-4 italic">
-                Have a detail from a church visit to share?
-              </p>
-              <Link
-                href="/traveler/contribute"
-                className="inline-flex items-center gap-2 text-sm font-medium text-burgundy hover:text-burgundy/70 group transition-colors"
-              >
-                Share a travel story
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </div>
-          </Reveal>
         </div>
       </section>
 
-      {/* ── CTA ── */}
-      <section className="relative bg-gradient-to-br from-charcoal via-burgundy/90 to-charcoal py-24 overflow-hidden">
-        <div className="lace-overlay absolute inset-0 opacity-20 pointer-events-none" />
-        <GoldShimmer density="normal" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
-
-        <Reveal>
-          <div className="relative max-w-2xl mx-auto px-4 text-center">
-            <MapPin
-              className="w-8 h-8 text-gold/80 mx-auto mb-5"
-              strokeWidth={1.5}
-            />
-            <h2 className="font-heading text-3xl sm:text-4xl text-white mb-5">
-              Put a veil on the{" "}
-              <span className="text-gradient-gold italic">map</span>
-            </h2>
-            <div className="gold-line mx-auto mb-6 opacity-50" />
-            <p className="text-rose/70 leading-relaxed mb-9 max-w-md mx-auto">
-              Every purchase plants a new pin somewhere in the world — a
-              sister you may never meet, but whose worship you helped make
-              possible.
-            </p>
-            <Link
-              href="/shop"
-              className="btn-luxe inline-flex items-center gap-2.5 px-10 py-4 bg-white text-burgundy text-sm font-medium tracking-[0.08em] rounded-full hover:bg-ivory"
-            >
-              Shop & Gift a Veil
-              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-            </Link>
-          </div>
-        </Reveal>
+      <section className={s.centered + " " + s.ruled}>
+        <p className={s.eyebrow}>The Traveler Collection</p>
+        <h2>What detail says <em>home to you?</em></h2>
+        <p className={s.lead}>
+          The morning sun in Guadalajara inspired a tiny motif at the edge
+          of a veil. Tell us about a flower, a skyline or a detail you
+          notice on your walk to church.
+        </p>
+        <div className={s.actions}>
+          <Link href="/traveler/contribute" className="studio-button">Suggest a church</Link>
+          <Link href="/traveler" className={s.link}>Explore the Traveler Collection</Link>
+        </div>
       </section>
-    </>
+    </div>
   );
 }

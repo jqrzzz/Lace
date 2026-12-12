@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { remainingUnits } from "@/lib/storefront-catalog";
 import { useCart } from "@/lib/cart";
 import type { Product, ProductVariant } from "@/lib/products";
@@ -23,8 +23,8 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
   const title = useId();
   const [color, setColor] = useState(initialColor);
   const [requested, setRequested] = useState(1);
-  const variant = product.variants.find((v) => v.inStock && v.color === color)
-    ?? product.variants.find((v) => v.inStock);
+  const variant = product.variants.find((v) => remainingUnits(v, 0) > 0 && v.color === color)
+    ?? product.variants.find((v) => remainingUnits(v, 0) > 0);
   const inCart = useCart((state) => state.items.find(
     (item) => item.productId === product.id && item.color === variant?.color,
   )?.quantity ?? 0);
@@ -56,9 +56,9 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
         type="button"
         aria-label="Close quick view"
         onClick={close}
-        className="absolute top-2 right-2 z-10 grid size-11 place-items-center rounded-full bg-ivory/90 text-ink backdrop-blur-md hover:bg-cream"
+        className="absolute top-0 right-0 z-10 grid h-11 place-items-center text-sm px-4 bg-ivory text-ink underline underline-offset-4"
       >
-        <X size={21} strokeWidth={1.5} aria-hidden="true" />
+        Close
       </button>
       <div className={styles.spread}>
         <ProductPortrait
@@ -67,7 +67,7 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
           className={styles.portrait}
         />
         <div className={styles.details}>
-          <p className="studio-kicker mr-8">
+          <p className="studio-kicker mr-12">
             {product.collection === "Limited" ? "Limited edition" : product.collection}
             {variant && product.preOrder && " · Pre-order"}
           </p>
@@ -88,9 +88,9 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
                   <button
                     key={option.color}
                     type="button"
-                    disabled={!option.inStock}
+                    disabled={!remainingUnits(option, 0)}
                     aria-pressed={variant?.color === option.color}
-                    onClick={() => setColor(option.color)}
+                    onClick={() => { setColor(option.color); setRequested(1); }}
                     className={cn(
                       "inline-flex min-h-11 items-center gap-1.5 border px-2 text-xs sm:gap-2 sm:px-2.5 disabled:cursor-not-allowed disabled:opacity-60",
                       variant?.color === option.color
@@ -98,8 +98,8 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
                         : "border-border enabled:hover:border-rose-gold",
                     )}
                   >
-                    <span className="size-4 sm:size-5 rounded-full border border-black/20" style={{ background: option.colorHex }} />
-                    {option.color}{!option.inStock && " (sold out)"}
+                    <span className="size-4 sm:size-5 border border-black/20" style={{ background: option.colorHex }} />
+                    {option.color}{!remainingUnits(option, 0) && " (sold out)"}
                   </button>
                 ))}
               </div>
@@ -129,7 +129,6 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
                 else useCart.getState().openCart();
               }}
             >
-              <ShoppingBag size={17} strokeWidth={1.5} aria-hidden="true" />
               {!variant ? "Sold out" : quantity === 0 ? "View cart" :
                 `${product.preOrder ? "Pre-order" : "Add to cart"} · ${formatPrice(product.price * quantity)}`}
             </button>
@@ -144,10 +143,11 @@ export default function QuickView({ product, initialColor, onAdd, onDismiss }: P
               ? { pathname: `/product/${product.slug}`, query: { color: variant.color } }
               : `/product/${product.slug}`}
             onNavigate={close}
-            className="mt-3 inline-flex items-center gap-2 min-h-11 text-sm text-burgundy hover:underline underline-offset-4"
+            className="mt-2 inline-flex items-center min-h-11 text-sm text-burgundy underline underline-offset-4"
           >
-            View full details <ArrowRight size={17} strokeWidth={1.5} aria-hidden="true" />
+            View full details
           </Link>
+          <p className="text-xs leading-relaxed text-warm-gray">Illustration only. Lace and colors may vary.</p>
         </div>
       </div>
     </dialog>,

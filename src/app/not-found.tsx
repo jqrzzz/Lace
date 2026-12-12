@@ -1,37 +1,20 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import VelaAvatar from "@/components/ui/VelaAvatar";
+import { privateMetadata } from "@/lib/seo";
+import styles from "./faq/Care.module.css";
+import info from "./Information.module.css";
+
+export const metadata = privateMetadata("Page not found");
 
 export default function NotFound() {
   return (
-    <section className="min-h-screen flex items-center justify-center py-24 px-4 bg-ivory">
-      <div className="absolute inset-0 lace-pattern opacity-15 pointer-events-none" />
-      <div className="relative max-w-md text-center animate-fade-up">
-        <VelaAvatar size={120} whole ring={false} className="mx-auto mb-5" />
-        <p className="text-[10px] tracking-[0.35em] uppercase text-gold mb-3 font-medium">
-          Page not found
-        </p>
-        <h1 className="font-heading text-3xl text-charcoal mb-3">
-          This veil isn&apos;t here
-        </h1>
-        <p className="text-warm-gray leading-relaxed mb-7">
-          I looked, but this page has wandered off. Let&apos;s get you back on a
-          familiar path.
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link
-            href="/shop"
-            className="btn-luxe inline-flex items-center gap-2 px-7 py-3 bg-burgundy text-white text-sm tracking-[0.04em] rounded-full"
-          >
-            Browse veils
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm text-warm-gray hover:text-charcoal transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Home
-          </Link>
+    <section className={styles.spread} aria-labelledby="missing-heading">
+      <div className={info.recovery}>
+        <p className={styles.eyebrow}>Error 404</p>
+        <h1 id="missing-heading">Page <em>not found</em></h1>
+        <p>This link may be out of date. You can find our current veils in the shop.</p>
+        <div className={info.actions}>
+          <Link href="/shop" className={styles.action}>Browse veils</Link>
+          <Link href="/">Return home</Link>
         </div>
       </div>
     </section>

@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookHeart } from "lucide-react";
 import { EDITIONS, type Edition } from "@/lib/traveler";
 import { SaveButton } from "./Passport";
 
@@ -8,7 +7,8 @@ export function Stamp({ edition }: { edition: Edition }) {
   return <Image className="edition-stamp" width={110} height={110} unoptimized src={`/brand/${edition.slug}.svg`} alt={`${edition.city} · ${edition.motif} stamp`} />;
 }
 
-export function DestinationGrid({ compact = false, items = EDITIONS }: { compact?: boolean; items?: Edition[] }) {
+export function DestinationGrid({ compact = false, items = EDITIONS, heading = "h3" }: { compact?: boolean; items?: Edition[]; heading?: "h2" | "h3" }) {
+  const Heading = heading;
   return (
     <div className={`destination-grid ${compact ? "compact" : ""}`}>
       {items.map(edition => (
@@ -22,10 +22,9 @@ export function DestinationGrid({ compact = false, items = EDITIONS }: { compact
               {!compact && <Stamp edition={edition} />}
               <div>
                 <p className="studio-kicker">Nº {edition.number} <span>·</span> {edition.country}</p>
-                <h3>{edition.city}</h3>
+                <Heading>{edition.city}</Heading>
                 <p className="text-warm-gray text-sm">{edition.motif} · {edition.color}</p>
               </div>
-              <ArrowRight size={22} strokeWidth={1.3}/>
             </div>
           </Link>
           <SaveButton edition={edition} compact />
@@ -55,7 +54,7 @@ export function ContributeBand() {
             Tell us about a church you know. A flower in the courtyard or the outline
             of a window could become the next detail we stitch.
           </p>
-          <Link className="studio-button" href="/traveler/contribute">Share a story or idea <ArrowRight size={18} /></Link>
+          <Link className="studio-button" href="/traveler/contribute">Share a story or idea</Link>
         </div>
       </div>
     </section>
@@ -63,5 +62,5 @@ export function ContributeBand() {
 }
 
 export function PassportLink() {
-  return <Link className="studio-link" href="/traveler/passport"><BookHeart size={18} strokeWidth={1.5} /> My passport</Link>;
+  return <Link className="studio-link" href="/traveler/passport">My passport</Link>;
 }

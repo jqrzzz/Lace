@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { EDITIONS } from "@/lib/traveler";
 import { usePassport } from "@/components/traveler/Passport";
 import { DestinationGrid, Stamp } from "@/components/traveler/Collection";
@@ -15,7 +14,7 @@ export default function SavedDesigns() {
         <h1 className="studio-title">My <em>passport</em></h1>
         <p aria-live="polite">
           {saved.length === 0
-            ? "Tap the heart on a design to collect your first stamp."
+            ? "Choose Save on a design to collect your first stamp."
             : `${saved.length} of ${EDITIONS.length} stamps collected. Open a design to print its keepsake card.`}
           {" "}Favorites stay in this browser on this device.
         </p>
@@ -27,9 +26,9 @@ export default function SavedDesigns() {
             </Link>
           ))}
         </div>
-        <Link href="/traveler" className="studio-link">Explore all destinations <ArrowRight /></Link>
+        <Link href="/traveler" className="studio-link">Explore all destinations</Link>
       </div>
-      {saved.length > 0 && <DestinationGrid items={saved} />}
+      {saved.length > 0 && <DestinationGrid heading="h2" items={saved} />}
     </section>
   );
 }

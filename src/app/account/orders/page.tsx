@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ClipboardList, ArrowRight, Heart } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { getLacePublicDb } from "@/lib/db";
-import { formatCents } from "@/lib/format";
+import { formatCentsExact } from "@/lib/format";
 
 interface AccountOrderItem {
   id: string;
@@ -66,6 +65,7 @@ export default function OrderHistoryPage() {
           setError("Couldn't load your orders. Please try again.");
           setOrders([]);
         } else {
+          setError(null);
           setOrders((data ?? []) as unknown as AccountOrder[]);
         }
       });
@@ -79,101 +79,63 @@ export default function OrderHistoryPage() {
   const list = !user ? [] : (orders ?? []);
 
   return (
-    <div className="animate-fade-up">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="font-heading text-2xl text-charcoal">Order History</h2>
-          <p className="text-sm text-warm-gray mt-1">
-            Track your orders and mission impact
-          </p>
-        </div>
-      </div>
-
-      {error && (
-        <div className="luxury-card rounded-2xl p-6 mb-4 text-sm text-burgundy">
-          {error}
-        </div>
-      )}
-
+    <section>
+      <h2 className="mb-6 font-heading text-4xl">Order History</h2>
       {loading ? (
-        <div className="luxury-card rounded-2xl p-16 text-center">
-          <p className="text-sm text-warm-gray">Loading your orders…</p>
-        </div>
+        <p role="status" className="text-warm-gray">Loading your orders…</p>
+      ) : error ? (
+        <p role="alert" className="text-burgundy">{error}</p>
       ) : list.length === 0 ? (
-        <div className="luxury-card rounded-2xl p-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-blush/30 flex items-center justify-center mx-auto mb-5">
-            <ClipboardList
-              className="w-7 h-7 text-rose-gold"
-              strokeWidth={1.5}
-            />
-          </div>
-          <h3 className="font-heading text-xl text-charcoal mb-3">
-            No Orders Yet
-          </h3>
-          <p className="text-warm-gray leading-relaxed max-w-sm mx-auto mb-6">
-            When you place an order, it will appear here along with your mission
-            impact — including where your gifted veils are sent.
+        <div className="border-t border-border pt-8">
+          <h3 className="font-heading text-2xl">No Orders Yet</h3>
+          <p className="mt-2 mb-6 leading-relaxed text-warm-gray">
+            Your purchases will appear here with their status and gift count.
           </p>
-          <Link
-            href="/shop"
-            className="btn-luxe inline-flex items-center gap-2 px-7 py-3 bg-burgundy text-white text-sm tracking-[0.04em] rounded-full"
-          >
-            Shop Veils
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <Link href="/shop" className="studio-button">Shop Veils</Link>
         </div>
       ) : (
-        <div className="space-y-4">
-          {list.map((order) => {
-            const giftedVeils = order.mission_gifts.reduce(
-              (s, g) => s + g.quantity,
-              0,
-            );
-            return (
-              <div key={order.id} className="luxury-card rounded-2xl p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <p className="text-sm font-medium text-charcoal">
-                      Order {order.order_number ?? order.id.slice(0, 8)}
-                    </p>
-                    <p className="text-xs text-warm-gray mt-0.5">
-                      {formatDate(order.created_at)}
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 text-xs bg-cream rounded-full text-warm-gray border border-border-light capitalize">
-                    {order.status}
-                  </span>
-                </div>
-
-                <div className="space-y-2 mb-4">
+        list.map((order) => {
+          const giftedVeils = order.mission_gifts.reduce((sum, gift) => sum + gift.quantity, 0);
+          return (
+            <article
+              key={order.id}
+              className="grid gap-5 border-t border-border py-8 text-sm sm:grid-cols-3"
+            >
+              <div>
+                <h3 className="font-heading text-2xl wrap-anywhere">
+                  Order {order.order_number ?? order.id.slice(0, 8)}
+                </h3>
+                <time dateTime={order.created_at} className="mt-1 block text-warm-gray">
+                  {formatDate(order.created_at)}
+                </time>
+                <p className="mt-2 text-burgundy capitalize">
+                  <span className="sr-only">Order status </span>
+                  {order.status.replaceAll("_", " ")}
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <ul className="space-y-3 text-warm-gray">
                   {order.order_items.map((item) => (
-                    <div key={item.id} className="flex justify-between text-sm">
-                      <span className="text-warm-gray">
+                    <li key={item.id} className="flex justify-between gap-4">
+                      <span className="wrap-anywhere">
                         {item.name}
-                        {item.variant_name ? ` (${item.variant_name})` : ""} ×{" "}
-                        {item.quantity}
+                        {item.variant_name ? ` (${item.variant_name})` : ""} × {item.quantity}
                       </span>
-                      <span className="text-warm-gray">
-                        {formatCents(item.line_total_cents)}
-                      </span>
-                    </div>
+                      <span className="tabular-nums">{formatCentsExact(item.line_total_cents)}</span>
+                    </li>
                   ))}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t border-border-light/60">
-                  <p className="text-sm text-warm-gray flex items-center gap-1.5">
-                    <Heart className="w-3.5 h-3.5 text-burgundy fill-burgundy" />
+                </ul>
+                <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-4">
+                  <p className="text-burgundy">
                     {giftedVeils} veil{giftedVeils === 1 ? "" : "s"} gifted
                   </p>
-                  <p className="font-heading text-lg text-charcoal">
-                    {formatCents(order.total_cents)}
-                  </p>
+                  <p className="font-medium tabular-nums">Total {formatCentsExact(order.total_cents)}</p>
                 </div>
               </div>
-            );
-          })}
-        </div>
+            </article>
+          );
+        })
       )}
-    </div>
+    </section>
   );
 }

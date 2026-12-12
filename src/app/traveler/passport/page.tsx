@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
+import { privateMetadata } from "@/lib/seo";
 import { ContributeBand } from "@/components/traveler/Collection";
 import SavedDesigns from "./SavedDesigns";
 
-export const metadata: Metadata = {
-  title: "My Traveler Passport",
-  robots: { index: false },
-};
+export const metadata = privateMetadata("My Traveler Passport");
 
 export default function PassportPage() {
   return (

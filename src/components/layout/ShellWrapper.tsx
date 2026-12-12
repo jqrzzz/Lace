@@ -13,12 +13,6 @@ export default function ShellWrapper({
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
-  const hideConcierge =
-    isAdmin ||
-    pathname === "/cart" ||
-    pathname === "/traveler/contribute" ||
-    pathname.startsWith("/order/") ||
-    pathname === "/login";
 
   useEffect(() => {
     if (isAdmin) return;
@@ -45,7 +39,7 @@ export default function ShellWrapper({
   return (
     <>
       <BrandIntro />
-      <Header showConcierge={!hideConcierge} />
+      <Header />
       <main id="main" className="flex-1">{children}</main>
       <Footer />
     </>

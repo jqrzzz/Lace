@@ -1,0 +1,24 @@
+.fields, .sender { display: grid; gap: 22px; min-width: 0; }
+.fields legend { padding-bottom: 24px; }
+.fields label { min-width: 0; font-size: .9rem; font-weight: 500; }
+.sender { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.field:is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-warm-gray) 55%, var(--color-border));
+  border-radius: 0;
+  font: 400 1rem/1.5 var(--font-body);
+  padding: 11px 14px;
+  scroll-margin-top: 28px;
+}
+textarea.field { resize: vertical; }
+.fields p.hint, .fields p.error { font-size: .85rem; margin-bottom: 16px; }
+.fields p.error { color: var(--color-burgundy); font-weight: 550; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-block: 20px; }
+.actions button { min-height: 44px; }
+@media (max-width: 35rem) {
+  .sender { grid-template-columns: minmax(0, 1fr); }
+}

@@ -25,9 +25,11 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 | `/shop` and `/cart` | Choose a color and quantity, add a gift note and check shipping. |
 | `/press` | Download the logo, rosette and lookbook. |
 
-## Opening the studio
+## The storefront
 
-The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge design** opens the embroidery, drape and label gallery.
+See the [search and sharing checklist](SEO.md) for canonical URLs, social cards, search engine access and launch checks. The [veil guide](http://localhost:3000/shop#veil-guide) matches available styles in the browser. Vela stays in the private studio.
+
+The home page draws the rosette once per tab session. Use **Replay logo** in the footer to see it again. The visitor can dismiss the opening with a tap, a key or a scroll. Reduced motion skips the opening and automatic slide changes. The carousel also supports swiping, arrow keys and a pause control. Open **Quick view** on a product to compare colors without leaving the page. On a Traveler design, **Enlarge** opens the embroidery, drape and label gallery.
 
 ## A working day in the store
 
@@ -74,7 +76,7 @@ Use a staging project and test credentials first. Keep secrets in untracked `.en
 2. **Owner.** Set `LACE_OWNER_EMAIL` before the owner's first verified sign-in. Check every owner and staff link in `lace.app_users` against Supabase Auth, particularly any first visitor promoted by older versions. The setting does not rewrite existing roles. Test that an unrelated signed-in account cannot read the inbox.
 3. **Messages.** Confirm the studio controls `hello@lacebylaluz.com`. Configure `RESEND_API_KEY` with a verified `LACE_FROM_EMAIL` for notifications and replies. See the example environment file for sender name and reply-to overrides. With just Supabase, staff can receive submissions and save drafts. With just Resend, submissions go to the support mailbox. With neither, the visitor must send the prepared email themselves.
 4. **Checkout.** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Register `/api/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `payment_intent.payment_failed`, `refund.created` and `refund.updated`. The server checks the live catalog, variant stock and prices before starting a session. Shipping is US only and costs $5.99 below a $75 subtotal. Confirm both shipping tiers, delayed payment, webhook retries, gift notes and the resulting order and matching gift records in staging.
-5. **Optional services.** Follow [AI.md](AI.md) to choose OpenAI or Anthropic and configure shopper chat separately. `NEXT_PUBLIC_GA_ID` enables analytics. Review the privacy notice and actual data flows before enabling either.
+5. **Optional services.** Follow [AI.md](AI.md) to select a model for the studio and review the separate concierge API setting. `NEXT_PUBLIC_GA_ID` enables analytics. Review the privacy notice and actual data flows before enabling either.
 
 ## Before accepting orders
 

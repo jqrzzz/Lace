@@ -1,15 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { isLaceDbConfigured } from "@/lib/db";
 import { isEmailConfigured } from "@/lib/email";
 import ContributionForm from "./ContributionForm";
 
-export const metadata: Metadata = {
-  title: "Contribute to the Traveler Collection",
-  description: "Suggest a church detail for a lace veil or share a story from your travels with Lace by La Luz.",
-};
+export const metadata = pageMetadata("/traveler/contribute", "Suggest a church for the Traveler Collection",
+  "Share a travel memory or suggest a detail for a lace veil design. Learn how the studio reviews submissions privately.");
 
 // Check the studio's delivery options at request time, including in builds
 // promoted between preview and production without a rebuild.
@@ -19,7 +16,6 @@ export default function ContributePage() {
   return (
     <section className="mx-auto max-w-6xl px-5 pt-7 pb-20 sm:px-10 sm:pt-10 lg:pb-28">
       <Link href="/traveler" className="inline-flex items-center gap-2 text-xs text-warm-gray hover:text-burgundy">
-        <ArrowLeft size={15} aria-hidden="true" />
         Traveler Collection
       </Link>
       <div className="mt-8 grid gap-10 lg:mt-14 lg:grid-cols-[5fr_7fr] lg:gap-20">
