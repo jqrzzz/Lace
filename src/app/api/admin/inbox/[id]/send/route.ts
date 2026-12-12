@@ -1,11 +1,8 @@
 // POST /api/admin/inbox/[id]/send
 // body: { reply }
 //
-// Sends the reply via Resend when RESEND_API_KEY is configured, then
-// marks the message replied. Sets reply_sent + replied_at, clears the
-// draft, status='replied'. Without an email key the row + audit are
-// still updated (audit row simulated=true) so the rest of the loop
-// keeps working in local dev.
+// Only mark the message replied once Resend accepts it. Leave the
+// existing draft and status intact if sending is unavailable or uncertain.
 
 import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -53,8 +50,15 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     text: reply,
     html: wrapReplyHtml(reply, actor.name),
   });
-  if (sendResult.error) {
-    return fail(`Email send failed: ${sendResult.error}`);
+  if (sendResult.simulated) {
+    return fail("Email sending is not configured. Use Save draft to keep your reply.", {
+      status: 503,
+    });
+  }
+  if (sendResult.error || typeof sendResult.id !== "string" || !sendResult.id.trim()) {
+    return fail("We couldn’t confirm sending. Save your draft and check the email provider before retrying.", {
+      status: 502,
+    });
   }
 
   const { data, error } = await db
@@ -69,7 +73,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     .select("id, email")
     .maybeSingle();
   if (error || !data) {
-    return fail("Couldn't record the reply.");
+    return fail("The email provider accepted your reply, but the inbox couldn’t save it. Check the email provider before resending.");
   }
 
   await writeAudit({

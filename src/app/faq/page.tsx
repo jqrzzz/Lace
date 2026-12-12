@@ -2,63 +2,13 @@ import Link from "next/link";
 import { ArrowRight, Heart, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Reveal from "@/components/ui/Reveal";
+import { FAQ } from "@/lib/agent/knowledge";
 
 export const metadata: Metadata = {
   title: "FAQ",
   description:
     "Frequently asked questions about Lace by La Luz veils, shipping, care, and our buy-one-give-one mission.",
 };
-
-const FAQS = [
-  {
-    q: "What does buy one, give one mean?",
-    a: "For every veil purchased, we set aside a matching veil to gift to a sister at a church community in need. Your order directly funds the mission — no separate donations needed.",
-  },
-  {
-    q: "What materials are your veils made from?",
-    a: "Our veils are crafted from premium Bali lace — soft, lightweight, and beautifully detailed. Each piece is hand-finished with care. The lace is breathable and designed to drape gracefully.",
-  },
-  {
-    q: "How do I choose the right veil?",
-    a: "Start with the style and color that speaks to you. Our Grace and Luz veils are great starting points for a classic look. The Rosa and Hermosa feature floral details for a more feminine touch. The Esperanza is perfect for special occasions with its gold-kissed threading.",
-  },
-  {
-    q: "What size are the veils?",
-    a: "All our veils are one size with a generous drape designed to fit comfortably. They provide beautiful coverage without being restrictive.",
-  },
-  {
-    q: "How long does shipping take?",
-    a: "Standard shipping is 5-7 business days within the US. We offer free shipping on orders over $75. Every order arrives in our signature Lace by La Luz packaging.",
-  },
-  {
-    q: "Do you ship internationally?",
-    a: "International shipping is coming soon. Sign up for our newsletter to be the first to know when we expand.",
-  },
-  {
-    q: "How do I care for my veil?",
-    a: "Hand wash cold with gentle soap, lay flat to dry on a clean towel, and store folded in the included silk pouch. Steam lightly if needed — never iron directly on the lace.",
-  },
-  {
-    q: "Can I return or exchange my veil?",
-    a: "We want you to love your veil. If it arrives damaged or isn't what you expected, contact us within 14 days and we'll make it right. Because of our mission model, we ask that returns be for quality issues only.",
-  },
-  {
-    q: "Who receives the gifted veils?",
-    a: "Gifted veils are sent to sister church communities — often startup or growing congregations in Africa, Latin America, and other regions where women may not have access to quality veils. We work directly with church leaders to identify communities in need.",
-  },
-  {
-    q: "Will I know where my gifted veil goes?",
-    a: "Yes! Once we batch and ship donated veils, you'll receive an update with the destination church and location. Later, you'll get a photo of the sisters who received your gift.",
-  },
-  {
-    q: "Can I donate extra veils without buying one?",
-    a: "We're working on a direct donation option. For now, every purchase automatically triggers a donation. Stay tuned for more ways to give.",
-  },
-  {
-    q: "Are pre-orders available?",
-    a: "Yes! We accept pre-orders for all our veils. Your order reserves your veil and guarantees a gifted veil for the mission. Pre-order items ship as soon as they're ready.",
-  },
-];
 
 export default function FAQPage() {
   return (
@@ -78,8 +28,7 @@ export default function FAQPage() {
             Questions, <span className="italic text-burgundy">Answered</span>
           </h1>
           <p className="text-lg text-warm-gray max-w-xl mx-auto leading-relaxed">
-            Everything you need to know about our veils, shipping, care, and
-            mission.
+            Find your veil, explore the Traveler Collection, or get help with an order.
           </p>
         </div>
       </section>
@@ -88,7 +37,7 @@ export default function FAQPage() {
       <section className="py-20">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <div className="space-y-3">
-            {FAQS.map((faq, i) => (
+            {FAQ.map((faq, i) => (
               <Reveal key={faq.q} delay={(i % 4) * 0.08}>
                 <details className="group luxury-card rounded-2xl overflow-hidden">
                   <summary className="px-6 py-5 text-[15px] font-medium text-charcoal cursor-pointer flex items-center justify-between gap-4 hover:bg-cream/30 transition-colors duration-200">
@@ -101,6 +50,15 @@ export default function FAQPage() {
                     <p className="text-sm text-warm-gray leading-[1.8] pt-4">
                       {faq.a}
                     </p>
+                    {faq.link && (
+                      <Link
+                        href={faq.link.href}
+                        className="inline-flex items-center gap-2 mt-3 text-sm text-burgundy hover:underline underline-offset-4"
+                      >
+                        {faq.link.label}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </Link>
+                    )}
                   </div>
                 </details>
               </Reveal>

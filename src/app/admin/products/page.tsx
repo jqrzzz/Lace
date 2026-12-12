@@ -172,8 +172,8 @@ export default async function AdminProductsPage() {
       </div>
 
       <p className="text-xs text-warm-gray mt-4 text-center">
-        Variants and product photos are still edited in Supabase Studio —
-        inline variant CRUD lands alongside image upload in a follow-up.
+        Edit variants in Supabase Studio. The six original veil styles use
+        concept portraits from the site’s image library.
       </p>
     </div>
   );

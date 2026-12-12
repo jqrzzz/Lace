@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Inbox as InboxIcon, Sparkles, ArrowUpRight } from "lucide-react";
-import { listInbox } from "@/lib/lace/queries";
+import { getInboxPage, INBOX_PAGE_SIZE } from "@/lib/lace/queries";
 import { timeAgo } from "@/lib/format";
 import { INBOX_STATUS_DOT } from "@/lib/status-styles";
 import EmptyState from "@/components/ui/EmptyState";
@@ -18,8 +18,18 @@ const LIST_STATUS_LABEL: Record<InboxStatus, string> = {
   archived: "Archived",
 };
 
-export default async function InboxPage() {
-  const messages = await listInbox();
+export default async function InboxPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string; page?: string }>;
+}) {
+  const params = await searchParams;
+  const travelerOnly = params.filter === "traveler";
+  const page = /^[1-9]\d{0,6}$/.test(params.page ?? "") ? Number(params.page) : 1;
+  const { messages, total, travelerCount, demo } = await getInboxPage(travelerOnly, page);
+  const pages = Math.ceil(total / INBOX_PAGE_SIZE);
+  const pageHref = (n: number) => `/admin/inbox?${travelerOnly ? "filter=traveler&" : ""}page=${n}`;
+  const tab = "px-1 py-3 border-b-2 border-transparent text-sm text-warm-gray hover:text-burgundy aria-[current=page]:border-burgundy aria-[current=page]:text-burgundy aria-[current=page]:font-medium";
   const counts = {
     new: messages.filter((m) => m.status === "new").length,
     drafted: messages.filter((m) => m.status === "drafted").length,
@@ -28,16 +38,26 @@ export default async function InboxPage() {
   };
 
   return (
-    <div>
-      <div className="mb-8">
+    <div className="@container wrap-anywhere">
+      <div className="mb-4">
         <h1 className="font-heading text-3xl text-charcoal mb-1">Inbox</h1>
         <p className="text-sm text-warm-gray">
-          Customer messages from the contact form, email replies, and WhatsApp.
-          Open one to read it and write your reply.
+          {demo
+            ? "Demo inbox. These are sample messages. Connect Supabase to review submissions."
+            : "Read messages, save drafts and follow up with contributors."}
         </p>
       </div>
 
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <nav aria-label="Inbox filters" className="flex gap-5 mb-5 border-b border-border">
+        <Link href="/admin/inbox" className={tab} aria-current={!travelerOnly ? "page" : undefined}>
+          All messages
+        </Link>
+        <Link href="/admin/inbox?filter=traveler" className={tab} aria-current={travelerOnly ? "page" : undefined}>
+          Traveler ({travelerCount})
+        </Link>
+      </nav>
+      <div className="flex items-center gap-2 mb-6 flex-wrap">
+        {pages > 1 && <span className="text-xs text-warm-gray">On this page</span>}
         {(Object.entries(counts) as [InboxStatus, number][]).map(([k, n]) => (
           <span
             key={k}
@@ -53,8 +73,10 @@ export default async function InboxPage() {
       {messages.length === 0 ? (
         <EmptyState
           icon={InboxIcon}
-          title="Inbox zero"
-          description="No customer messages yet. They'll show up here when they arrive."
+          title={travelerOnly ? "No Traveler submissions yet" : "Inbox zero"}
+          description={travelerOnly
+            ? "Church suggestions and travel stories will appear here for private review."
+            : "New messages will appear here."}
           tone="warm"
         />
       ) : (
@@ -78,6 +100,9 @@ export default async function InboxPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2 whitespace-nowrap">
+                  {m.tags?.includes("traveler") && (
+                    <span className="text-xs font-medium text-burgundy">Traveler · Private</span>
+                  )}
                   <span className="text-xs text-warm-gray">
                     {timeAgo(m.created_at)}
                   </span>
@@ -94,13 +119,20 @@ export default async function InboxPage() {
               </p>
               {m.reply_draft && (
                 <div className="flex items-center gap-1.5 text-[11px] text-gold-dark">
-                  <Sparkles className="w-3 h-3" />
+                  {!m.tags?.includes("traveler") && <Sparkles className="w-3 h-3" />}
                   Draft saved — click to review and send.
                 </div>
               )}
             </Link>
           ))}
         </div>
+      )}
+      {pages > 1 && (
+        <nav aria-label="Inbox pages" className="mt-6 flex gap-5 text-sm text-burgundy">
+          {page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}
+          <span className="text-warm-gray">Page {page} of {pages}</span>
+          {page < pages && <Link href={pageHref(page + 1)}>Next</Link>}
+        </nav>
       )}
     </div>
   );

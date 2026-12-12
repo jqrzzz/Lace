@@ -3,13 +3,12 @@
 // Covers the three paths through provisionOrFetchAppUser():
 //   1. Existing app_user (matched by auth_user_id)
 //   2. Existing app_user matched only by email — auth_user_id is backfilled
-//   3. First-sight email — role determined by LACE_OWNER_EMAIL or
-//      first-owner-slot-empty fallback
+//   3. First-sight email — only the verified LACE_OWNER_EMAIL can become owner
 //
 // Plus the JWT validation gate (getAdminActor) and a smoke test for
 // the cookie flow.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeMockDb, findCall, type MockScenario } from "@/test/supabase-mock";
 import { NextRequest } from "next/server";
 
@@ -30,9 +29,13 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+function verified(id: string, email: string) {
+  return { id, email, email_confirmed_at: "2026-01-01T00:00:00Z" };
+}
+
 // @supabase/ssr's createServerClient is exercised only by the cookie
 // path. Stub it to return our mock db so the same scenario applies.
-let cookieAuthUser: { id: string; email: string } | null = null;
+let cookieAuthUser: ReturnType<typeof verified> | null = null;
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     auth: {
@@ -64,15 +67,19 @@ function setup(scenario: MockScenario = {}) {
 }
 
 beforeEach(() => {
-  delete process.env.LACE_OWNER_EMAIL;
+  vi.stubEnv("LACE_OWNER_EMAIL", undefined);
   // The cookie-flow needs these to build a createServerClient. The
   // mocked createServerClient ignores them but the env-presence check
   // in getAdminActorFromCookies guards on them.
-  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://stub.supabase.co";
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "stub-anon-key";
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://stub.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "stub-anon-key");
   dbConfigured = true;
   cookieAuthUser = null;
   stubbedCookies = [];
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("getAdminActor — JWT path", () => {
@@ -101,7 +108,7 @@ describe("getAdminActor — JWT path", () => {
     setup({
       authUser: {
         data: {
-          user: { id: "auth-1", email: "mom@example.com" },
+          user: verified("auth-1", "mom@example.com"),
         },
       },
       selects: {
@@ -134,7 +141,7 @@ describe("first-owner bootstrap", () => {
     const handle = setup({
       authUser: {
         data: {
-          user: { id: "auth-1", email: "Mom@Example.com" },
+          user: verified("auth-1", "Mom@Example.com"),
         },
       },
       selects: {
@@ -176,7 +183,7 @@ describe("first-owner bootstrap", () => {
     process.env.LACE_OWNER_EMAIL = "mom@example.com";
     const handle = setup({
       authUser: {
-        data: { user: { id: "auth-2", email: "stranger@example.com" } },
+        data: { user: verified("auth-2", "stranger@example.com") },
       },
       selects: { app_users: { data: null } },
       inserts: {
@@ -201,46 +208,41 @@ describe("first-owner bootstrap", () => {
     ).toMatchObject({ role: "viewer" });
   });
 
-  it("makes the first visitor owner when LACE_OWNER_EMAIL is unset", async () => {
-    // Don't set LACE_OWNER_EMAIL — the beforeEach already cleared it.
-    setup({
-      authUser: {
-        data: { user: { id: "auth-3", email: "first@example.com" } },
-      },
-      // First two lookups (by auth_user_id, by email) → null
-      // Third lookup (count of existing owners) → count: 0
-      selects: {
-        app_users: { data: null, count: 0 },
-      },
-      inserts: {
-        app_users: {
-          data: {
-            id: "u-new",
-            auth_user_id: "auth-3",
-            email: "first@example.com",
-            name: null,
-            role: "owner",
-            confirm_money_actions: true,
-            confirm_destructive: true,
-            daily_briefing_enabled: false,
-          },
-        },
-      },
+  it("keeps the first verified visitor a viewer when LACE_OWNER_EMAIL is unset", async () => {
+    const handle = setup({
+      authUser: { data: { user: verified("auth-3", "first@example.com") } },
+      inserts: { app_users: { data: { id: "u-new", role: "viewer" } } },
     });
     const actor = await getAdminActor(jwtRequest());
-    expect(actor?.role).toBe("owner");
+    expect(actor?.role).toBe("viewer");
+    expect(
+      findCall(handle.calls, { table: "app_users", op: "insert" })?.payload,
+    ).toMatchObject({ role: "viewer" });
   });
 
-  it("returns the existing row when auth_user_id matches (smoke for staff role)", async () => {
-    // The mock returns the same select response for every lookup, so
-    // we can't fully reproduce the "found by email, backfill
-    // auth_user_id" path with stateful responses. A stateful mock is
-    // worth adding later; for now this asserts the role flows through
-    // and the actor is returned with role='staff' rather than being
-    // collapsed to 'owner'.
+  it("requires a verified address before looking up or granting roles", async () => {
+    process.env.LACE_OWNER_EMAIL = "mom@example.com";
+    const handle = setup({
+      authUser: { data: { user: { id: "auth-3", email: "mom@example.com" } } },
+    });
+    expect(await getAdminActor(jwtRequest())).toBeNull();
+    expect(handle.calls).toEqual([]);
+  });
+
+  it("preserves a linked viewer role even after configuring the owner's email", async () => {
+    process.env.LACE_OWNER_EMAIL = "mom@example.com";
+    const handle = setup({
+      authUser: { data: { user: verified("auth-3", "mom@example.com") } },
+      selects: { app_users: { data: { auth_user_id: "auth-3", role: "viewer" } } },
+    });
+    expect((await getAdminActor(jwtRequest()))?.role).toBe("viewer");
+    expect(handle.calls.map((c) => c.op)).toEqual(["select"]);
+  });
+
+  it("keeps a preexisting staff role", async () => {
     setup({
       authUser: {
-        data: { user: { id: "auth-4", email: "preexisting@example.com" } },
+        data: { user: verified("auth-4", "preexisting@example.com") },
       },
       selects: {
         app_users: {
@@ -263,6 +265,59 @@ describe("first-owner bootstrap", () => {
   });
 });
 
+describe("pre-provisioned accounts", () => {
+  function setupEmailMatch(authId: string | null, linkSucceeded = true) {
+    const row = { id: "u-1", role: "owner", auth_user_id: authId };
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      is: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn()
+        .mockResolvedValueOnce({ data: null })
+        .mockResolvedValueOnce({ data: row })
+        .mockResolvedValueOnce({
+          data: linkSucceeded ? { ...row, auth_user_id: "auth-1" } : null,
+        }),
+    };
+    dbInstance = {
+      auth: { getUser: async () => ({ data: { user: verified("auth-1", "mom@example.com") } }) },
+      from: () => query,
+    };
+    return query;
+  }
+
+  it("links an unclaimed owner row once for the configured email", async () => {
+    process.env.LACE_OWNER_EMAIL = "mom@example.com";
+    const query = setupEmailMatch(null);
+    expect(await getAdminActor(jwtRequest())).toMatchObject({
+      auth_user_id: "auth-1",
+      role: "owner",
+    });
+    expect(query.update).toHaveBeenCalledWith({ auth_user_id: "auth-1" });
+    expect(query.is).toHaveBeenCalledWith("auth_user_id", null);
+  });
+
+  it("rejects an unclaimed owner row without a configured owner", async () => {
+    const query = setupEmailMatch(null);
+    expect(await getAdminActor(jwtRequest())).toBeNull();
+    expect(query.update).not.toHaveBeenCalled();
+  });
+
+  it("never transfers an existing role to a different auth user", async () => {
+    process.env.LACE_OWNER_EMAIL = "mom@example.com";
+    const query = setupEmailMatch("auth-other");
+    expect(await getAdminActor(jwtRequest())).toBeNull();
+    expect(query.update).not.toHaveBeenCalled();
+  });
+
+  it("denies access when a concurrent update prevents linking", async () => {
+    process.env.LACE_OWNER_EMAIL = "mom@example.com";
+    setupEmailMatch(null, false);
+    expect(await getAdminActor(jwtRequest())).toBeNull();
+  });
+});
+
 describe("getAdminActorFromCookies — cookie path", () => {
   it("returns null when there's no cookie session", async () => {
     setup();
@@ -272,7 +327,7 @@ describe("getAdminActorFromCookies — cookie path", () => {
   });
 
   it("validates the cookie session and returns the actor", async () => {
-    cookieAuthUser = { id: "auth-5", email: "mom@example.com" };
+    cookieAuthUser = verified("auth-5", "mom@example.com");
     setup({
       selects: {
         app_users: {

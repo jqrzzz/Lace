@@ -284,7 +284,7 @@ describe("POST /api/admin/inbox/[id]/draft", () => {
 });
 
 describe("POST /api/admin/inbox/[id]/send", () => {
-  it("sends (simulated, no key) and flips the message to replied", async () => {
+  it("keeps a draft when email is unconfigured", async () => {
     const handle = setup({
       selects: {
         contact_messages: {
@@ -296,9 +296,6 @@ describe("POST /api/admin/inbox/[id]/send", () => {
           },
         },
       },
-      updates: {
-        contact_messages: { data: { id: "m-1", email: "patricia@example.com" } },
-      },
     });
     const res = await sendReply(
       postJSON("https://x/api/admin/inbox/m-1/send", {
@@ -306,25 +303,9 @@ describe("POST /api/admin/inbox/[id]/send", () => {
       }),
       { params: Promise.resolve({ id: "m-1" }) },
     );
-    expect(res.status).toBe(200);
-    const update = findCall(handle.calls, {
-      table: "contact_messages",
-      op: "update",
-    });
-    expect(update?.payload).toMatchObject({
-      status: "replied",
-      reply_draft: null,
-    });
-    expect(
-      (update?.payload as Record<string, unknown>).reply_sent,
-    ).toContain("Patricia");
-    const audit = findCall(handle.calls, {
-      table: "audit_log",
-      op: "insert",
-    });
-    expect(
-      ((audit?.payload as { metadata: Record<string, unknown> }).metadata as Record<string, unknown>).simulated,
-    ).toBe(true);
+    expect(res.status).toBe(503);
+    expect(findCall(handle.calls, { table: "contact_messages", op: "update" })).toBeUndefined();
+    expect(findCall(handle.calls, { table: "audit_log", op: "insert" })).toBeUndefined();
   });
 });
 

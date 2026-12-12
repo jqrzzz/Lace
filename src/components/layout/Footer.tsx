@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { AlertCircle, Heart, Check } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { track } from "@/lib/analytics";
@@ -53,14 +54,9 @@ export default function Footer() {
         <div className="py-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <div className="flex flex-col mb-5">
-              <span className="font-heading text-2xl tracking-[0.18em] uppercase text-white">
-                Lace
-              </span>
-              <span className="text-[9px] tracking-[0.3em] uppercase text-gold -mt-1 font-medium">
-                by La Luz
-              </span>
-            </div>
+            <Link href="/" className="block mb-6 w-fit">
+              <Image width={166} height={52} src="/brand/lace-by-la-luz-ivory.svg" alt="Lace by La Luz" />
+            </Link>
             <div className="gold-line mb-5 opacity-30" />
             <p className="text-sm text-soft-gray leading-[1.8] mb-6">
               Elegant veils crafted with reverence, shared with purpose. Every
@@ -112,6 +108,9 @@ export default function Footer() {
             <ul className="space-y-3">
               {[
                 { href: "/shop", label: "All Veils" },
+                { href: "/traveler", label: "Traveler Collection" },
+                { href: "/traveler/passport", label: "My Passport" },
+                { href: "/traveler/contribute", label: "Become a Contributor" },
                 { href: "/shop?collection=Signature", label: "Signature Collection" },
                 { href: "/shop?collection=Essentials", label: "Essentials" },
                 { href: "/shop?collection=Limited", label: "Limited Edition" },

@@ -8,7 +8,7 @@
 // brand FAQ when the real Claude call is unavailable.
 // ─────────────────────────────────────────────────────────────
 
-import { FAQ } from "./knowledge";
+import { answerText, FAQ } from "./knowledge";
 
 export type DemoContext = "agent" | "concierge";
 
@@ -46,46 +46,18 @@ const AGENT_RULES: Array<{ test: (t: string) => boolean; reply: string }> = [
   },
 ];
 
-/** Keyword → reply for the public shopper concierge. */
-const CONCIERGE_RULES: Array<{ test: (t: string) => boolean; reply: string }> = [
-  {
-    test: (t) => t.includes("ship"),
-    reply:
-      "Free US shipping on orders $50+, otherwise $6 flat. International is $14 flat. Domestic arrives in 2–4 business days; international in 7–14.",
-  },
-  {
-    test: (t) => t.includes("return") || t.includes("refund"),
-    reply:
-      "Yes — 30 days to return an unworn veil in its original silk pouch. We refund to your original card within 5 business days of receiving it back.",
-  },
-  {
-    test: (t) => t.includes("gift") || t.includes("give"),
-    reply:
-      "Every veil you buy gifts one to a sister in one of our partner church communities. A few weeks after delivery you'll get an email introducing you to the sister who received yours.",
-  },
-];
-
 const AGENT_DEFAULT =
   "I can help with that — but I'm in demo mode right now. Set ANTHROPIC_API_KEY in your environment and I'll start reasoning for real.";
 const CONCIERGE_DEFAULT =
-  "Happy to help — could you tell me a bit more about what you're looking for? If you'd rather hear from a person, leave your email at our contact page and we'll write back within a business day.";
+  "I can help with the Traveler Collection, veil sizing, care, gifting, shipping or returns. For personal help, reach our team at /contact.";
 
 export function getDemoReply(context: DemoContext, userText: string): string {
   const t = userText.toLowerCase();
 
   if (context === "concierge") {
-    // Try FAQ first — the shopper concierge is FAQ-driven.
-    const faqHit = FAQ.find((f) => {
-      const kws = f.q
-        .toLowerCase()
-        .split(/\W+/)
-        .filter((w) => w.length > 3);
-      return kws.some((k) => t.includes(k));
-    });
-    if (faqHit) return faqHit.a;
-    const kwHit = CONCIERGE_RULES.find((r) => r.test(t));
-    if (kwHit) return kwHit.reply;
-    return CONCIERGE_DEFAULT;
+    const normalized = t.normalize("NFD").replace(/\p{M}/gu, "");
+    const question = FAQ.find((entry) => entry.match.test(normalized));
+    return question ? answerText(question) : CONCIERGE_DEFAULT;
   }
 
   const kwHit = AGENT_RULES.find((r) => r.test(t));

@@ -49,7 +49,7 @@ export default async function AdminLayout({
   // Stripe and Supabase env are present, the loop is closed → banner
   // hides automatically. Client can also dismiss it.
   const isPrelaunch =
-    !isLaceDbConfigured() || !process.env.STRIPE_SECRET_KEY;
+    !isLaceDbConfigured() || !process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET;
 
   return (
     <AdminShell initialActor={actor} isPrelaunch={isPrelaunch}>

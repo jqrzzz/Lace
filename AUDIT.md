@@ -2,6 +2,8 @@
 
 *Conducted 2026-05-16 against commit on branch `claude/review-progress-AvJd3`.*
 
+> This snapshot predates the Traveler Collection. See the [current setup and prelaunch checks](README.md) for changes since this review.
+
 This is a deep review of the codebase against what a launch-day store actually
 needs. Findings are graded P0 (blocks launch / data risk), P1 (must-fix before
 real customers), P2 (polish that affects daily use), P3 (minor / future). Items

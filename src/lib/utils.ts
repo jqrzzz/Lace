@@ -1,5 +1,5 @@
-export function formatPrice(cents: number): string {
-  return `$${cents.toFixed(0)}`;
+export function formatPrice(dollars: number): string {
+  return `$${dollars.toFixed(2).replace(/\.00$/, "")}`;
 }
 
 export function cn(...classes: (string | false | undefined | null)[]): string {

@@ -9,6 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { __resetForTests } from "@/lib/rate-limit";
 import { makeMockDb, findCall } from "@/test/supabase-mock";
 
 let dbInstance: unknown;
@@ -22,6 +23,8 @@ const originalFetch = globalThis.fetch;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 import { POST } from "./route";
@@ -41,9 +44,8 @@ function setup() {
 }
 
 beforeEach(() => {
-  // Resend off → no outbound network call. The route still escapes
-  // HTML and goes through the email helper (which returns simulated).
-  delete process.env.RESEND_API_KEY;
+  __resetForTests();
+  vi.stubEnv("RESEND_API_KEY", "");
 });
 
 describe("POST /api/contact", () => {
@@ -118,26 +120,106 @@ describe("POST /api/contact", () => {
     expect(res.status).toBe(400);
   });
 
-  it("escapes HTML in the forwarded support-inbox email", async () => {
-    setup();
-    // Stub fetch so we can verify the Resend body even though
-    // sendEmail will short-circuit (no RESEND_API_KEY). We still
-    // construct the email's HTML — escaping happens before the
-    // simulated send returns. Confirm by reading the route's
-    // response is 200 and by sanity-checking that escapeHtml is
-    // applied at the route level (no <script> in the build path).
-    const fetchSpy = vi.fn();
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+  it("emails escaped text when the database is absent", async () => {
+    dbInstance = null;
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    const fetchSpy = vi.fn().mockResolvedValue(Response.json({ id: "msg_123" }));
+    globalThis.fetch = fetchSpy;
     const res = await POST(
       postJSON({
         name: "<script>alert(1)</script>",
         email: "x@example.com",
         subject: "&plain",
-        message: "Hi <img onerror=\"alert(1)\">",
+        message: "Hi <img onerror='alert(1)'>",
       }),
     );
     expect(res.status).toBe(200);
-    // sendEmail simulated, so no real fetch happened.
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
+    expect(body.html).toContain("&lt;script&gt;");
+    expect(body.html).toContain("&lt;img");
+    expect(body.html).not.toContain("<img");
+    expect(body.reply_to).toBe("x@example.com");
+  });
+
+  it("rejects a multiline subject", async () => {
+    const handle = setup();
+    const res = await POST(postJSON({
+      name: "Ana", email: "ana@example.com", subject: "A\nB", message: "Hello",
+    }));
+    expect(res.status).toBe(400);
+    expect(handle.calls).toHaveLength(0);
+  });
+});
+
+const idea = {
+  name: "Ana",
+  email: "ana@example.com",
+  traveler: {
+    kind: "motif",
+    church: "Iglesia",
+    city: " Bogotá ",
+    country: "Colombia",
+    note: "A flower beside the door",
+    consent: true,
+  },
+};
+
+describe("Traveler contributions", () => {
+  it.each(["motif", "story"])("queues a private %s without creating a customer", async (kind) => {
+    const handle = setup();
+    const res = await POST(postJSON({
+      ...idea, traveler: { ...idea.traveler, kind },
+      message: "ignored", subject: "ignored",
+    }));
+    expect(res.status).toBe(200);
+    expect(handle.calls).toHaveLength(1);
+    const insert = findCall(handle.calls, { table: "contact_messages", op: "insert" });
+    expect(insert?.payload).toMatchObject({
+      tags: ["traveler", kind],
+      subject: expect.stringMatching(/^Traveler Collection .*Bogotá$/),
+      metadata: { traveler: { consent: true, city: "Bogotá", kind } },
+      message: expect.stringContaining("A flower beside the door"),
+    });
+  });
+
+  it.each([
+    { consent: false }, { consent: "true" }, { city: " " },
+    { country: "" }, { church: "" }, { note: " " }, { note: "a".repeat(1201) },
+    { kind: "unknown" }, { city: "First\nSecond" },
+  ])("rejects invalid fields before saving", async (changes) => {
+    const handle = setup();
+    const res = await POST(postJSON({ ...idea, traveler: { ...idea.traveler, ...changes } }));
+    expect(res.status).toBe(400);
+    expect(handle.calls).toHaveLength(0);
+  });
+
+  it("never claims receipt when delivery is simulated", async () => {
+    dbInstance = null;
+    const res = await POST(postJSON(idea));
+    expect(res.status).toBe(503);
+    expect((await res.json()).success).toBeUndefined();
+  });
+
+  it("returns an error if the insert fails and mail is unavailable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    dbInstance = makeMockDb({
+      inserts: { contact_messages: { data: null, error: { code: "UNAVAILABLE" } } },
+    }).db;
+    expect((await POST(postJSON(idea))).status).toBe(503);
+  });
+
+  it("accepts an inbox save even when mail fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setup();
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response("error", { status: 500 }));
+    expect((await POST(postJSON(idea))).status).toBe(200);
+  });
+
+  it("limits repeated submissions before inbox writes", async () => {
+    const handle = setup();
+    for (let i = 0; i < 10; i++) await POST(postJSON(idea));
+    expect((await POST(postJSON(idea))).status).toBe(429);
+    expect(handle.calls).toHaveLength(10);
   });
 });

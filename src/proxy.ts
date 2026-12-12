@@ -1,18 +1,18 @@
-// Edge-level auth gate for /admin/*.
+// Request-level auth gate for /admin/*.
 //
 // Defense-in-depth: the admin layout (server component) also validates
-// the actor against lace.app_users. This middleware short-circuits
+// the actor against lace.app_users. This proxy short-circuits
 // unauthenticated requests before any server work runs, so an anon
 // curl gets a redirect immediately instead of hitting the database.
 //
-// Note: the middleware does NOT check role. Owner/staff/viewer
+// Note: the proxy does NOT check role. Owner/staff/viewer
 // distinction lives in the layout. Here we just confirm a valid
 // Supabase auth session exists.
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   // No Supabase env? Let the request through — the layout will fall

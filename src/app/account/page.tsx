@@ -61,10 +61,8 @@ export default function AccountPage() {
           </h2>
           <div className="gold-line mb-4 opacity-30" style={{ width: 40 }} />
           <p className="text-warm-gray leading-relaxed mb-6">
-            Every veil you purchase gifts one to a sister in need. Once your
-            gifted veils are assigned to a destination church, you&apos;ll see
-            updates here — including photos of the sisters who received your
-            gift.
+            For every veil you purchase, we set aside another for a sister
+            who needs one.
           </p>
           <Link
             href="/shop"

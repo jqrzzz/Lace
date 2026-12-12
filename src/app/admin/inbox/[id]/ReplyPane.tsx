@@ -20,6 +20,7 @@ interface ReplyPaneProps {
   initialDraft: string | null;
   replySent: string | null;
   customerName: string;
+  traveler: boolean;
 }
 
 export default function ReplyPane({
@@ -28,6 +29,7 @@ export default function ReplyPane({
   initialDraft,
   replySent,
   customerName,
+  traveler,
 }: ReplyPaneProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(initialDraft ?? "");
@@ -59,6 +61,8 @@ export default function ReplyPane({
       }
       setSuccess(successText);
       startTransition(() => router.refresh());
+    } catch {
+      setError("We couldn’t confirm the change. Check your inbox before retrying.");
     } finally {
       setPendingAction(null);
     }
@@ -98,8 +102,7 @@ export default function ReplyPane({
       <div className="bg-cream/50 rounded-2xl border border-border-light p-5 text-center">
         <InboxIcon className="w-5 h-5 text-soft-gray mx-auto mb-2" />
         <p className="text-sm text-warm-gray">
-          This message is archived. Need to do something? Reply or change the
-          state from the agent chat.
+          This message is archived.
         </p>
       </div>
     );
@@ -115,16 +118,19 @@ export default function ReplyPane({
         <h2 className="font-medium text-charcoal text-sm uppercase tracking-wide">
           {status === "drafted" ? "Edit the draft" : "Write a reply"}
         </h2>
-        <Link
-          href={askVelaHref}
-          className="inline-flex items-center gap-1.5 text-xs text-burgundy hover:underline"
-        >
-          <Sparkles className="w-3 h-3" />
-          Ask Vela to draft for me
-        </Link>
+        {!traveler && (
+          <Link
+            href={askVelaHref}
+            className="inline-flex items-center gap-1.5 text-xs text-burgundy hover:underline"
+          >
+            <Sparkles className="w-3 h-3" />
+            Ask Vela to draft for me
+          </Link>
+        )}
       </div>
 
       <textarea
+        aria-label="Your reply"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         rows={8}
@@ -167,9 +173,8 @@ export default function ReplyPane({
       </div>
 
       <p className="text-[11px] text-warm-gray mt-3">
-        Send delivers the reply to the customer&apos;s email when sending is
-        configured. Without an email key set, the reply is saved and audited
-        but no email leaves the building.
+        Send emails your reply to the person who wrote to us. If email is
+        unavailable, use Save draft to keep your reply for later.
       </p>
 
       {success && (

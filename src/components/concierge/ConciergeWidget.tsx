@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X, Send } from "lucide-react";
+import Link from "next/link";
+import { X, Send, MessageCircle } from "lucide-react";
 import { fetchJSON } from "@/lib/client";
 import { pickFollowups } from "@/lib/concierge-followups";
 import VelaAvatar from "@/components/ui/VelaAvatar";
@@ -22,6 +23,8 @@ interface Msg {
 }
 
 const STARTERS = [
+  "What is the Traveler Collection?",
+  "Can I suggest a church?",
   "How big are the veils?",
   "How do I wash it?",
   "How fast is shipping?",
@@ -29,7 +32,7 @@ const STARTERS = [
 ];
 
 export default function ConciergeWidget() {
-  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -40,7 +43,7 @@ export default function ConciergeWidget() {
       top: scrollRef.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [messages, sending, open]);
+  }, [messages, sending]);
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -88,28 +91,21 @@ export default function ConciergeWidget() {
 
   return (
     <>
-      {/* Trigger */}
       <button
-        onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Close concierge chat" : "Chat with Vela"}
-        className={
-          open
-            ? "fixed bottom-5 right-5 z-[90] w-14 h-14 rounded-full bg-burgundy text-white shadow-xl hover:bg-burgundy/90 flex items-center justify-center transition-transform hover:scale-105"
-            : "fixed bottom-5 right-5 z-[90] w-14 h-14 rounded-full bg-white shadow-xl hover:scale-105 transition-transform ring-2 ring-gold/40 overflow-hidden"
-        }
+        className="chat-trigger"
+        onClick={() => dialog.current?.showModal()}
+        aria-haspopup="dialog"
+        aria-label="Chat with Vela"
+        title="Chat with Vela"
       >
-        {open ? (
-          <X className="w-5 h-5" />
-        ) : (
-          <VelaAvatar size={56} ring={false} className="!ring-0" />
-        )}
+        <MessageCircle />
       </button>
-
-      {/* Panel */}
-      {open && (
-        <div className="fixed bottom-24 right-5 z-[90] w-[360px] max-w-[calc(100vw-2.5rem)] h-[520px] max-h-[calc(100vh-10rem)] bg-white rounded-2xl shadow-2xl border border-border-light flex flex-col overflow-hidden">
+      <dialog ref={dialog} aria-label="Chat with Vela"
+        onClick={event => { if (event.currentTarget === event.target) dialog.current?.close(); }}
+        className="m-auto w-[390px] max-w-[calc(100vw-2rem)] text-ink bg-paper shadow-2xl backdrop:bg-black/40">
+        <div className="h-[560px] max-h-[85dvh] flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="bg-brand-deep text-pearl px-5 py-4 flex items-start gap-3">
+          <div className="bg-brand-deep text-white px-5 py-4 flex items-start gap-3">
             <VelaAvatar size={44} ring />
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-0.5 text-gold">
@@ -118,10 +114,10 @@ export default function ConciergeWidget() {
                 </span>
               </div>
               <p className="text-sm leading-snug">
-                Hola, soy Vela. Ask me about the veils, sizing, shipping, or
-                our gifting mission.
+                Ask me about the veils, our mission or the Traveler Collection.
               </p>
             </div>
+            <button aria-label="Close concierge chat" className="p-1" onClick={() => dialog.current?.close()}><X /></button>
           </div>
 
           {/* Transcript */}
@@ -156,7 +152,9 @@ export default function ConciergeWidget() {
                   <div key={i} className="flex justify-start items-end gap-2">
                     <VelaAvatar size={28} />
                     <div className="max-w-[80%] bg-white border border-border-light text-charcoal rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm whitespace-pre-wrap">
-                      {m.content}
+                      {m.content.split(/(\/(?:traveler(?:\/(?:contribute|passport))?|contact|mission|shop|returns|journey|cart|centennial|story))\b/g).map((part, i) =>
+                        i % 2 ? <Link className="underline underline-offset-4 text-burgundy" key={i} href={part} onClick={() => dialog.current?.close()}>{part}</Link> : part
+                      )}
                     </div>
                   </div>
                 )
@@ -208,7 +206,7 @@ export default function ConciergeWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about veils, shipping, or the mission…"
               aria-label="Ask Vela a question"
-              className="flex-1 px-3 py-2 text-sm border border-border rounded-xl focus:outline-none focus:border-gold"
+              className="min-w-0 flex-1 px-3 py-2 text-base border border-border rounded-xl focus:outline-none focus:border-gold"
             />
             <button
               type="submit"
@@ -223,7 +221,7 @@ export default function ConciergeWidget() {
             Concierge is an AI — for humans, email hello@lacebylaluz.com.
           </p>
         </div>
-      )}
+      </dialog>
     </>
   );
 }

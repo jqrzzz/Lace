@@ -54,6 +54,7 @@ export interface CustomerSummary {
 
 export interface InboxMessage {
   id: string;
+  tags?: string[];
   name: string;
   email: string;
   subject: string | null;
@@ -127,17 +128,9 @@ export interface CustomerInboxRow {
 }
 
 /** Inbox detail page payload — message + the sender's customer context. */
-export interface InboxMessageDetail {
-  id: string;
-  name: string;
-  email: string;
-  subject: string | null;
-  message: string;
-  status: InboxStatus;
-  reply_draft: string | null;
+export interface InboxMessageDetail extends InboxMessage {
   reply_sent: string | null;
   replied_at: string | null;
-  created_at: string;
   // Sender's customer profile when we can match by email.
   customer: {
     id: string;

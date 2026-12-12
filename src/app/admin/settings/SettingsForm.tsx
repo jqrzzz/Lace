@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import type { AdminActor } from "@/lib/admin-auth";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminActor } from "../AdminContext";
 
@@ -25,9 +26,18 @@ interface Profile {
 }
 
 export default function SettingsForm() {
-  const { actor, applyLocalActor } = useAdminActor();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [toggles, setToggles] = useState<Toggles | null>(null);
+  const { actor } = useAdminActor();
+  return actor ? <ActorSettings key={actor.id} actor={actor} /> : null;
+}
+
+function ActorSettings({ actor }: { actor: AdminActor }) {
+  const { applyLocalActor } = useAdminActor();
+  const [profile, setProfile] = useState<Profile>({ name: actor.name ?? "" });
+  const [toggles, setToggles] = useState<Toggles>({
+    confirm_money_actions: actor.confirm_money_actions,
+    confirm_destructive: actor.confirm_destructive,
+    daily_briefing_enabled: actor.daily_briefing_enabled,
+  });
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfile, setSavedProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -35,33 +45,12 @@ export default function SettingsForm() {
   const [savedToggles, setSavedToggles] = useState(false);
   const [togglesError, setTogglesError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (actor) {
-      setProfile({ name: actor.name ?? "" });
-      setToggles({
-        confirm_money_actions: actor.confirm_money_actions,
-        confirm_destructive: actor.confirm_destructive,
-        daily_briefing_enabled: actor.daily_briefing_enabled,
-      });
-    }
-  }, [actor]);
-
-  if (!actor || !profile || !toggles) {
-    return (
-      <div className="bg-white rounded-2xl border border-border-light p-10 text-center">
-        <Loader2 className="w-5 h-5 text-warm-gray animate-spin mx-auto mb-2" />
-        <p className="text-sm text-warm-gray">Loading your settings…</p>
-      </div>
-    );
-  }
-
   function toggle(key: keyof Toggles) {
-    setToggles((d) => (d ? { ...d, [key]: !d[key] } : d));
+    setToggles((d) => ({ ...d, [key]: !d[key] }));
     setSavedToggles(false);
   }
 
   async function saveProfile() {
-    if (!profile) return;
     setSavingProfile(true);
     setProfileError(null);
     try {
@@ -85,7 +74,6 @@ export default function SettingsForm() {
   }
 
   async function saveToggles() {
-    if (!toggles) return;
     setSavingToggles(true);
     setTogglesError(null);
     try {

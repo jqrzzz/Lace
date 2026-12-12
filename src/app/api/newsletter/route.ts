@@ -11,6 +11,7 @@ const ALLOWED_SOURCES = new Set([
   "home",
   "inline",
   "journal",
+  "traveler",
 ]);
 // Journal post placements pass a namespaced source like "journal:<slug>" so we
 // can attribute signups to the post that converted them. Match conservatively.
@@ -24,14 +25,14 @@ export function normalizeSource(raw: string): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as {
+    const body = (await req.json().catch(() => null)) as {
       email?: unknown;
       source?: unknown;
-    };
+    } | null;
     const email =
-      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const sourceRaw =
-      typeof body.source === "string" ? body.source.trim() : "";
+      typeof body?.source === "string" ? body.source.trim() : "";
 
     if (!email || email.length > 200 || !EMAIL_RE.test(email)) {
       return NextResponse.json(
@@ -42,16 +43,24 @@ export async function POST(req: NextRequest) {
     const source = normalizeSource(sourceRaw);
 
     const db = getLaceDb();
-    if (db) {
-      const { error } = await db.from("newsletter_subscribers").upsert(
-        { email, status: "active", source },
-        { onConflict: "email" },
+    if (!db) {
+      return NextResponse.json(
+        { error: "Newsletter signups are temporarily unavailable. Please try again later." },
+        { status: 503 },
       );
-      if (error) {
-        console.error("[newsletter] subscribe failed:", error);
-      }
     }
 
+    const { error } = await db.from("newsletter_subscribers").upsert(
+      { email, status: "active", source },
+      { onConflict: "email" },
+    );
+    if (error) {
+      console.error("[newsletter] subscribe failed:", error.code);
+      return NextResponse.json(
+        { error: "We couldn't save your signup. Please try again later." },
+        { status: 503 },
+      );
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[newsletter] handler error:", error);

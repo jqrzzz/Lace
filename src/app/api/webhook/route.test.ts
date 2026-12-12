@@ -222,6 +222,44 @@ describe("handleCheckoutCompleted", () => {
     });
   });
 
+  it.each(["current", "legacy"])("saves the %s Stripe shipping address", async (version) => {
+    const { db, calls } = makeDb();
+    const shipping = {
+      name: "Recipient",
+      address: {
+        line1: "123 Example Lane",
+        line2: null,
+        city: "Austin",
+        state: "TX",
+        postal_code: "78701",
+        country: "US",
+      },
+    };
+    const session = buildSession();
+    if (version === "current") {
+      session.collected_information = {
+        business_name: null,
+        individual_name: null,
+        shipping_details: shipping,
+      };
+    } else {
+      Object.assign(session, { shipping_details: shipping });
+    }
+    await handleCheckoutCompleted(session, buildLineItems(), db);
+
+    const order = calls.find((c) => c.table === "orders" && c.op === "insert");
+    expect(order?.payload).toMatchObject({
+      shipping_address: {
+        line1: "123 Example Lane",
+        line2: null,
+        city: "Austin",
+        state: "TX",
+        zip: "78701",
+        country: "US",
+      },
+    });
+  });
+
   it("is idempotent — duplicate delivery returns existing order without writes", async () => {
     const { db, calls } = makeDb({
       existingOrder: { id: "orders-existing" },

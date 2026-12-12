@@ -36,6 +36,7 @@ import {
 } from "@/lib/admin-auth";
 import type { AgentMessage } from "@/lib/lace/types";
 import {
+  canDraftWithVela,
   getOrder,
   getTodayBriefing,
   listCustomers,
@@ -185,6 +186,16 @@ export async function POST(req: NextRequest) {
             type: "tool_result",
             tool_use_id: tb.id ?? "",
             content: `Tool denied: ${decision.kind === "deny" ? decision.reason : "unknown tool"}`,
+            is_error: true,
+          });
+          continue;
+        }
+
+        if (name === "draft_inbox_reply" && !(await canDraftWithVela(input.message_id))) {
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: tb.id ?? "",
+            content: "This message is unavailable for AI drafting. Please use the inbox.",
             is_error: true,
           });
           continue;

@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -26,7 +26,6 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 import CommandPalette from "@/components/ui/CommandPalette";
 import { useAuth } from "@/lib/auth";
@@ -91,6 +90,19 @@ export default function AdminShell({
 
 const PRELAUNCH_DISMISS_KEY = "lace.prelaunch_banner_dismissed.v1";
 
+function subscribeDismissal(notify: () => void) {
+  window.addEventListener("storage", notify);
+  return () => window.removeEventListener("storage", notify);
+}
+
+function readDismissal() {
+  try {
+    return localStorage.getItem(PRELAUNCH_DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function Chrome({
   isPrelaunch,
   children,
@@ -103,25 +115,16 @@ function Chrome({
   const { actor, counts } = useAdminActor();
   const { signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [bannerDismissed, setBannerDismissed] = useState(true);
+  const [drawerPath, setDrawerPath] = useState<string | null>(null);
+  const drawerOpen = drawerPath === pathname;
+  if (drawerPath && !drawerOpen) setDrawerPath(null);
 
-  // Read the dismissal preference after mount so SSR markup matches.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setBannerDismissed(
-      window.localStorage.getItem(PRELAUNCH_DISMISS_KEY) === "1",
-    );
-  }, []);
-
-  // Close the mobile drawer whenever the route changes so navigation
-  // feels natural.
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
+  const [dismissedHere, setDismissedHere] = useState(false);
+  const dismissedBefore = useSyncExternalStore(subscribeDismissal, readDismissal, () => true);
+  const bannerDismissed = dismissedHere || dismissedBefore;
 
   function dismissBanner() {
-    setBannerDismissed(true);
+    setDismissedHere(true);
     try {
       window.localStorage.setItem(PRELAUNCH_DISMISS_KEY, "1");
     } catch {
@@ -274,7 +277,7 @@ function Chrome({
         aria-hidden={!drawerOpen}
       >
         <button
-          onClick={() => setDrawerOpen(false)}
+          onClick={() => setDrawerPath(null)}
           aria-label="Close menu"
           className="absolute inset-0 bg-charcoal/60"
         />
@@ -289,7 +292,7 @@ function Chrome({
               Lace
             </span>
             <button
-              onClick={() => setDrawerOpen(false)}
+              onClick={() => setDrawerPath(null)}
               aria-label="Close menu"
               className="p-1.5 text-soft-gray hover:text-white"
             >
@@ -315,6 +318,7 @@ function Chrome({
               const active = pathname === item.href;
               return (
                 <Link
+                  onClick={() => setDrawerPath(null)}
                   key={item.href}
                   href={item.href}
                   className={cn(
@@ -371,7 +375,7 @@ function Chrome({
         {/* Mobile header */}
         <div className="lg:hidden bg-charcoal text-white px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
           <button
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => setDrawerPath(pathname)}
             aria-label="Open menu"
             className="p-1.5 -ml-1.5 text-soft-gray hover:text-white"
           >
