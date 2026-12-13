@@ -111,9 +111,8 @@ export default function DesignPage() {
             </p>
             <p className="text-charcoal leading-relaxed max-w-prose">
               One hundred years of Sunday mornings. One hundred years of
-              grandmothers folding tissue paper into small white squares. The
-              Centennial Edition — 100 numbered veils, each a small vessel of
-              that inheritance.
+              grandmothers folding tissue paper into small white squares. Our
+              Centennial design pairs each veil with a card numbered by hand.
             </p>
           </div>
           <div>

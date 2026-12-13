@@ -143,7 +143,7 @@ export const FAQ: Question[] = [
   {
     topic: "traveler",
     q: "Can I order a veil from the Traveler Collection?",
-    a: "The Traveler Collection is a preview of four independent designs inspired by church communities. Look for Guadalajara’s sun, Manila’s jasmine, Nairobi’s acacia and Bogotá’s peaks. These veils aren’t available for purchase or pre-order.",
+    a: "The Traveler Collection is a preview of four independent designs inspired by church communities. Look for Guadalajara’s sun, Manila’s jasmine, Nairobi’s acacia and Bogotá’s peaks. The lace carries an embroidered motif and a proposed 19 mm rosette pendant. The city name appears on the keepsake card. These veils aren’t available for purchase or pre-order.",
     match: /\b(travell?ers?|guadalajara|manila|nairobi|bogota|motifs?|destinations?|jasmine|acacia|travel collection|church collection)\b/,
     link: { href: "/traveler", label: "Explore the four designs" },
   },
@@ -171,7 +171,7 @@ export const FAQ: Question[] = [
   {
     topic: "fit",
     q: "What size are the veils?",
-    a: "Our short chalinas come in one size and are designed to fall just above the shoulders. Fit varies with your hair and where you place the edge. Ask the studio for measurements before ordering.",
+    a: "Our medium-length chalinas come in one size. The lace rests on the shoulders, with the front tips near the collarbone and the back reaching the tops of the shoulder blades. Your hairstyle and where you place the edge affect the fit. Ask the studio for measurements before ordering.",
     match: /\b(sizes?|sizing|fit|big|lengths?|measurements?|dimensions?|coverage|how long)\b/,
   },
   {
@@ -211,7 +211,7 @@ export const FAQ: Question[] = [
   {
     topic: "giving",
     q: "What is the Centennial Edition?",
-    a: "Our family’s design for the centennial of La Luz del Mundo features the years 1926–2026 in gold thread. The plan is for 100 numbered veils. Each veil purchased funds one gift.",
+    a: "Our family designed a veil with gold-toned thread along the edge for the centennial of La Luz del Mundo. We plan a series of 100 veils, each with a hand-numbered keepsake card bearing the dates 1926–2026. Each veil purchased funds one gift.",
     match: /\b(centennial|anniversary|100 years?|numbered)\b/,
     link: { href: "/centennial", label: "Discover the Centennial Edition" },
   },

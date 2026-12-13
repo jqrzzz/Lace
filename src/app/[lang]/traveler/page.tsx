@@ -11,11 +11,11 @@ type Props = { params: Promise<{ lang: string }>; searchParams?: Promise<Record<
 const copy = {
   en: {
     title: "The Traveler Collection",
-    description: "Find your church and preview its city name embroidered on a short lace chalina. Discover four pendant finishes and collect a stamp for each destination.",
+    description: "Find your church on the globe. Explore four embroidered symbols and matching rosette pendants on shoulder-length lace chalinas. Collect your travel stamps.",
   },
   es: {
     title: "Colección Viajera",
-    description: "Encuentra tu iglesia en el mapa y prueba el nombre de tu ciudad bordado en una chalina corta. Conoce los cuatro acabados del dije y reúne tus sellos.",
+    description: "Busca tu iglesia en el mapa. Descubre cuatro símbolos bordados y sus dijes de roseta en chalinas de encaje a los hombros. Reúne tus sellos de viaje.",
   },
 };
 

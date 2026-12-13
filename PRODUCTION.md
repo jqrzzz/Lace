@@ -2,9 +2,11 @@
 
 Open [Production](http://localhost:3000/admin/production) as an owner. One run represents one design, fabric and color. In the disconnected preview, use the fictional Guadalajara sample or **New sample**. Demo edits last for this tab and **Reset examples** clears them.
 
-## Short chalina and rosette sample
+## Medium-length chalina and rosette sample
 
-Start with a trial cut of **20 inches across by 30 inches along** the roll, including finishing allowance. Confirm the fit on a person before grading a pattern. The finished edge should clear the shoulders and sit close to the hair. The example cut is a planning input. Use the approved pattern dimensions when ordering.
+Fit the sample on a person. The lace should rest on the shoulders, with the front tips near the collarbone and the back reaching the tops of the shoulder blades. Check how it moves when the wearer turns or bows her head.
+
+The **20 inches across by 30 inches along** the roll in Sourcing is a trial cut that includes finishing allowance. Adjust the dimensions for fit and pattern repeat, then recalculate the yield before placing an order.
 
 | Lace | Suggested pendant finish |
 | --- | --- |
@@ -13,7 +15,7 @@ Start with a trial cut of **20 inches across by 30 inches along** the roll, incl
 | White, snow or lavender | Silver tone |
 | Olive | Copper tone |
 
-The proposed pendant is a **19 mm disc** engraved with the La Luz rosette. The finish names describe colors. Request the actual base metal, plating, weight, thickness and skin-contact documentation from the supplier. Inspect the rim and both eyelets for burrs. Stitch the pendant flush through both eyelets on a reinforced section of the hem. Keep the reverse soft and the pendant clear of the open mesh and any city embroidery.
+The proposed pendant is a **19 mm disc** engraved with the La Luz rosette. The finish names describe colors. Request the actual base metal, plating, weight, thickness and skin-contact documentation from the supplier. Inspect the rim and both eyelets for burrs. Stitch the pendant flush through both eyelets on a reinforced section of the hem. Keep the reverse soft and the pendant clear of the open mesh and the embroidered motif. Keep text and numbering on the keepsake card. The lace carries only the motif and pendant.
 
 Record the sample weight in grams, the fit and the supplier reference in **Development notes**. Check for sagging, snagging, loose stitches and movement when the wearer turns. Test the intended wash and drying process on a sample and inspect for staining, discoloration or distortion. Revise any sample that pulls on the lace or fails these checks.
 

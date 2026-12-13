@@ -35,8 +35,8 @@ export function proposal(query: Query | undefined, lang: Locale) {
   return {
     church: place.edition ? "" : place.name, city: place.city, country: countryName(place.code, lang),
     motif: lang === "es"
-      ? `«${place.city}» junto al motivo «${study.motif}» en encaje de color ${study.color.toLowerCase()}. `
-      : `“${place.city}” beside the ${study.motif.toLowerCase()} on ${study.color.toLowerCase()} lace. `,
+      ? `Motivo «${study.motif}» bordado en encaje de color ${study.color.toLowerCase()}. `
+      : `${study.motif} embroidered on ${study.color.toLowerCase()} lace. `,
   };
 }
 

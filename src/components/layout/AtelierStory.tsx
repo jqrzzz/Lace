@@ -14,8 +14,8 @@ const chapters = [
   },
   {
     image: "traveler/bogota", href: "/design",
-    en: ["The place", "An embroidered mountain motif on lace", "Think of the city where you first wore a veil. Try its name along the hem of a chalina, choose a small motif and see how the thread catches the light.", "Sketch a Traveler veil"],
-    es: ["El lugar", "Montañas bordadas en el encaje", "Piensa en la ciudad donde usaste un velo por primera vez. Prueba su nombre en la orilla de una chalina, elige un pequeño símbolo y mira cómo brilla el hilo.", "Diseña una chalina viajera"],
+    en: ["The place", "Embroidered mountains beside a silver-tone pendant on periwinkle lace", "Think of the city where you first wore a veil. What reminds you of that place? Try a flower, a tree or the outline of the hills in metallic thread.", "Sketch a Traveler veil"],
+    es: ["El lugar", "Montañas bordadas junto a un dije en tono plata sobre encaje azul lavanda", "Piensa en la ciudad donde usaste un velo por primera vez. ¿Qué te recuerda ese lugar? Prueba una flor, un árbol o la silueta de los cerros en hilo metálico.", "Diseña una chalina viajera"],
   },
   {
     image: "craft/parcel", href: "/gift",

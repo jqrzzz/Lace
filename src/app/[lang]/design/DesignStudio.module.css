@@ -27,17 +27,17 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  aspect-ratio: 758 / 502;
+  aspect-ratio: 3 / 2;
   background: var(--color-cream);
 }
 .scene { height: 100%; }
 .portrait { width: 100%; height: 100%; object-fit: cover; }
 .reference {
   position: absolute;
-  inset: auto 0 0;
-  padding: 34px 18px 13px;
+  inset: auto auto 0 0;
+  padding: 10px 15px;
   color: #fffcf7;
-  background: linear-gradient(transparent, #29110ce8);
+  background: #29110cd9;
   font-size: 13px;
 }
 .views, .inspiration { display: flex; align-items: center; justify-content: space-between; }
@@ -132,22 +132,6 @@
   inset: 0;
   background: repeating-linear-gradient(3deg, #35100450, transparent 1px, #fffdee77 1.5px, transparent 2.4px);
 }
-.fields { display: grid; grid-template-columns: 1.3fr 1fr; gap: 17px; }
-.fields label {
-  min-width: 0;
-  font-size: 13px;
-  color: var(--color-warm-gray);
-}
-.fields input {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  color: var(--color-ink);
-  border-radius: 0;
-  border-bottom: 1px solid var(--color-warm-gray);
-  font-size: 16px;
-}
-.fields input::placeholder { color: var(--color-warm-gray); }
 .actions { display: flex; align-items: center; gap: 25px; flex-wrap: wrap; margin-top: 4px; }
 .actions button:first-child { flex: 1; }
 .notice { font-size: 13px; line-height: 1.55; color: var(--color-warm-gray); }
@@ -167,18 +151,16 @@
 }
 @media (max-width: 560px) and (min-height: 670px) {
   .preview { position: sticky; top: 74px; }
-  .choices :is(button, a, input) { scroll-margin-top: calc(60vw + 128px); }
+  .choices :is(button, a) { scroll-margin-top: calc(60vw + 128px); }
 }
 @media (max-width: 460px) {
   .swatches { gap: 7px; }
   .swatches button { font-size: 12px; }
-  .fields { gap: 13px; }
   .actions { gap: 12px; }
   .actions button:first-child { padding-inline: 12px; }
 }
 @media (max-width: 359px) {
   .swatches:not(.jewels) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .fields { grid-template-columns: 1fr; }
   .views button { font-size: 12px; }
 }
 

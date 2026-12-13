@@ -10,39 +10,34 @@ import type { Locale } from "@/lib/i18n";
 import { EDITIONS, localizeEdition, type Edition } from "@/lib/traveler";
 import s from "./DesignStudio.module.css";
 
-type Props = { lang: Locale; city: string; initial: Edition["slug"] };
-const views = ["hem", "city", "rosette", "drape"] as const;
+type Props = { lang: Locale; cardCity?: string; initial: Edition["slug"] };
+const views = ["hem", "motif", "rosette", "drape"] as const;
 const viewNames = {
-  en: { hem: "Full hem", city: "Lettering", rosette: "Pendant", drape: "Drape" },
-  es: { hem: "Dobladillo", city: "Letras", rosette: "Dije", drape: "Caída" },
+  en: { hem: "Full hem", motif: "Embroidery", rosette: "Pendant", drape: "Drape" },
+  es: { hem: "Orilla", motif: "Bordado", rosette: "Dije", drape: "Caída" },
 };
 
-export default function DesignStudio({ lang, city, initial }: Props) {
+export default function DesignStudio({ lang, cardCity, initial }: Props) {
   const es = lang === "es";
   const stage = useId();
   const [slug, setSlug] = useState(initial);
   const [thread, setThread] = useState<Thread>("gold");
   const [finish, setFinish] = useState<Finish>();
-  const [name, setName] = useState(city);
-  const [note, setNote] = useState("");
   const [view, setView] = useState<typeof views[number]>("hem");
   const options = EDITIONS.map(item => localizeEdition(item, lang));
   const edition = options.find(item => item.slug === slug)!;
+  const city = cardCity ?? edition.city;
   const metal = finish ?? edition.finish;
   const metalLabel = es ? "Acabado del dije" : "Pendant finish";
-  const embroidery = { thread, name, note };
   const series = es ? "Colección Viajera" : "Traveler Collection";
   const fabricLabel = es ? "Encaje y motivo" : "Lace and motif";
   const threadLabel = es ? "Hilo metálico" : "Metallic thread";
-  const title = name.trim() || edition.motif;
   const swatch = threads[thread];
 
   function reset() {
     setSlug(initial);
     setThread("gold");
     setFinish(undefined);
-    setName(city);
-    setNote("");
     setView("hem");
   }
 
@@ -52,8 +47,8 @@ export default function DesignStudio({ lang, city, initial }: Props) {
         <header className={s.heading}>
           <p className="studio-kicker">{series}</p>
           <h1 id="design-heading">{es ? <>Diseña una <em>chalina</em></> : <>Design a <em>chalina</em></>}</h1>
-          <p>{es ? "Elige un encaje para tu chalina corta. Combina el dije y el bordado con un nombre que quieras llevar contigo."
-            : "Start with the lace of a short chalina. Pair the pendant and embroidery with a name you’d like to carry with you."}</p>
+          <p>{es ? "Elige un símbolo para tu chalina. Acércate al bordado y prueba cómo cambia la luz con cada tono de hilo y de metal."
+            : "Choose a symbol for your chalina. Look closely at the stitches as you try different threads and pendant finishes."}</p>
         </header>
         <figure className={s.preview}>
           <div className={s.stage} id={stage}>
@@ -67,10 +62,10 @@ export default function DesignStudio({ lang, city, initial }: Props) {
                 ? <Image className={s.portrait} style={{ objectPosition: drapePosition[slug] }} width={1396} height={555} src={edition.portrait} unoptimized
                     alt={es ? `Caída del encaje de color ${edition.color.toLowerCase()}. Diseño de referencia sin personalizar.`
                       : `How the ${edition.color.toLowerCase()} lace falls. Original design without personalization.`} />
-                : <HemArt finish={metal} slug={slug} lang={lang} detail={view} embroidery={embroidery} />}
+                : <HemArt finish={metal} slug={slug} lang={lang} detail={view} thread={thread} />}
             </div>
             {view === "drape"
-              ? <span className={s.reference}>{es ? "Muestra sin personalizar" : "Unpersonalized sample"}</span>
+              ? <span className={s.reference}>{es ? "Caída original" : "Original drape study"}</span>
               : <span key={thread + metal} className={s.glint} aria-hidden="true" />}
           </div>
           <div className={s.views} role="group" aria-label={es ? "Ver detalles" : "Inspect the design"}>
@@ -91,9 +86,9 @@ export default function DesignStudio({ lang, city, initial }: Props) {
             <legend><span>01</span>{fabricLabel}</legend>
             <div className={s.swatches}>
               {options.map(item => (
-                <button key={item.slug} type="button" aria-pressed={item.slug === slug}
-                  onClick={() => { setSlug(item.slug); setFinish(undefined); if (view === "city") setView("hem"); }}>
-                  <Image alt="" width={110} height={68} src={item.detail} unoptimized />
+                <button key={item.slug} type="button" aria-controls={stage} aria-pressed={item.slug === slug}
+                  onClick={() => { setSlug(item.slug); setFinish(undefined); setView("hem"); }}>
+                  <Image alt="" width={120} height={80} src={item.detail} />
                   {item.color}
                   <small>{item.motif}</small>
                 </button>
@@ -126,29 +121,13 @@ export default function DesignStudio({ lang, city, initial }: Props) {
                 const { edge, mid, high } = threads[key];
                 return (
                   <button key={key} type="button" aria-pressed={key === thread}
-                    onClick={() => { setThread(key); setView("hem"); }}>
+                    aria-controls={stage} onClick={() => { setThread(key); setView("motif"); }}>
                     <span className={s.spool} aria-hidden="true"
                       style={{ backgroundImage: `linear-gradient(97deg, ${edge}, ${mid} 19%, ${high} 39%, ${mid} 59%, ${edge} 87%, ${mid})` }} />
                     {threads[key][lang]}
                   </button>
                 );
               })}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend><span>04</span>{es ? "Tu inscripción" : "Your inscription"}</legend>
-            <div className={s.fields}>
-              <label>
-                {es ? "Nombre o lugar" : "Name or place"}
-                <input type="text" value={name} maxLength={54} autoComplete="off" spellCheck={false}
-                  placeholder={city} onChange={event => { setName(event.target.value); setView("city"); }} />
-              </label>
-              <label>
-                {es ? "Iniciales o fecha" : "Initials or date"}
-                <input type="text" value={note} maxLength={14} autoComplete="off" spellCheck={false}
-                  placeholder={es ? "Opcional" : "Optional"} onChange={event => { setNote(event.target.value); setView("city"); }} />
-              </label>
             </div>
           </fieldset>
 
@@ -159,8 +138,8 @@ export default function DesignStudio({ lang, city, initial }: Props) {
             <button type="button" className="studio-link" onClick={reset}>{es ? "Restablecer" : "Reset"}</button>
           </div>
           <p className={s.notice}>
-            {es ? "Esta ilustración aún no está a la venta. Tu texto se queda en esta página. Guarda la tarjeta antes de salir."
-              : "This illustrated design isn’t available to order. Your text stays on this page. Save your card before leaving."}
+            {es ? "Diseño ilustrativo, aún sin venta. Guarda la tarjeta para recordar tu combinación."
+              : "This design is still in development. Save a card to keep a record of your choices."}
           </p>
           <Link className="studio-link" href="/traveler#atlas">{es ? "Buscar una iglesia en el mapa" : "Find a church on the globe"}</Link>
         </div>
@@ -169,9 +148,8 @@ export default function DesignStudio({ lang, city, initial }: Props) {
       <article className={s.paper}>
         <Image src="/brand/lace-by-la-luz.svg" alt="Lace by La Luz" width={152} height={48} unoptimized loading="eager" />
         <p>{series} · {edition.number}</p>
-        <HemArt finish={metal} slug={slug} lang={lang} embroidery={embroidery} />
-        <h2 data-long={title.length > 22}>{title}</h2>
-        {note.trim() && <p>{note.trim()}</p>}
+        <HemArt finish={metal} slug={slug} lang={lang} thread={thread} />
+        <h2 data-long={city.length > 22}>{city}</h2>
         <dl>
           <div><dt>{fabricLabel}</dt><dd>{edition.color} · {edition.motif}</dd></div>
           <div><dt>{metalLabel}</dt><dd>{finishes[metal][lang]} · 19 mm</dd></div>

@@ -9,7 +9,7 @@
 .picture {position:relative;overflow:hidden;isolation:isolate;aspect-ratio:.79;background:var(--color-cream);}
 .picture img {object-fit:cover;object-position:center 30%;}
 .picture img+img {opacity:0;}
-.cover:last-child .picture img:first-child {object-position:73% 45%;}
+.cover:last-child .picture img:first-child {object-position:76% center;}
 .line {padding:16px 0;gap:3px 10px;flex-wrap:wrap;border-bottom:1px solid var(--color-border);}
 .cover h3 {font:500 clamp(25px,2.3vw,46px)/1.06 var(--font-heading);letter-spacing:-.04em;}
 .cover p {font-size:clamp(11px,.89vw,15px);font-variant-numeric:tabular-nums;color:var(--color-warm-gray);}

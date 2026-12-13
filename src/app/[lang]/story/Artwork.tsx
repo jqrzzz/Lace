@@ -27,8 +27,8 @@ const descriptions = {
     es: "Una madre acomoda una chalina de encaje rosa en el cabello de su hija",
   },
   walk: {
-    en: "Two women in short lace chalinas walk together past sunlit columns",
-    es: "Dos mujeres con chalinas cortas de encaje caminan juntas por un corredor con columnas",
+    en: "Two women in shoulder-length lace chalinas walk together past sunlit columns",
+    es: "Dos mujeres con chalinas de encaje a los hombros caminan juntas por un corredor con columnas",
   },
   hymn: {
     en: "A floral veil beside a worn hymnal on a wooden pew",

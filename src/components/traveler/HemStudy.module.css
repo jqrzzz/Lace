@@ -3,7 +3,7 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  aspect-ratio: 758 / 502;
+  aspect-ratio: 3 / 2;
   background: var(--color-cream);
   isolation: isolate;
 }
@@ -36,9 +36,6 @@
   height: 1px;
   background: #ffdea9;
 }
-
-
-.letters { filter: drop-shadow(.4px 1px 1.15px #371700cc); }
 
 .controls {
   display: flex;

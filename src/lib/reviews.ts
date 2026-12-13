@@ -73,7 +73,7 @@ const SAMPLE_REVIEWS: Review[] = [
     rating: 4,
     date: "January 2026",
     title: "A soft rolled edge",
-    body: "The large flowers show up beautifully against my hair. I like how the lace ends above my collar.",
+    body: "The large flowers show up beautifully against my hair. I like how the lace rests on my shoulders.",
     verified: true,
   },
   {

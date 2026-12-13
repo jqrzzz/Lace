@@ -29,8 +29,8 @@ const notes = new Map([
   }],
   ["serena-veil", {
     features: ["Curved leaf motif", "Intricate lace border detail"],
-    en: "Look at the leaves as they curl around the scallops. The tighter stitches give Serena a fuller edge at the nape, while open lace keeps the crown light.",
-    es: "Sigue las hojas que rodean los festones. Las puntadas más juntas le dan a Serena una orilla más tupida en la nuca. En la coronilla, la malla abierta mantiene ligero el encaje.",
+    en: "Look at the leaves as they curl around the scallops. The tighter stitches give Serena a fuller edge across the shoulders, while open lace keeps the crown light.",
+    es: "Sigue las hojas que rodean los festones. Las puntadas más juntas le dan a Serena una orilla más tupida sobre los hombros. En la coronilla, la malla abierta mantiene ligero el encaje.",
   }],
   ["hermosa-veil", {
     features: ["Large embroidered blooms", "All-over floral lace pattern", "Soft rolled edges"],

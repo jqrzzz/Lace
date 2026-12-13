@@ -93,7 +93,7 @@ Finish with a single-line bottom line: what most deserves the owner's attention 
     category: "ops",
     trigger: { kind: "manual" },
     allowedTools: [],
-    prompt: `Draft a short supplier inquiry for a sample chalina ending above the shoulders. Keep fabric, cut dimensions, color, pendant finish, quantity and date in brackets. Request a round 19 mm pendant engraved with our rosette and stitched through two smooth eyelets flush to the reinforced hem. Ask for base metal, plating, weight in grams, skin-contact documentation and close-ups of both sides. Ask for a landed quote with tooling, lot minimum, labor and lead time itemized. Include a separate checklist for fit, pull, snag, wash, color transfer, drape under the pendant and any Traveler city embroidery. Leave out names, private terms and target margins. Do not authorize production or send anything.`,
+    prompt: `Draft a brief supplier inquiry for a medium-length chalina sample. The lace should rest on the shoulders, with front tips near the collarbone and the back reaching the tops of the shoulder blades. Keep fabric, cut dimensions, color, pendant finish, quantity and date in brackets. Request a round 19 mm pendant engraved with our rosette and stitched through two smooth eyelets flush to the reinforced hem. Ask for base metal, plating, weight in grams, skin-contact documentation and close-ups of both sides. Ask for a landed quote with tooling, lot minimum, labor and lead time itemized. Include a separate checklist for fit, pull, snag, wash, color transfer, drape under the pendant and any Traveler motif. Keep the fabric free of names, letters and numbers. Leave out names, private terms and target margins. Do not authorize production or send anything.`,
     estTokens: 700,
   },
   {
@@ -103,7 +103,7 @@ Finish with a single-line bottom line: what most deserves the owner's attention 
     category: "marketing",
     trigger: { kind: "manual" },
     allowedTools: [],
-    prompt: `Draft two short captions for a veil launch, one in English and one in natural Latin American Spanish using chalina. Focus on the short cut above the shoulders and how the lace frames the face. If describing the 19 mm rosette pendant, call it a design preview and describe the finish as a tone only. Use matching placeholders for the verified fabric, color, price and release date. Avoid promises about stock, giving totals, endorsements or named communities. End with a private checklist to verify details, obtain consent, choose a short chalina photograph free of devotional portraits and statues, and approve both versions. Do not publish or schedule anything.`,
+    prompt: `Draft two short captions for a veil launch, one in English and one in natural Latin American Spanish using chalina. Describe how the lace frames the face and rests on the shoulders. Use medium length in English and largo medio in Spanish. For Traveler, show only the embroidered motif and pendant on the lace. Put any city name on the keepsake card. If describing the 19 mm rosette pendant, call it a design preview and describe the finish as a tone only. Use matching placeholders for the verified fabric, color, price and release date. Avoid promises about stock, giving totals, endorsements or named communities. End with a private checklist to verify details, obtain consent, choose a shoulder-length chalina photograph free of devotional portraits and statues, and approve both versions. Do not publish or schedule anything.`,
     estTokens: 650,
   },
   {

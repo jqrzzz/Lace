@@ -15,6 +15,7 @@ describe("Traveler edition previews", () => {
       expect(html).toContain(`href="${lang === "es" ? "/es" : ""}/traveler?church=series-${slug}#atlas"`);
       expect(html).toContain('href="#hem"');
       expect(html).toContain('id="hem"');
+      expect(html).toContain(lang === "es" ? "El nombre de la ciudad queda en la tarjeta" : "The city name goes on the keepsake card");
       expect(html).toContain(lang === "es" ? "Precio estimado" : "Estimated price");
       expect(html).toContain(`$${TRAVELER_PRICE} USD`);
       expect(html).toContain('"@type":"CreativeWork"');

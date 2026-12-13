@@ -57,7 +57,7 @@
 .art { aspect-ratio: 1.09; }
 .art [role="img"] {
   position: absolute;
-  left: 50%;
+  left: 44%;
   transform: translateX(-50%);
   width: auto;
   height: 100%;
@@ -65,9 +65,9 @@
 .drape { object-fit: cover; }
 .enlarge {
   position: absolute;
-  bottom: 0;
-  right: 0;
-  padding: 0 20px;
+  top: 0;
+  left: 0;
+  padding: 0 17px;
   background: #2c0c16ce;
   color: #fff9ef;
   min-height: 44px;
@@ -106,12 +106,13 @@
   width: min(100%, 104dvh);
   max-height: 70dvh;
   margin: auto;
-  aspect-ratio: 758 / 502;
+  aspect-ratio: 3 / 2;
 }
 .medal { object-fit: cover; transform-origin: var(--loupe, center); }
 .enlarged[data-square=true] { aspect-ratio: 1; width: min(100%,70dvh); }
 @media (max-width: 940px) {
   .art { aspect-ratio: 1.42; }
+  .art [role="img"] { left: 50%; }
   .gallery figcaption { min-height: auto; }
 }
 @media (max-width: 480px) {

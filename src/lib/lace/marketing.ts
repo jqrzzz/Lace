@@ -55,8 +55,8 @@ export function destination(line: Line, lang: Locale) {
 // no access to customer profiles, mailing lists, private stories or orders.
 const themes = {
   Essentials: {
-    en: ["The veil you reach for every week", "A single line of lace frames the face and ends just above the shoulders. In Essentials, the short cut lets you see the pattern against the light.", "The beauty of a simple edge"],
-    es: ["El velo que eliges cada semana", "Una línea de encaje enmarca el rostro y termina justo arriba de los hombros. En Esenciales, la chalina corta deja ver el dibujo a contraluz.", "La belleza de un borde sencillo"],
+    en: ["The veil you reach for every week", "In Essentials, a fine edge frames the face. Hold the lace to the light and follow that line to where it rests on the shoulders.", "The beauty of a simple edge"],
+    es: ["El velo que eliges cada semana", "En Esenciales, una orilla fina enmarca el rostro. Mira el encaje a contraluz y sigue esa línea hasta donde descansa sobre los hombros.", "La belleza de un borde sencillo"],
   },
   Signature: {
     en: ["A rose in the lace", "Follow a single petal from the edge of the Rosa veil into the folds. The roses are woven through the fabric, so the pattern moves with you.", "How to read a floral border"],
@@ -67,8 +67,8 @@ const themes = {
     es: ["Cuando la luz toca el hilo", "Un hilo de tono dorado recorre la orilla del velo Esperanza sobre el marfil cálido. Mira cómo cambia el borde al acercarlo a la luz.", "La luz en el borde de Esperanza"],
   },
   Traveler: {
-    en: ["Which city would you stitch?", "A sun for Guadalajara, a flower for Manila. Try a city name beside its symbol on a short chalina. Look closely at the hem for our engraved rosette pendant. These are illustrated design previews only.", "A city at the edge of a chalina"],
-    es: ["¿Qué ciudad bordarías?", "Un sol para Guadalajara, una flor para Manila. Prueba el nombre de una ciudad junto a su símbolo en una chalina corta. Busca en la orilla el dije con nuestra roseta grabada. Son propuestas ilustradas, aún sin venta.", "Una ciudad en la orilla de una chalina"],
+    en: ["What reminds you of home?", "Look for the sun of Guadalajara or a jasmine flower from Manila embroidered into the lace. Beside each motif sits a small engraved rosette pendant. These illustrations are design previews.", "A city in one small motif"],
+    es: ["¿Qué te recuerda tu ciudad?", "Busca el sol de Guadalajara o un jazmín de Manila bordado en el encaje. Junto a cada motivo hay un pequeño dije con nuestra roseta grabada. Son propuestas ilustradas, aún sin venta.", "Una ciudad en un pequeño bordado"],
   },
 };
 

@@ -26,7 +26,7 @@ async function illustration(path?: string) {
   if (path.endsWith("-portrait.webp") || path === "/images/craft/light.webp") {
     const { width, height } = await art.metadata();
     art.extract({
-      left: Math.round(width * (/nairobi|bogota/.test(path) ? 0.47 : 0.54)), top: 0,
+      left: Math.round(width * (path.endsWith("light.webp") ? 0.54 : /nairobi|bogota/.test(path) ? 0.49 : 0.51)), top: 0,
       width: Math.round(width * 0.36), height,
     });
   }

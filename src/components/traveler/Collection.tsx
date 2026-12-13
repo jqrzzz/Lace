@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "@/components/StoreLink";
 import type { Locale } from "@/lib/i18n";
-import { EDITIONS, localizeEdition, type Edition } from "@/lib/traveler";
-import { HemArt } from "./HemStudy";
+import { EDITIONS, embroideryAlt, localizeEdition, type Edition } from "@/lib/traveler";
 import { SaveButton } from "./Passport";
 
 type Localized = { lang: Locale };
@@ -26,7 +25,11 @@ export function DestinationGrid({ lang, compact = false, items = EDITIONS, headi
           <article key={edition.slug} className="destination">
             <Link href={edition.href}>
               <div className="destination-image">
-                <HemArt lang={lang} slug={edition.slug} />
+                <div>
+                  <Image width={1536} height={1024} className="w-full"
+                    sizes={compact ? "(max-width: 1180px) 45vw, 24vw" : "(max-width: 720px) 90vw, 45vw"}
+                    src={edition.detail} alt={embroideryAlt(edition, lang)} />
+                </div>
               </div>
               <div className="destination-info">
                 {!compact && <Stamp edition={edition} lang={lang} />}

@@ -2,21 +2,22 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EDITIONS, localizeEdition } from "@/lib/traveler";
-import HemStudy from "./HemStudy";
+import HemStudy, { HemArt } from "./HemStudy";
 import { finishFor } from "./Pendant";
+import { studies } from "./MetalThread";
 
 describe("Chalina embroidery", () => {
-  it.each(["en", "es"] as const)("gives each motif its city name, lettering view and rosette in %s", lang => {
+  it.each(["en", "es"] as const)("shows only the embroidery and disc on the hem in %s", lang => {
     for (const source of EDITIONS) {
       const edition = localizeEdition(source, lang);
       const html = renderToStaticMarkup(createElement(HemStudy, { lang, slug: edition.slug }));
       expect(html).toContain(edition.detail);
-      expect(html).toContain(edition.motif.toLowerCase());
-      expect(html).toContain(">" + edition.city.toUpperCase() + "</textPath>");
-      expect(html).toContain('/brand/rosette.svg');
-      expect(html).toContain(lang === "es" ? "Nombre" : "City name");
+      expect(html).toContain(edition.motif);
+      expect(html).toContain(`data-finish="${edition.finish}"`);
+      expect(html).toContain(lang === "es" ? "Bordado" : "Embroidery");
       expect(html).toContain(lang === "es" ? "Dije" : "Pendant");
       expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+      expect(html).not.toMatch(/<svg|<textPath|City name|Nombre|Lettering/);
     }
   });
 
@@ -31,45 +32,31 @@ describe("Chalina embroidery", () => {
     expect(finishFor("Olive")).toBe("copper");
   });
 
-  it("keeps the standard hem free of destination embroidery", () => {
-    const html = renderToStaticMarkup(createElement(HemStudy, { lang: "es" }));
-    expect(html).toContain("/images/shop/grace-detail.webp");
-    expect(html).toContain("/brand/rosette.svg");
-    expect(html).not.toContain("<textPath");
-    expect(html).not.toContain("Nombre");
+  it("keeps the disc in frame and magnifies a different part of the same fabric for each detail", () => {
+    for (const { slug, detail } of EDITIONS) {
+      const [x, y, radius] = studies[slug].disc;
+      expect(Math.min(x, y, 576 - x, 384 - y)).toBeGreaterThan(radius);
+      const transforms = new Set<string>();
+      for (const view of ["hem", "motif", "rosette"] as const) {
+        const html = renderToStaticMarkup(createElement(HemArt, { slug, lang: "en", detail: view }));
+        expect(html).toContain(detail);
+        expect(html).not.toMatch(/NaN|Infinity/);
+        const transform = html.match(/transform:([^"]+)/)?.[1];
+        expect(transform).toBeDefined();
+        transforms.add(transform!);
+      }
+      expect(transforms.size).toBe(3);
+    }
   });
 
-  it("pairs a suggested city with the selected design, retaining accents and bounding long names", () => {
-    const city = "San Cristóbal de las Casas";
-    const html = renderToStaticMarkup(createElement(HemStudy, { slug: "manila", lang: "es", city }));
-    expect(html).toContain("/images/traveler/manila.webp");
-    expect(html).toContain("sampaguita");
-    expect(html).toContain(city);
-    expect(html).toContain(">SAN CRISTÓBAL</textPath>");
-    expect(html).toContain(">DE LAS CASAS</textPath>");
-    expect(html).not.toContain(">MANILA</textPath>");
-    const long = "A".repeat(64);
-    const overflow = renderToStaticMarkup(createElement(HemStudy, { slug: "manila", lang: "es", city: long }));
-    expect(overflow).toContain(long);
-    expect(overflow).toContain("…</textPath>");
-    expect(overflow).toContain(">" + "A".repeat(18) + "</textPath>");
-  });
-
-  it("keeps full place names with parenthetical details legible in three lines", () => {
-    const city = "Ciudad Guadalupe Victoria (Kilómetro Cuarenta y Tres)";
-    const html = renderToStaticMarkup(createElement(HemStudy, { slug: "guadalajara", lang: "es", city }));
-    const lines = Array.from(html.matchAll(/<textPath[^>]*>([^<]+)<\/textPath>/g), match => match[1]);
-    expect(lines).toHaveLength(3);
-    expect(lines.join(" ")).toBe(city.toUpperCase());
-  });
-
-  it("keeps lettering and the brand mark independent when two studies are in view", () => {
+  it("keeps colors independent when the print and screen versions share the page", () => {
+    const props = { lang: "en", slug: "bogota", thread: "garnet", finish: "copper" } as const;
     const html = renderToStaticMarkup(createElement("div", null,
-      createElement(HemStudy, { lang: "en", slug: "bogota" }),
-      createElement(HemStudy, { lang: "en", slug: "nairobi" }),
+      createElement(HemArt, props), createElement(HemArt, props),
     ));
     const ids = Array.from(html.matchAll(/ id="([^"]+)"/g), match => match[1]);
-    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).toHaveLength(8);
     expect(new Set(ids).size).toBe(ids.length);
+    for (const [, target] of html.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(target);
   });
 });

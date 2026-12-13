@@ -32,14 +32,15 @@ export function quoteRequest(collection: Collection, trial: Trial, run: Run) {
   return [
     "Lace by La Luz · Request for estimate only",
     "",
-    "Please quote a sample and a run of " + run.v.units + " short chalinas ending above the shoulders for the " + collection + " collection in one color.",
-    "Cut " + run.v.across + " in across by " + run.v.length + " in along the fabric, including finishing allowance.",
+    "Please quote a sample and a run of " + run.v.units + " medium-length chalinas for the " + collection + " collection in one color.",
+    "The lace should rest on the shoulders, with the tips near the collarbone and the back reaching the tops of the shoulder blades.",
+    "Trial cut of " + run.v.across + " in across by " + run.v.length + " in along the fabric, including finishing allowance. Please confirm dimensions for this fit.",
     "Allow " + run.laceCount + " " + fabrics[trial.fabric].unit + " units with " + run.v.width + " in usable width. Please verify yield and edge matching.",
     "Please sample a round 19 mm pendant engraved with our rosette. " +
       (trial.pendant ? "Requested finish · " + pendantFinishes[trial.pendant] + "." : "Please confirm the finish before sampling."),
     "Stitch through two small, smooth eyelets so the pendant lies flat against a reinforced lace hem. Keep the reverse soft.",
     "Confirm base metal, plating, thickness, weight in grams and skin-contact test results. Please quote tooling, engraving, finish, lot minimum and attachment separately.",
-    collection === "traveler" ? "Add the location name and a small matching symbol in a single embroidery placement. Quote digitizing separately for each design." : "",
+    collection === "traveler" ? "Embroider only the small motif along the curve of the lace. Keep the fabric free of text. Please provide a close-up of the stitching and quote digitizing separately for each design." : "",
     "",
     "Please confirm the composition, origin, sample fee, minimums, price breaks, time to delivery, currency, freight, duties and quote expiry.",
     "Please list cutting, finishing and trims separately. Include results for pull, snag, wash and dye or metal transfer tests if available.",

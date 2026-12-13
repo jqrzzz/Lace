@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
   const es = lang === "es";
   return pageMetadata("/", es ? "Velos de encaje para la iglesia" : "Handcrafted Lace Veils for Church",
-    es ? "Descubre nuestras chalinas cortas de encaje con acabados a mano en Guadalajara y la Colección Viajera. Por cada velo que compras, apartamos otro para una hermana."
-      : "Shop short lace chalinas finished by hand in Guadalajara and discover the Traveler Collection. For each veil you buy, we set one aside for a sister at another church.",
+    es ? "Chalinas de encaje a los hombros con acabados a mano en Guadalajara. Explora la Colección Viajera. Por cada velo que compras, apartamos otro para una hermana."
+      : "Shop shoulder-length lace chalinas finished by hand in Guadalajara. Explore the Traveler Collection. For each veil you buy, we set one aside for a sister.",
     undefined, lang);
 }
 

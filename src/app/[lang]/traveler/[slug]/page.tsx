@@ -35,8 +35,8 @@ export async function generateMetadata(props: Props) {
     : `${edition.city} Lace Veil · Traveler Collection`;
   const metal = finishes[edition.finish][lang].toLowerCase();
   const description = embroideryAlt(edition, lang) + (es
-    ? `. Descubre la chalina corta con el nombre de ${edition.city} bordado y un dije de 19 mm en tono ${metal}.`
-    : `. Explore a short chalina with ${edition.city} stitched along the hem and a 19 mm pendant in a ${metal} finish.`);
+    ? `. Descubre la chalina de ${edition.city} con su dije de 19 mm en tono ${metal}.`
+    : `. Explore the ${edition.city} chalina with its 19 mm ${metal}-tone pendant.`);
   return pageMetadata(edition.href, title, description, edition.href + "/opengraph-image", lang);
 }
 
@@ -47,12 +47,12 @@ export default async function EditionPage(props: Props) {
   const collection = es ? "Colección Viajera" : "Traveler Collection";
   const lace = es ? `Encaje color ${edition.color.toLowerCase()}` : `${edition.color} lace`;
   const metal = finishes[edition.finish][lang];
-  const inscription = es
+  const pendant = es
     ? `Dije de 19 mm en tono ${metal.toLowerCase()} con la roseta de Lace by La Luz grabada.`
     : `A 19 mm pendant with a ${metal.toLowerCase()} finish, engraved with the Lace by La Luz rosette.`;
   const stitching = es
-    ? `Al borde de la chalina, las letras de «${edition.city}» siguen la curva del encaje junto al motivo de la ciudad.`
-    : `Along the edge of the chalina, the letters of “${edition.city}” follow the curve of the lace beside the city’s motif.`;
+    ? `Un solo motivo bordado evoca a ${edition.city}. El nombre de la ciudad queda en la tarjeta, donde también puedes escribir tu recuerdo.`
+    : `One embroidered motif recalls ${edition.city}. The city name goes on the keepsake card, with space for a memory of your own.`;
   return (
     <>
       <JsonLd data={[
@@ -63,7 +63,7 @@ export default async function EditionPage(props: Props) {
           inLanguage: es ? "es-MX" : "en-US", creativeWorkStatus: es ? "Diseño en desarrollo" : "Design preview",
           creator: { "@id": absoluteUrl("/#organization") },
           isPartOf: { "@type": "CollectionPage", url: absoluteUrl(localize("/traveler", lang)) },
-          description: [edition.story, edition.stitch, stitching, inscription].join(" "),
+          description: [edition.story, edition.stitch, stitching, pendant].join(" "),
           image: [absoluteUrl(edition.detail), absoluteUrl(edition.portrait)],
         },
       ]} />
@@ -109,19 +109,19 @@ export default async function EditionPage(props: Props) {
         <section className={s.study} id="hem" aria-labelledby="hem-title">
           <div className={s.notes}>
             <p className="studio-kicker">{es ? "Detalles de la chalina" : "Chalina details"}</p>
-            <h2 id="hem-title">{es ? <>Un nombre <em>bordado</em></> : <>A name in the <em>lace</em></>}</h2>
+            <h2 id="hem-title">{es ? <>Hilo y <em>metal</em></> : <>Thread and <em>metal</em></>}</h2>
             <p>{stitching}</p>
-            <p>{inscription} {es
-              ? "Dos puntadas pasan por los ojillos y lo sujetan al borde reforzado de la chalina corta. El dije queda al ras del encaje."
-              : "Two fine stitches pass through the eyelets into the reinforced edge of the short chalina, keeping the pendant flat against the lace."}</p>
+            <p>{pendant} {es
+              ? "Dos puntadas pasan por los ojillos y sujetan el dije al ras de la orilla reforzada."
+              : "Two fine stitches pass through the eyelets and hold the pendant flat against the reinforced lace edge."}</p>
             <PrintCard />
           </div>
           <HemStudy lang={lang} slug={edition.slug} />
           <div className={s.notes}>
             <h3>{es ? "¿Qué incluye el precio estimado?" : "What goes into the estimate?"}</h3>
             <p>{es
-              ? "Como en la colección Esenciales, contamos el encaje, el acabado a mano y un segundo velo para regalar por cada uno que se venda. En la Colección Viajera se suma el trabajo de preparar y bordar las letras y el símbolo de cada destino."
-              : "As with Essentials, we budget for the lace, hand finishing and a second veil to give for each one sold. For Traveler, we add the time it takes to prepare and stitch each destination’s lettering and symbol."}</p>
+              ? "Como en la colección Esenciales, contamos el encaje, el acabado a mano y un segundo velo para regalar por cada uno que se venda. En la Colección Viajera se suma el trabajo de preparar el dibujo y bordar el motivo de cada destino."
+              : "As with Essentials, we budget for the lace, hand finishing and a second veil to give for each one sold. For Traveler, we add the time it takes to prepare the pattern and embroider each destination’s motif."}</p>
           </div>
         </section>
         <div className="studio-row mt-12 flex-wrap">
@@ -131,7 +131,7 @@ export default async function EditionPage(props: Props) {
       </section>
       <ContributeBand lang={lang} />
       <article className="keepsake">
-        <Image src={edition.detail} width={758} height={502} alt="" unoptimized loading="eager" />
+        <Image src={edition.detail} width={1536} height={1024} alt="" unoptimized loading="eager" />
         <div>
           <Stamp edition={edition} lang={lang} />
           <p className="studio-kicker">{collection} · Nº {edition.number}</p>

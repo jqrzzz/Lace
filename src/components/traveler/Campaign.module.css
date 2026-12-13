@@ -4,8 +4,9 @@
   --edge:max(6.25vw, (100vw - 1500px)/2);
 }
 .stage :global(.campaign-image) {container-type:size;position:absolute;inset:0;z-index:-1;}
-.stage :global(.campaign-image) img {object-fit:cover;object-position:64% 15%;}
+.stage :global(.campaign-image) img {object-fit:cover;object-position:58% center;}
 .stage :global(.campaign-image) .light {object-position:63% 12%;}
+.stage :global(.campaign-image) img:global(.family-cover) {object-position:100% 50%;}
 .stage :global(.campaign-image)::after {
   content:"";position:absolute;inset:0;
   background:linear-gradient(90deg,#200c0bf2,#200d0bba 31%,#200d0b47 49%,transparent 66%),linear-gradient(0deg,#220908ef,transparent 26%);
@@ -37,7 +38,11 @@
 .stage :global(.studio-button) {min-width:clamp(153px,13.5vw,262px);background:#fcf1dc;color:#301413;position:relative;overflow:hidden;}
 .stage :global(.studio-button):hover {background:white;}
 .stage :is(a,button):focus-visible {outline-color:#fff9ef;}
-.stage :global(.campaign-controls),.stage :global(.campaign-caption) {position:absolute;bottom:clamp(24px,2.4vw,54px);}
+.footer {
+  position:absolute;bottom:clamp(24px,2.4vw,54px);
+  inset-inline:var(--edge);
+  display:flex;align-items:center;gap:clamp(18px,2.5vw,48px);
+}
 .stage :global(.campaign-controls),.stage :global(.campaign-progress) {display:flex;align-items:center;gap:18px;}
 .stage :global(.campaign-controls) button {width:44px;height:46px;display:grid;place-items:center;color:#ffedd0;}
 .stage :global(.campaign-controls) svg {width:34px;fill:none;stroke:currentColor;stroke-width:1.15;}
@@ -46,45 +51,52 @@
 .stage :global(.campaign-progress) div {width:clamp(72px,8vw,150px);background:#ffffff55;height:1px;}
 .stage :global(.campaign-progress) span {display:block;height:1px;background:#ffebbd;transition:width .5s;}
 .stage :global(.campaign-play) svg {width:16px;stroke-width:1.65;}
-.stage :global(.campaign-caption) {right:var(--edge);}
-.stage :global(.campaign-caption) a {display:flex;align-items:center;gap:16px;text-align:right;font:italic 450 clamp(24px,2.05vw,42px)/1.06 var(--font-heading);}
-.stage :global(.campaign-caption) small {display:block;font:500 10px/1.35 var(--font-body);text-transform:uppercase;letter-spacing:.18em;color:#ffe8c4;margin-bottom:5px;}
-.jewel {width:clamp(46px,4.2vw,76px);filter:drop-shadow(1px 3px 8px #22090888);transition:transform .6s;}
-.stage a:hover .jewel {transform:rotate(18deg) scale(1.08);}
+.stage :global(.campaign-caption) a {
+  display:flex;align-items:center;min-height:46px;
+  font:italic 450 clamp(21px,1.7vw,32px)/1.05 var(--font-heading);
+}
+.stage :global(.campaign-caption) a::before {
+  content:"";height:30px;border-left:1px solid #ffedca69;
+  margin-right:clamp(20px,2.7vw,51px);
+}
+.stage :global(.campaign-caption) a:hover span {text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;}
+.stage :global(.campaign-caption) small {
+  display:block;font:500 10px/1.35 var(--font-body);text-transform:uppercase;
+  letter-spacing:.18em;color:#ffe8c4;margin-bottom:4px;
+}
 .motes {display:none;}
 @media(min-width:761px) and (max-width:1120px){
   .stage {--edge:5vw;}
   .stage :global(.campaign-inner) {min-height:clamp(520px,57vw,650px);}
-  .stage :global(.campaign-image) .light {object-position:55% center;}
-  .stage[data-frame="3"] :global(.campaign-image) img,.stage[data-frame="4"] :global(.campaign-image) img {object-position:46% top;}
+  .stage :global(.campaign-image) .light {object-position:60% center;}
+  .stage :global(.campaign-image) img {object-position:69% center;}
   .stage h1 {font-size:7.2vw;}
   .stage :global(.campaign-copy) p {font-size:14px;max-width:39vw;}
-  .stage :global(.campaign-image)::after {background:linear-gradient(90deg,#1b0b08f5,#1b0b08ab 38%,transparent 62%),linear-gradient(0deg,#200607ee,transparent 28%);}
+  .stage :global(.campaign-image)::after {background:linear-gradient(90deg,#1b0b08f5,#1b0b08ab 36%,transparent 58%),linear-gradient(0deg,#200607ee,transparent 28%);}
 }
 @media(max-width:760px) {
   .stage {--edge:6vw;}
-  .stage :global(.campaign-image) {height:clamp(320px,100vw,485px);}
-  .stage :global(.campaign-image) img, .stage :global(.campaign-image) .light {object-position:81% 14%;}
-  .stage[data-frame="3"] :global(.campaign-image) img,.stage[data-frame="4"] :global(.campaign-image) img {object-position:74% top;}
-  .stage[data-frame="5"] :global(.campaign-image) img {object-position:100% center;}
+  .stage :global(.campaign-image) {height:clamp(314px,97vw,470px);}
+  .stage :global(.campaign-image) img, .stage :global(.campaign-image) .light {object-position:83% center;}
+  .stage[data-frame="3"] :global(.campaign-image) img,.stage[data-frame="4"] :global(.campaign-image) img {object-position:80% center;}
   .stage :global(.campaign-image)::after,.stage[data-opening=true] :global(.campaign-image)::after {
-    background:linear-gradient(0deg,#240d0b,#240d0be0 12%,#240d0b5e 29%,transparent 48%);
+    background:linear-gradient(0deg,#240d0b,#240d0baa 8%,#240d0b22 19%,transparent 34%);
   }
-  .stage :global(.campaign-inner) {min-height:0;padding-top:clamp(240px,76vw,365px);padding-bottom:96px;}
+  .stage :global(.campaign-inner) {min-height:0;padding-top:clamp(295px,91vw,440px);padding-bottom:96px;}
   .stage h1 {font-size:clamp(53px,14.5vw,80px);margin:16px 0;}
   .stage :global(.campaign-copy) p {font-size:14px;max-width:43ch;line-height:1.6;min-height:4.8em;}
   .stage :global(.campaign-links) {margin-top:22px;gap:22px;}
   .stage :global(.studio-button) {min-width:0;min-height:47px;padding-inline:20px;}
   .stage :global(.studio-button),.stage :global(.studio-link) {font-size:10px;}
-  .stage :global(.campaign-controls),.stage :global(.campaign-caption) {bottom:18px;gap:5px;}
-  .stage :global(.campaign-controls) {left:calc(var(--edge) - 9px);}
+  .footer {bottom:18px;left:calc(var(--edge) - 9px);justify-content:space-between;gap:6px;}
+  .stage :global(.campaign-controls) {gap:5px;}
   .stage :global(.campaign-controls) svg {width:25px;}
   .stage :global(.campaign-play) svg {width:14px;}
   .stage :global(.campaign-progress) {font-size:10px;gap:6px;}
   .stage :global(.campaign-progress) div {width:8vw;}
-  .stage :global(.campaign-caption) a {font-size:21px;gap:8px;min-height:46px;}
+  .stage :global(.campaign-caption) a {font-size:21px;text-align:right;}
+  .stage :global(.campaign-caption) a::before {display:none;}
   .stage :global(.campaign-caption) small {display:none;}
-  .jewel {width:36px;}
 }
 @media(max-width:445px) {
   .stage :global(.campaign-progress) {display:none;}
@@ -113,8 +125,8 @@
     --pan: .63;
     --lift: .12;
     position:absolute;
-    left:calc(100% * var(--pan) + (.772 - var(--pan)) * max(100cqw,250cqh));
-    top:calc(100% * var(--lift) + (.241 - var(--lift)) * max(100cqh,40cqw));
+    left:calc(100% * var(--pan) + (.770 - var(--pan)) * max(100cqw,250cqh));
+    top:calc(100% * var(--lift) + (.689 - var(--lift)) * max(100cqh,40cqw));
     translate:-50% -50%;
     pointer-events:none;
     z-index:3;
@@ -134,8 +146,8 @@
   }
 }
 @media(min-width:761px) and (max-width:1120px) {
-  .stage[data-playing=true] .glint {--pan:.55;--lift:.5;}
+  .stage[data-playing=true] .glint {--pan:.60;--lift:.5;}
 }
 @media(max-width:760px) {
-  .stage[data-playing=true] .glint {--pan:.81;--lift:.14;}
+  .stage[data-playing=true] .glint {--pan:.83;--lift:.50;}
 }
