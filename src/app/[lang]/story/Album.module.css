@@ -224,29 +224,7 @@
 .timeline h3 { margin:.7rem 0; }
 .commemorative { border-top:1px solid var(--color-border); }
 .commemorative figcaption { margin:.7rem 0 0; color:var(--color-warm-gray); font-size:.8rem; }
-.medallion {
-  position:relative;
-  aspect-ratio: 1;
-  isolation:isolate;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  container-type:inline-size;
-  overflow:hidden;
-  background:var(--wine);
-}
-.medallion img { object-fit:cover; object-position:76% 55%; z-index:-1; opacity:.56; }
-.medallion span {
-  font: italic 500 15cqw/1 var(--font-heading);
-  letter-spacing:-.03em;
-  color:#f3c177;
-  background: linear-gradient(135deg, #c7852d, #fff5c2, #ecb05d, #fff3ba, #f5c577);
-  background-clip:text;
-  -webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 1px 1px #481601);
-}
-.disc { width: 18%; margin-top:6%; filter:drop-shadow(0 3px 4px #26071285); }
+.medallion { display:block; width:100%; height:auto; }
 @media (min-width: 53rem) and (min-height: 46rem) {
   .letterArt,.timelineAside,.process>div { position:sticky; top:8rem; }
 }

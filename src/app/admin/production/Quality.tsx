@@ -28,9 +28,9 @@ export function Review({ batch, ready, submit }: Workflow & { ready: boolean }) 
         <p>Confirm these checks on the physical sample. Approval locks your selected quote and design.</p>
         {finish ? <>
           <p>19 mm rosette · {pendantFinishes[finish]}. Record the weight in grams and test results in development notes or the sample file. Verify the metal and attachment quote with the maker.</p>
-          <label className={s.check}><input required type="checkbox" />Base metal, plating and skin-contact documentation reviewed. The measured weight leaves the short hem above the shoulders without sagging.</label>
+          <label className={s.check}><input required type="checkbox" />Base metal, plating and skin-contact documentation reviewed. The lace rests on the shoulders without sagging under the weight of the pendant.</label>
           <label className={s.check}><input required type="checkbox" />Both eyelets are smooth and stitched flush to the reinforced hem. Pull, snag and wash tests passed without loosening, tarnish or color transfer.</label>
-          <label className={s.check}><input required type="checkbox" />Color, seams, rosette engraving and any city embroidery match the sample file.</label>
+          <label className={s.check}><input required type="checkbox" />Color, seams, rosette engraving and any embroidered motif match the sample file. The lace is free of lettering.</label>
         </> : <>
           <label className={s.check}><input required type="checkbox" />Material, drape and seams checked</label>
           <label className={s.check}><input required type="checkbox" />Wash and snag tests passed</label>

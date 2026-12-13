@@ -45,6 +45,12 @@ describe("Traveler atlas", () => {
     expect(study).toEqual({ place: church, motif: EDITIONS[1] });
     const es = proposal(query, "es");
     expect(es).toEqual({church: church.name, city: church.city, country: "México", motif: expect.stringContaining("Sampaguita")});
+    for (const lang of ["en", "es"] as const) {
+      const suggestion = proposal(query, lang);
+      expect(suggestion?.city).toBe(church.city);
+      expect(suggestion?.motif).toContain("Sampaguita");
+      expect(suggestion?.motif).not.toContain(church.city);
+    }
     expect(proposal({church: "series-nairobi"}, "en")?.church).toBe("");
     expect(proposal({church: "unknown"}, "es")).toBeUndefined();
     expect(proposal({church: [church.id]}, "es")).toBeUndefined();

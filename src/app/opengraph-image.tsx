@@ -7,7 +7,7 @@ export const contentType = OG_CONTENT_TYPE;
 export default function Image() {
   return shareImage({
     label: "Guadalajara, México",
-    title: "Short lace chalinas",
+    title: "Shoulder-length chalinas",
     caption: "One for you, one set aside for a sister.",
     image: "/images/craft/light.webp",
   });

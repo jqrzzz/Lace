@@ -24,12 +24,12 @@ describe("Spanish storefront catalog", () => {
     expect(product).toEqual(before);
   });
 
-  it.each(PRODUCTS)("describes $name as a short chalina in both languages", product => {
+  it.each(PRODUCTS)("describes $name as a shoulder-length chalina in both languages", product => {
     for (const lang of ["en", "es"] as const) {
       const copy = productCopy(product, lang);
       expect(copy.description).toMatch(/chalina/i);
-      expect(copy.features).toContain(lang === "es" ? "Talla única · Arriba de los hombros" : "One size · Above the shoulders");
-      expect(JSON.stringify(copy)).not.toMatch(/cathedral|catedral|mantilla|full coverage|caída larga/i);
+      expect(copy.features).toContain(lang === "es" ? "Talla única · A los hombros" : "One size · Shoulder length");
+      expect(JSON.stringify(copy)).not.toMatch(/cathedral|catedral|mantilla|full coverage|caída larga|short chalina|chalina corta|above the shoulders|arriba de los hombros/i);
     }
   });
 

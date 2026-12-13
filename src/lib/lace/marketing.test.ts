@@ -24,10 +24,10 @@ describe("bilingual campaign copy", () => {
     expect(destination("Essentials", "en")).toBe("/shop?collection=Essentials");
   });
 
-  it("describes a short cut and identifies the proposed pendant as a preview", () => {
+  it("describes the shoulder-length drape and identifies the proposed pendant as a preview", () => {
     const sample = compose(id, draft.planned_on, "Essentials", "Social");
-    expect(sample.en_body).toContain("above the shoulders");
-    expect(sample.es_body).toContain("arriba de los hombros");
+    expect(sample.en_body).toContain("on the shoulders");
+    expect(sample.es_body).toContain("sobre los hombros");
     expect(draft.en_body).toMatch(/rosette pendant.*previews/);
     expect(draft.es_body).toMatch(/dije.*propuestas ilustradas/);
   });

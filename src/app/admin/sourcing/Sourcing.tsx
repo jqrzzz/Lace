@@ -16,10 +16,10 @@ import References from "./References";
 import PendantChoice from "./PendantChoice";
 
 const scenarios = {
-  essentials: ["Essentials", "shop/luz-detail", "Short chalina in lightweight lace with a clean edge."],
-  signature: ["Signature", "shop/rosa-detail", "Scalloped floral lace that frames the face and ends above the shoulders."],
+  essentials: ["Essentials", "shop/luz-detail", "Shoulder-length chalina in lightweight lace with a clean edge."],
+  signature: ["Signature", "shop/rosa-detail", "Scalloped floral lace that frames the face and rests on the shoulders."],
   limited: ["Limited", "shop/esperanza-detail", "A smaller run with gold-toned lace and extra finishing time."],
-  traveler: ["Traveler", "traveler/guadalajara", "A design preview for one city. Price the place name and symbol as one embroidery placement."],
+  traveler: ["Traveler", "traveler/guadalajara", "Estimate one embroidered motif per veil. The city name goes on the keepsake card."],
 };
 const panels = ["Lace & yield", "Trim & labor", "Order costs"];
 const link = "text-burgundy font-medium text-sm underline underline-offset-4";
@@ -86,7 +86,7 @@ function RunSheet({ run, trial, onTry }: { run: Run; trial: Trial; onTry: (value
     [run.laceCount + " × " + fabrics[trial.fabric].unit + " lace", run.fabric],
     [run.tabCount + " rosette pendants" + (trial.pendant ? " · " + pendantFinishes[trial.pendant] : ""), run.tabs],
     ...(v.tooling ? [["Pendant tooling", v.tooling] as const] : []),
-    ...(run.stitching ? [["City embroidery + setup", run.stitching] as const] : []),
+    ...(run.stitching ? [["Motif embroidery + setup", run.stitching] as const] : []),
     ["Inbound freight + duty", v.inbound],
     ["Finishing labor", run.labor],
   ] as const;
@@ -251,7 +251,7 @@ export default function Sourcing() {
                 <option value="pack">{fabrics.pack.name}</option>
               </select>
             </label>
-            <p className={note}>Test a short fit above the shoulders. The 20 × 30 in example includes hems. Confirm the cut and pattern repeat on a sample. Changing format resets the lace price and minimum.</p>
+            <p className={note}>Check the drape over the shoulders on a sample. The 20 × 30 in trial includes hems. Adjust the cut for fit and pattern repeat. Changing format resets the lace price and minimum.</p>
             {controls("lace", "minimum", "width", "loss", "across", "length")}
             {run && <p className={note + " bg-cream p-3 rounded-xl"}>
               {run.perRow} across × {run.rows} rows.

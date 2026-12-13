@@ -13,10 +13,14 @@ it("keeps private trial rates and fees out of maker requests", () => {
   expect(request).toContain("Gold tone");
   expect(request).toContain("weight in grams");
   expect(request).toContain("eyelets");
-  expect(request).toContain("above the shoulders");
+  expect(request).toContain("on the shoulders");
+  expect(request).toContain("collarbone");
+  expect(request).toContain("shoulder blades");
   expect(csv).toContain("Gold tone");
   expect(csv).toContain("Pendants ordered");
-  expect(request).toContain("location name");
+  expect(request).toContain("Embroider only the small motif");
+  expect(request).toContain("Keep the fabric free of text");
+  expect(csv).toContain("Embroidery per veil");
   expect(request).not.toMatch(/margin|fee rate/i);
   for (const sensitive of [trial.price, trial.gift, trial.goal, trial.tooling, trial.tab]) {
     expect(csv).toContain(sensitive);

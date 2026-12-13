@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: Props) {
     "/press",
     es ? "Sala de prensa y logotipos" : "Press kit and logo downloads",
     es
-      ? "Descarga los logotipos de Lace by La Luz y el catálogo de la Colección Viajera. Conoce nuestras chalinas cortas de encaje y solicita entrevistas o fotografías."
-      : "Download the Lace by La Luz logos and Traveler Collection lookbook, read about our short lace chalinas and contact the studio for interviews and photography.",
+      ? "Descarga los logotipos de Lace by La Luz y el catálogo de la Colección Viajera. Conoce nuestras chalinas de largo medio y solicita entrevistas o fotografías."
+      : "Download the Lace by La Luz logos and Traveler Collection lookbook, explore our shoulder-length chalinas and contact the studio for interviews and photography.",
     undefined, lang,
   );
 }
@@ -44,7 +44,7 @@ export default async function PressPage({ params }: Props) {
           <p className={s.lead}>
             {es
               ? "En nuestro taller familiar de Guadalajara damos el acabado a mano a cada chalina de encaje de Bali. Por cada velo que vendemos, apartamos otro para una hermana."
-              : "In our family workshop in Guadalajara, we finish each short chalina by hand using lace from Bali. For every veil purchased, we set one aside for a sister."}
+              : "In our family workshop in Guadalajara, we finish each chalina by hand using lace from Bali. For every veil purchased, we set one aside for a sister."}
           </p>
           <div className={s.actions}>
             <a href={download} hrefLang={lang} download className="studio-button">
@@ -72,8 +72,8 @@ export default async function PressPage({ params }: Props) {
             <h2>{es ? <>Colección <em>Viajera</em></> : <>Traveler <em>Collection</em></>}</h2>
           </div>
           <p>{es
-            ? "Cada chalina corta lleva el nombre de una ciudad y su símbolo bordados. Dos pequeños ojales permiten coser el dije de 19 mm al borde reforzado. La roseta grabada cambia de tono según el encaje."
-            : "A city name and a symbol are embroidered on each short chalina. Two small eyelets let the 19 mm pendant sit flat against the reinforced edge. The engraved rosette takes on a different finish with each shade of lace."}</p>
+            ? "Cada ciudad inspira un pequeño motivo bordado en la orilla de la chalina. Dos pequeños ojales permiten coser el dije de 19 mm al borde reforzado. La roseta grabada cambia de tono según el encaje."
+            : "Each city inspires a small motif embroidered near the hem of the chalina. Two small eyelets let the 19 mm pendant sit flat against the reinforced edge. The engraved rosette takes on a different finish with each shade of lace."}</p>
         </div>
         <fieldset className={s.switch}>
           <legend className="sr-only">{es ? "Detalle de la chalina" : "Chalina detail"}</legend>
@@ -87,7 +87,7 @@ export default async function PressPage({ params }: Props) {
                 <div className={s.detail}>
                   <Image className={s.metal} src={`/images/pendant/${edition.finish}.webp`} width={621} height={621} unoptimized
                     alt={es ? "Dije con la roseta grabada en la orilla de la chalina" : "Engraved rosette pendant at the edge of the chalina"} />
-                  <Image className={s.motif} src={edition.detail} width={758} height={502} unoptimized alt={embroideryAlt(edition, lang)} />
+                  <Image className={s.motif} src={edition.detail} width={1536} height={1024} unoptimized alt={embroideryAlt(edition, lang)} />
                 </div>
                 <div className={s.city}><span>{edition.city}</span><small>{edition.number}</small></div>
                 <p>{edition.color} · {finishes[edition.finish][lang]}</p>
@@ -129,8 +129,8 @@ export default async function PressPage({ params }: Props) {
         <div className={s.notes}>
           <h3>{es ? "Una familia de Guadalajara" : "A family in Guadalajara"}</h3>
           <p>{es
-            ? <>Conoce <Link href="/story">la historia de nuestra familia</Link> y descubre por qué bordamos los años 1926–2026 en el <Link href="/centennial">velo del centenario</Link>.</>
-            : <>Read <Link href="/story">our family story</Link> and see how we embroidered the years 1926–2026 on our <Link href="/centennial">centennial design</Link>.</>}</p>
+            ? <>Conoce <Link href="/story">la historia de nuestra familia</Link> y descubre el diseño del <Link href="/centennial">velo del centenario</Link>.</>
+            : <>Read <Link href="/story">our family story</Link> and explore our <Link href="/centennial">centennial design</Link>.</>}</p>
           <h3>{es ? "Cómo entregamos cada regalo" : "How the matched gift works"}</h3>
           <p>{es
             ? <>Consulta cómo <Link href="/mission">entregamos los velos</Link>. Solicita al taller las cifras actuales o una historia con permiso para publicarla.</>

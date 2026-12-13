@@ -5,15 +5,14 @@ import s from "./Campaign.module.css";
 import Link from "@/components/StoreLink";
 import { useLocale } from "@/components/LocaleProvider";
 import { useEffect, useRef, useState } from "react";
-import Pendant from "./Pendant";
 import { EDITIONS, localizeEdition } from "@/lib/traveler";
 
 const INTERVAL = 12000;
 const slides = ["/images/craft/light.webp", ...EDITIONS.map(item => item.slug === "guadalajara" ? "/images/traveler/cover.webp" : item.portrait), "/images/story/inheritance.webp"];
 const memories = {
   guadalajara: {
-    en: "A sun in gold thread for Guadalajara. Discover our lace veils for prayer, or find your church and try its city on a chalina.",
-    es: "Un sol en hilo dorado para Guadalajara. Conoce nuestros velos para la oración o busca tu iglesia y prueba el nombre de tu ciudad en una chalina.",
+    en: "The sun over Guadalajara, sewn in gold thread. Straight rays alternate with curling ones around a circle of open lace.",
+    es: "El sol de Guadalajara, bordado en hilo dorado. Rayos rectos y ondulados se alternan alrededor de un círculo de tul.",
   },
   manila: {
     en: "A single sampaguita blossom, like the ones in Manila’s jasmine garlands. See how it sits between two scallops of dusty rose lace.",
@@ -40,7 +39,7 @@ export default function Hero() {
   const opening = index === 0;
   const edition = EDITIONS[index - 1] ? localizeEdition(EDITIONS[index - 1], lang) : null;
   const alt = opening
-    ? es ? "Ilustración de una chalina marfil con un pequeño dije dorado sobre la sien" : "Illustration of a short ivory chalina with a small gold-tone pendant at the temple"
+    ? es ? "Ilustración de una chalina marfil que cae sobre los hombros, con un dije dorado junto a la clavícula" : "Illustration of ivory lace falling over the shoulders with a gold-tone pendant at the collarbone"
     : edition
     ? es ? `Diseño de ${edition.city} en encaje color ${edition.color.toLowerCase()}` : `${edition.city} concept in ${edition.color.toLowerCase()} lace`
     : es ? "Ilustración de una madre ajustando el velo de su hija" : "Illustration of a mother adjusting her daughter’s lace veil";
@@ -124,8 +123,8 @@ export default function Hero() {
               ? es ? <>De madre <em>a hija</em></> : <>From mother <em>to daughter</em></>
               : <>{edition.city} <em>{es ? "en encaje" : "in lace"}</em></>}</h1>
           <p>{opening
-            ? es ? "Chalinas cortas de encaje para la oración. Por cada una que eliges, apartamos otra para una hermana."
-              : "Short lace veils for prayer, finished by hand in Guadalajara. One for you, one set aside for a sister."
+            ? es ? "Chalinas de encaje a los hombros, terminadas a mano en Guadalajara. Una para ti y otra para una hermana."
+              : "Shoulder-length lace, finished by hand in Guadalajara. One chalina for you, one set aside for a sister."
             : edition ? memories[edition.slug][lang]
               : es ? "Mamá aún guarda el velo que le hizo mi abuela. Cada vez que lo desdobla, volvemos al principio de nuestra historia."
               : "Our mother still keeps the veil our grandmother made for her. With each unfolding, our story begins again."}</p>
@@ -138,32 +137,33 @@ export default function Hero() {
             </Link>
           </div>
         </div>
-        <div className="campaign-controls">
-          <button aria-label={es ? "Anterior" : "Previous destination"} onClick={() => step(-1)}>
-            <svg viewBox="0 0 36 18" aria-hidden="true"><path d="M35 9H1m8-8L1 9l8 8" /></svg>
-          </button>
-          <div aria-hidden="true" className="campaign-progress">
-            {String(index + 1).padStart(2, "0")}
-            <div><span style={{ width: `${(index + 1) * 100 / slides.length}%` }} /></div>
-            {String(slides.length).padStart(2, "0")}
+        <div className={s.footer}>
+          <div className="campaign-controls">
+            <button aria-label={es ? "Anterior" : "Previous destination"} onClick={() => step(-1)}>
+              <svg viewBox="0 0 36 18" aria-hidden="true"><path d="M35 9H1m8-8L1 9l8 8" /></svg>
+            </button>
+            <div aria-hidden="true" className="campaign-progress">
+              {String(index + 1).padStart(2, "0")}
+              <div><span style={{ width: `${(index + 1) * 100 / slides.length}%` }} /></div>
+              {String(slides.length).padStart(2, "0")}
+            </div>
+            <button aria-label={es ? "Siguiente" : "Next destination"} onClick={() => step(1)}>
+              <svg viewBox="0 0 36 18" aria-hidden="true"><path d="M1 9h34m-8-8 8 8-8 8" /></svg>
+            </button>
+            <button className="campaign-play" aria-label={es ? playing ? "Pausar" : "Reproducir" : playing ? "Pause slideshow" : "Play slideshow"}
+              onClick={() => setPlaying(value => !value)}>
+              <svg viewBox="0 0 16 18" aria-hidden="true"><path d={playing ? "M5 2v14M11 2v14" : "M3 2v14L14 9Z"} /></svg>
+            </button>
           </div>
-          <button aria-label={es ? "Siguiente" : "Next destination"} onClick={() => step(1)}>
-            <svg viewBox="0 0 36 18" aria-hidden="true"><path d="M1 9h34m-8-8 8 8-8 8" /></svg>
-          </button>
-          <button className="campaign-play" aria-label={es ? playing ? "Pausar" : "Reproducir" : playing ? "Pause slideshow" : "Play slideshow"}
-            onClick={() => setPlaying(value => !value)}>
-            <svg viewBox="0 0 16 18" aria-hidden="true"><path d={playing ? "M5 2v14M11 2v14" : "M3 2v14L14 9Z"} /></svg>
-          </button>
-        </div>
-        <div className="campaign-caption" aria-live={playing ? "off" : "polite"} aria-atomic="true">
-          <Link href={opening ? "/#signature" : edition ? "/design?church=series-" + edition.slug + "&design=" + edition.slug : "/founder"}
-            onMouseEnter={() => setPlaying(false)}>
-            <span key={index}>
-              <small>{opening ? es ? "Detalle · 19 mm" : "Detail · 19 mm" : edition?.motif ?? (es ? "Álbum familiar" : "Family album")}</small>
-              {opening ? es ? "El dije" : "The pendant" : edition ? es ? "Personalizar" : "Personalize" : es ? "Carta de la fundadora" : "Founder’s letter"}
-            </span>
-            {(opening || edition) && <Pendant className={s.jewel} finish={edition?.finish ?? "gold"} />}
-          </Link>
+          <div className="campaign-caption" aria-live={playing ? "off" : "polite"} aria-atomic="true">
+            <Link href={opening ? "/#signature" : edition ? "/design?church=series-" + edition.slug + "&design=" + edition.slug : "/founder"}
+              onMouseEnter={() => setPlaying(false)}>
+              <span key={index}>
+                <small>{opening ? es ? "Detalle · 19 mm" : "Detail · 19 mm" : edition?.motif ?? (es ? "Álbum familiar" : "Family album")}</small>
+                {opening ? es ? "El dije" : "The pendant" : edition ? es ? "Ver acabados" : "Try finishes" : es ? "Carta de la fundadora" : "Founder’s letter"}
+              </span>
+            </Link>
+          </div>
         </div>
       </div>
     </section>

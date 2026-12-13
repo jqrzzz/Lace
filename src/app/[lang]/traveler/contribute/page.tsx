@@ -53,9 +53,9 @@ export default async function ContributePage({ params, searchParams }: Props) {
           <figure className="mt-9 hidden lg:block">
             <Image
               src="/images/traveler/guadalajara.webp"
-              alt={es ? "Un sol dorado bordado sobre encaje color marfil" : "A golden sun embroidered on ivory lace"}
-              width={758}
-              height={502}
+              alt={es ? "Un sol bordado y un dije de roseta sobre encaje marfil" : "An embroidered sun and rosette pendant on ivory lace"}
+              width={1536}
+              height={1024}
               loading="eager"
               sizes="(min-width: 1024px) 412px, 1px"
               className="w-full object-cover"

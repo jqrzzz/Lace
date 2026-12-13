@@ -14,8 +14,8 @@ const chapters = [
   },
   {
     image: "story/lace", href: "/lookbook",
-    en: ["The cut", "Where the flowers fall", "A scallop is one curve along the edge. Follow the repeated curves across the cloth. We place the first curve near the temple, then shape a short point at the nape. The lace falls clear of the collar.", "Compare the lace", "Scalloped lace, scissors and thread on a wooden worktable"],
-    es: ["El corte", "La caída de las flores", "Cada curva de la orilla forma parte del festón. Sigue las ondas a lo largo de la tela. Colocamos la primera onda cerca de la sien y recortamos una punta corta en la nuca. El encaje queda por encima del cuello de la blusa.", "Compara los encajes", "Encaje, tijeras e hilo sobre una mesa de madera"],
+    en: ["The cut", "Where the flowers fall", "Each curve along the edge is a scallop. We start with one at the temple and follow the pattern down to the shoulder. The front tips reach the collarbone. The back falls to the tops of the shoulder blades.", "Compare the lace", "Scalloped lace, scissors and thread on a wooden worktable"],
+    es: ["El corte", "La caída de las flores", "Cada onda forma parte del festón. Colocamos la primera junto a la sien y seguimos el dibujo hasta el hombro. Las puntas llegan a las clavículas y la parte de atrás cae sobre los omóplatos.", "Compara los encajes", "Encaje, tijeras e hilo sobre una mesa de madera"],
   },
   {
     image: "story/stitching", href: "/story",

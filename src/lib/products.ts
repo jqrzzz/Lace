@@ -76,7 +76,7 @@ export const PRODUCTS: Product[] = [
     name: "Grace Veil",
     tagline: "Small scallops in Bali lace",
     description:
-      "A scalloped edge traces the hairline on Grace. Light filters through the flowers of this short chalina, which falls just above the shoulders.",
+      "The scalloped edge of Grace frames the face. Light filters through the flowers of this chalina as it falls over the shoulders.",
     price: 49,
     collection: "Signature",
     style: "Classic Lace",
@@ -90,7 +90,7 @@ export const PRODUCTS: Product[] = [
       "Hand-finished Bali lace",
       "Scalloped edge detail",
       "Lightweight & breathable",
-      "One size · Above the shoulders",
+      "One size · Shoulder length",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -110,7 +110,7 @@ export const PRODUCTS: Product[] = [
     name: "Rosa Veil",
     tagline: "Petal upon petal",
     description:
-      "On Rosa, the roses overlap where the blush lace gathers near the ears. A few open spaces between the petals soften the outline of the short chalina.",
+      "The roses on this chalina overlap where the blush lace gathers near the ears. At the shoulders, the folds open and each petal comes into view.",
     price: 52,
     collection: "Signature",
     style: "Floral Lace",
@@ -124,7 +124,7 @@ export const PRODUCTS: Product[] = [
       "Rose-petal lace motif",
       "Soft blush tones",
       "Soft folds at the temples",
-      "One size · Above the shoulders",
+      "One size · Shoulder length",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -144,7 +144,7 @@ export const PRODUCTS: Product[] = [
     name: "Serena Veil",
     tagline: "A border of leaves",
     description:
-      "A vine of ivory leaves follows the curve of the head. Serena is a short chalina with a fuller border that settles at the nape, leaving the shoulders free.",
+      "A trail of ivory leaves runs along the edge of the Serena chalina. The fuller border rests on the shoulders and curves across the upper back.",
     price: 56,
     collection: "Signature",
     style: "Classic Lace",
@@ -157,7 +157,7 @@ export const PRODUCTS: Product[] = [
       "Curved leaf motif",
       "Intricate lace border detail",
       "Premium weight fabric",
-      "One size · Above the shoulders",
+      "One size · Shoulder length",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -177,7 +177,7 @@ export const PRODUCTS: Product[] = [
     name: "Luz Veil",
     tagline: "A line of white",
     description:
-      "A narrow border traces the edge of sheer white Bali lace. The short cut of this chalina keeps the delicate line in view, even when you bow your head.",
+      "Luz is a chalina of sheer white Bali lace. A fine line of embroidery follows the edge from the temples to the collarbone.",
     price: 49,
     collection: "Essentials",
     style: "Minimal",
@@ -190,7 +190,7 @@ export const PRODUCTS: Product[] = [
       "Clean modern edge finish",
       "Pure Bali lace",
       "Ultra-lightweight",
-      "One size · Above the shoulders",
+      "One size · Shoulder length",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -210,7 +210,7 @@ export const PRODUCTS: Product[] = [
     name: "Esperanza Veil",
     tagline: "A glimmer of gold",
     description:
-      "Gold-toned thread runs among the flowers on a warm ivory ground. As this short chalina moves, the light picks out a different petal each time.",
+      "Gold-toned thread runs among the flowers on this warm ivory chalina. As the folds shift on your shoulders, a different petal catches the light.",
     price: 58,
     collection: "Limited",
     style: "Embellished",
@@ -223,7 +223,7 @@ export const PRODUCTS: Product[] = [
       "Gold-kissed lace threading",
       "Warm ivory base",
       "Special occasion weight",
-      "One size · Above the shoulders",
+      "One size · Shoulder length",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -243,7 +243,7 @@ export const PRODUCTS: Product[] = [
     name: "Hermosa Veil",
     tagline: "A garden in miniature",
     description:
-      "Large blooms open across the crown of Hermosa. A soft rolled edge outlines the flowers and finishes this short chalina just above the shoulders.",
+      "Large flowers cover the crown of the Hermosa chalina. A fine rolled edge follows the petals down to the shoulders.",
     price: 54,
     collection: "Signature",
     style: "Floral Lace",
@@ -257,7 +257,7 @@ export const PRODUCTS: Product[] = [
       "Large embroidered blooms",
       "All-over floral lace pattern",
       "Soft rolled edges",
-      "One size · Above the shoulders",
+      "One size · Shoulder length",
     ],
     care: [
       "Hand wash cold with gentle soap",
@@ -276,4 +276,4 @@ export const PRODUCTS: Product[] = [
 // Catalog reads go through @/lib/lace/queries.ts (listProducts /
 // getProductBySlug) — the PRODUCTS const above is kept as the demo
 // fallback used when SUPABASE_SERVICE_ROLE_KEY isn't set, with the latest
-// short chalina artwork and copy. A connected store owns its catalog copy.
+// shoulder-length chalina artwork and copy. A connected store owns its catalog copy.

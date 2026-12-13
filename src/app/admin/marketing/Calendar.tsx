@@ -227,7 +227,7 @@ function Workspace({ initial, demo, today }: Props) {
             <label>{email ? "Email copy" : "Text"}<textarea lang={lang} value={item[body]} maxLength={3000} rows={7}
               onChange={e=>change({[body]:e.target.value})}/></label>
             <p><Link href={destination(item.collection,lang)} target="_blank" rel="noreferrer">Preview storefront link</Link> · Added to the handoff automatically.</p>
-            <p>Show a short chalina without devotional portraits or statues. Omit names, contact details and private stories.</p>
+            <p>Show the lace resting on the shoulders. Keep devotional portraits and statues out of the frame. Omit names, contact details and private stories.</p>
             <div className={s.actions}>
               {(dirty || !item.revision) ? <button className={s.primary} onClick={()=>save("draft")}>Save draft</button> :
                 <button className={s.primary} onClick={()=>save("review")}>Start review</button>}

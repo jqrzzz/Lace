@@ -44,9 +44,9 @@ export default function CollectionIndex({ products, selected }: { products: Prod
         </div>
         <div className={"studio-width " + styles.intro}>
           <p>{es ? "Guadalajara · Encaje de Bali" : "Guadalajara · Bali lace"}</p>
-          <h1>{es ? <>Chalinas <em>cortas</em></> : <>Short lace <em>chalinas</em></>}</h1>
-          <p>{es ? "La orilla enmarca tu rostro. El encaje cae justo arriba de los hombros."
-            : "A soft edge frames the face. The lace falls just above the shoulders."}</p>
+          <h1>{es ? <>Chalinas de <em>encaje</em></> : <>Lace <em>chalinas</em></>}</h1>
+          <p>{es ? "El encaje cae sobre los hombros y las puntas llegan a la clavícula."
+            : "The lace rests on your shoulders, with the tips near your collarbone."}</p>
           <div>
             <a href="#shop-results">{es ? "Ver los modelos" : "Shop the collection"}</a>
             <Link href="/lookbook">{es ? "Explora el catálogo" : "Open the lookbook"}</Link>

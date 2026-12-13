@@ -59,8 +59,8 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
             <p className={s.eyebrow}>{es ? "Atlas de iglesias · Serie 01" : "Church atlas · Series 01"}</p>
             <h1 id="atlas-title">{es ? <>Colección <em>Viajera</em></> : <>The Traveler <em>Collection</em></>}</h1>
             <p>{es
-              ? "Busca una iglesia y descubre cómo se ve el nombre de su ciudad bordado en la orilla de una chalina corta."
-              : "Choose a church on the globe. Trace the name of its city beside a tiny embroidered symbol on a short lace chalina."}</p>
+              ? "Encuentra tu iglesia en el globo. Elige un símbolo que te recuerde ese lugar y explora el bordado de cerca."
+              : "Find your church on the globe. Choose a symbol that reminds you of that place and see the stitches up close."}</p>
             <div className={s.actions}>
               <ChurchFinder lang={lang} onChoose={select} />
               <a className={s.lightLink} href="#series">{es ? "Ver los cuatro diseños" : "See all four designs"}</a>
@@ -77,7 +77,7 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
               <p className={s.place}>{place.name}</p>
               <span>{place.region && place.region !== place.city && place.region !== countryName(place.code, lang) ? place.region + " · " : ""}{countryName(place.code, lang)}</span>
             </div>
-            <a href="#stitch" className={s.lightLink}>{es ? "Ver en el velo" : "See on the veil"}</a>
+            <a href="#stitch" className={s.lightLink}>{es ? "Ver bordados" : "Explore the embroidery"}</a>
           </div>
         </div>
         <nav className={s.route} aria-label={es ? "Ciudades de la colección" : "Collection cities"}>
@@ -89,18 +89,18 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
       </section>
       <section className={s.studio} id="stitch" aria-labelledby="on-lace">
         <div className={s.sample}>
-          <HemStudy city={place.city} slug={motif.slug} lang={lang} />
+          <HemStudy key={place.id} slug={motif.slug} lang={lang} />
         </div>
         <div className={s.choices}>
           <p className="studio-kicker">{es ? "Tu idea para una chalina" : "Your chalina design"}</p>
           <h2 id="on-lace">{place.city} <em>{es ? "en encaje" : "in lace"}</em></h2>
           <ChurchFinder lang={lang} onChoose={select} compact />
-          <p>{es ? "Combina el nombre con uno de nuestros cuatro bordados." : "Pair the city name with one of our four embroidered motifs."}</p>
+          <p>{es ? "Elige el bordado que mejor representa este lugar para ti." : "Which of these four embroidered symbols brings this place to mind?"}</p>
           <div className={s.motifs} role="group" aria-label={es ? "Símbolo y tono" : "Symbol and shade"}>
             {EDITIONS.map(item => {
               const local = localizeEdition(item, lang);
               return <button key={item.slug} aria-pressed={item.slug === motif.slug} onClick={() => select(place, item)}>
-                <Image src={item.detail} width={58} height={55} alt="" unoptimized />
+                <Image src={item.detail} width={84} height={56} alt="" />
                 <span>{local.motif}<small>{local.color}</small></span>
               </button>;
             })}
@@ -124,7 +124,7 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
             {isOriginal
               ? <Link href={edition.href} className="studio-button">{es ? "Ver esta edición" : "View this edition"}</Link>
               : <Link href={"/traveler/contribute?" + query} className="studio-button">{es ? "Proponer este diseño" : "Suggest this design"}</Link>}
-            <Link className="studio-link" href={"/design?" + query}>{es ? "Personalizar chalina" : "Personalize this veil"}</Link>
+            <Link className="studio-link" href={"/design?" + query}>{es ? "Combinar acabados" : "Try the finishes"}</Link>
             <button className="studio-link" onClick={copyDesign}>{es ? "Copiar enlace" : "Copy design link"}</button>
           </div>
           <div role="status" className={s.copy}>{copy.startsWith("https:") || copy.startsWith("http:")
@@ -142,7 +142,7 @@ export default function TravelerAtlas({ lang, church, design }: {lang: Locale; c
               <button onClick={() => setTour((tourIndex + 1) % photoTour.length)}>{es ? "Foto siguiente" : "Next photo"}</button>
             </div>
             <a href="#stitch" className="studio-link" onClick={() => select(imagePlace)}>
-              {es ? "Usar esta ciudad en mi diseño" : "Use this city on my veil"}
+              {es ? "Elegir un símbolo para esta ciudad" : "Choose a symbol for this city"}
             </a>
           </div>
           <figure>

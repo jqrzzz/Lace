@@ -72,9 +72,9 @@ export default async function StoryPage({ params }: Props) {
           <figure className={s.figure}>
             <Image
               src="/images/traveler/guadalajara.webp"
-              alt={es ? "Rayos de sol bordados en hilo dorado sobre encaje marfil" : "Gold rays embroidered on ivory lace"}
-              width={758}
-              height={502}
+              alt={es ? "Un sol bordado en hilo dorado junto a un dije de roseta sobre encaje marfil" : "A sun embroidered in gold thread beside a rosette pendant on ivory lace"}
+              width={1536}
+              height={1024}
               sizes="(min-width: 1300px) 555px, (min-width: 752px) 44vw, 90vw"
             />
             <figcaption>

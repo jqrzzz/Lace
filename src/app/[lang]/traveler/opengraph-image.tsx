@@ -11,7 +11,7 @@ export default async function Image({ params }: { params: Promise<{ lang: string
   return shareImage({
     label: es ? "Velos del mundo" : "Veils of the world",
     title: es ? "Colección Viajera" : "The Traveler Collection",
-    caption: es ? "Cuatro ciudades bordadas en oro · Avance" : "Four cities in gold thread · Design previews",
+    caption: es ? "Cuatro motivos bordados · Avance" : "Four embroidered motifs · Design previews",
     image: EDITIONS[0].detail,
   });
 }

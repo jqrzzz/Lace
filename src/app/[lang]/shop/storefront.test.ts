@@ -81,6 +81,7 @@ describe("Storefront in English and Spanish", () => {
     expect(html).toMatch(/<button[^>]+aria-pressed="true"[^>]*><span[^>]*><\/span>Blanco perla/);
     expect(html).toContain("Preventa · $49 USD");
     expect(html).toContain("Lava a mano con agua fría y jabón suave.");
+    expect(html).toContain("Talla única · A los hombros");
     expect(html).toContain("Solo hacemos envíos a direcciones en Estados Unidos.");
     expect(html).toContain('href="/es/contact"');
     expect(html).toContain('href="/es/product/rosa-veil"');
@@ -99,6 +100,7 @@ describe("Storefront in English and Spanish", () => {
     const detail = render("en", await ProductPage({ params, searchParams: Promise.resolve({}) }));
     expect(detail).toContain("Pre-Order · $49");
     expect(detail).toContain("Hand wash cold with gentle soap");
+    expect(detail).toContain("One size · Shoulder length");
     expect(detail).toContain('href="/contact"');
     expect(detail).not.toContain('href="/es/');
   });

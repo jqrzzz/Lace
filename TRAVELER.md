@@ -2,9 +2,9 @@
 
 [Open the six-page lookbook](public/brand/traveler-collection.pdf) · [Catálogo en español](public/brand/coleccion-viajera.pdf) · [View the brand artwork](public/brand)
 
-Each design starts with a short chalina that sits close to the hair and ends above the shoulders. The city name and its symbol are embroidered together. Beside the stitching, two small eyelets hold a round pendant flat against the reinforced edge. Its face carries the twelve-petal Lace by La Luz rosette. The proposed diameter is 19 mm, about the size of a US penny. The four finishes describe color. The base metal, coating and final weight still need sample approval.
+Each design starts with a medium-length chalina that rests on the shoulders. The front tips reach the collarbone and the back falls to the tops of the shoulder blades. A single embroidered motif evokes the destination. The city name appears on the keepsake card and in captions. Keep the lace free of text. Beside the stitching, two small eyelets hold a round pendant flat against the reinforced edge. Its face carries the twelve-petal Lace by La Luz rosette. The proposed diameter is 19 mm, about the size of a US penny. The four finishes describe color. The base metal, coating and final weight still need sample approval.
 
-Try the [interactive design studio](http://localhost:3000/design) to see how a city and finish look together. A traveler can save a stamp and print a card with room for a memory of the place.
+Try the [interactive design studio](http://localhost:3000/design) to compare thread colors and pendant finishes for each motif. A traveler can save a stamp and print a card with room for a memory of the place.
 
 These are independent proposals based on the [example communities](src/lib/gifted.ts) already in the project. The portraits and close-ups are AI-generated concept studies. The church names, participation and permissions need confirmation before a release.
 
@@ -34,10 +34,10 @@ npm test
 
 ## First sample
 
-Start with Guadalajara. Lay the folded lace over the hair and mark the reinforced area above the shoulder. Check the drape at rest and while turning the head before positioning the embroidery.
+Start with Guadalajara. Drape the lace over the shoulders and mark a reinforced section of the border near the collarbone. Check the drape at rest and while turning the head before positioning the embroidery.
 
-1. **Test the motif on an offcut.** Try widths of 20 and 28 mm inside a side scallop, clear of the cut edge. Compare both at arm’s length and on the head. Pick the smallest version that reads clearly without puckering. Test the city lettering beside it, including accents. Try a 5 mm letter height as a starting point from [Stitch America](https://stitchamerica.com/embroidery/embroideryguidelines). Have the maker digitize the embroidery for the actual mesh. The round stamp is for paper and screen.
-2. **Fit the pendant.** Request a thin 19 mm sample with the engraved rosette, a polished rim, a smooth back and two opposed eyelets. Try it beside the embroidered city on matching reinforcement hidden inside the dense border. Hand-stitch through both eyelets so it sits flat without pulling on the mesh. Record diameter, thickness, weight, base metal and finish. Request skin-contact documentation and check the sample for rough edges, hair snagging, discoloration, coating wear and secure attachment before approving a run.
+1. **Test the motif on an offcut.** Try widths of 20 and 28 mm inside a side scallop, clear of the cut edge. Compare both at arm’s length and on the head. Pick the smallest version that reads clearly without puckering. Have the maker digitize the embroidery for the actual mesh. The round stamp is for paper and screen.
+2. **Fit the pendant.** Request a thin 19 mm sample with the engraved rosette, a polished rim, a smooth back and two opposed eyelets. Try it beside the embroidered motif on matching reinforcement hidden inside the dense border. Hand-stitch through both eyelets so it sits flat without pulling on the mesh. Record diameter, thickness, weight, base metal and finish. Request skin-contact documentation and check the sample for rough edges, hair snagging, discoloration, coating wear and secure attachment before approving a run.
 3. **Check wear and care.** Examine the reverse for loose ends, check the drape and try the intended hand wash on the test piece. Compare the thread color, metal finish, snags and distortion after drying. Record the approved stitch file, thread codes, dimensions, material cost and labor per veil.
 4. **Pair the keepsake.** Open the city page and choose **Print keepsake card**. Print at 100% with headers and footers off. The card measures 4 × 6 inches. Write the church, date and a personal memory on the reverse if more space is needed.
 
@@ -61,7 +61,7 @@ Open `/admin/inbox?filter=traveler` for submissions stored in Supabase. The cont
 
 ## Adding another city
 
-- Link the proposal to a verified community ID in [the registry](src/lib/gifted.ts). Add the next number, a unique permanent slug, the motif and stitch notes in English and Spanish in [the edition list](src/lib/traveler.ts). Add a city-center pin in [series.ts](src/lib/atlas/series.ts), choose a pendant finish, then position the lettering and pendant on the new [hem study](src/components/traveler/HemStudy.tsx). Keep previous slugs and numbers stable for saved passports and printed keepsakes.
+- Link the proposal to a verified community ID in [the registry](src/lib/gifted.ts). Add the next number, a unique permanent slug, the motif and stitch notes in English and Spanish in [the edition list](src/lib/traveler.ts). Add a city-center pin in [series.ts](src/lib/atlas/series.ts), choose a pendant finish, then position the motif and pendant on the new [hem study](src/components/traveler/HemStudy.tsx). Keep previous slugs and numbers stable for saved passports and printed keepsakes.
 - Add `public/images/traveler/{slug}.webp` for the detail and `{slug}-portrait.webp` for the wide image. Compose portraits with the subject on the right. Add `public/brand/{slug}.svg` for the stamp and `{slug}-label.svg` for the standalone pendant. The latter filename preserves existing links. Use the [pendant component](src/components/traveler/Pendant.tsx) and embed the [rosette paths](public/brand/rosette.svg) for portable artwork.
 - Check the collection copy, FAQ, assistant guidance, press facts and both editions of the lookbook for series-specific counts. Test the printed links in both languages. Run the [project checks](README.md#check-a-change), then inspect the gallery, dark theme, phone layout and printed card.
 - Keep the preview separate from checkout. For a retail release, approve a physical sample and actual photography, confirm the unit cost including the matching gift, set price and inventory, then create a real catalog product and link it to its edition.

@@ -101,8 +101,8 @@ export default async function PrivacyPolicyPage({ params }: Props) {
           <h2>{es ? "Dedicatorias y entregas a iglesias" : "Dedications and church deliveries"}</h2>
           <p>
             {es
-              ? "La inscripción que pruebas en la chalina y tu tarjeta imprimible se crean en el navegador. Si añades la dedicatoria al carrito, el texto queda guardado en este dispositivo y se envía con tu pedido al pagar. Puedes quitarlo del carrito antes de pagar."
-              : "Your custom lettering and printable card are created in your browser. If you apply the dedication to your cart, the text is saved on this device and sent with your order at checkout. You can remove it from the cart before checking out."}
+              ? "Tu tarjeta imprimible se crea en el navegador. Si añades la dedicatoria al carrito, el texto queda guardado en este dispositivo y se envía con tu pedido al pagar. Puedes quitarlo del carrito antes de pagar."
+              : "Your printable card is created in your browser. If you apply the dedication to your cart, the text is saved on this device and sent with your order at checkout. You can remove it from the cart before checking out."}
           </p>
           <p>
             {es

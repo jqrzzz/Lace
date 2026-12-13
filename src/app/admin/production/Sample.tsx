@@ -125,7 +125,7 @@ export default function Sample({ batch, submit, suppliers, onEdit }: { batch?: B
           </div>
           <label>Fabric and finish<input value={spec.material} required maxLength={250} placeholder="Lace, thread, base metal and plating" onChange={e => change({ material: e.target.value })} /></label>
           <label>Pattern or embroidery file reference<input value={spec.artwork} maxLength={160} placeholder="Private file name and revision" onChange={e => change({ artwork: e.target.value })} /></label>
-          <label>Development notes<textarea rows={3} maxLength={1200} value={spec.notes} placeholder="Short fit, pendant weight, attachment, testing and approvals" onChange={e => change({ notes: e.target.value })} /></label>
+          <label>Development notes<textarea rows={3} maxLength={1200} value={spec.notes} placeholder="Shoulder drape, pendant weight, attachment, testing and approvals" onChange={e => change({ notes: e.target.value })} /></label>
         </section>
         <section className={s.box}>
           <h2>Cut and cost assumptions</h2>

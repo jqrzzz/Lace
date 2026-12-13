@@ -21,11 +21,11 @@ Start at [localhost:3000](http://localhost:3000). The preview uses example catal
 | `/#collections` and `/#signature` | Compare prices across the lines and magnify the proposed 19 mm rosette pendant in gold, rose gold, copper and silver tones. |
 | `/craft` | Scroll through the illustrated workroom. At the end, play or pause the silent pendant film. Automatic playback respects reduced motion and data saving. |
 | `/lookbook?look=rosa-veil&color=Dusty+Rose` | Drag the seam between the portrait and a style detail or use the keyboard. Try the color in the cart. The close-up illustrates the pattern across shades. |
-| `/design` | Choose a motif and thread, add an inscription locally and print the concept. Traveler sketches cannot be ordered. |
+| `/design` | Choose a motif, thread and pendant finish. Print a keepsake card with the destination. Traveler sketches cannot be ordered. |
 | `/gift` | Write and print a card. Applying its text to the cart makes it an order note. No card image is uploaded. |
 | `/impact` and `/contact?subject=church` | Filter the giving report by year and print it. Request veils for a church privately. With no database these are labeled examples and a local draft. |
-| `/traveler` | Rotate the globe or use **Find your church**. Choose a place, switch the embroidery at **See on the veil**, then copy the link or prepare a private suggestion. |
-| `/traveler#photographs` | Browse credited photographs from Mi Iglesia. Try the city from any photograph on a chalina. |
+| `/traveler` | Rotate the globe or use **Find your church**. Choose a place, switch motifs under **Explore the embroidery**, then copy the link or prepare a private suggestion. |
+| `/traveler#photographs` | Browse credited photographs from Mi Iglesia. Choose a destination from a photograph and explore its motif options. |
 | `/traveler/guadalajara` | Print a 4 × 6 inch keepsake, save the stamp or read the example giving story. |
 | `/traveler/passport` | Review or remove saved designs. Clearing browser storage removes them. |
 | `/traveler/contribute` | Suggest a church detail or share a memory for private review. |
@@ -41,9 +41,9 @@ The home page draws the rosette once per tab session. Use **Replay logo** in the
 
 ### Collections and prices
 
-Essentials, Signature and Limited use the catalog collection names. Price ranges come from the available colors in the current inventory. Try [Essentials](http://localhost:3000/shop?collection=Essentials) or [a Spanish color search](http://localhost:3000/es/shop?collection=Signature&q=rosa). The [collection notes and Traveler estimate](src/lib/collections.ts) are separate from checkout. The short chalina finishes above the shoulders. The 19 mm engraved rosette pendant is a concept secured flush with two eyelets at the reinforced edge. Match ivory and cream with gold tone, pink with rose gold, olive with copper and white or periwinkle with silver. The illustrated finishes make no claim about precious metal content. The pendant and city embroidery are pending sample approval and are excluded from current orders.
+Essentials, Signature and Limited use the catalog collection names. Price ranges come from the available colors in the current inventory. Try [Essentials](http://localhost:3000/shop?collection=Essentials) or [a Spanish color search](http://localhost:3000/es/shop?collection=Signature&q=rosa). The [collection notes and Traveler estimate](src/lib/collections.ts) are separate from checkout. The medium-length chalina rests on the shoulders. Its front tips sit near the collarbone and the back reaches the tops of the shoulder blades. The 19 mm engraved rosette pendant is a concept secured flush with two eyelets at the reinforced edge. Match ivory and cream with gold tone, pink with rose gold, olive with copper and white or periwinkle with silver. The illustrated finishes make no claim about precious metal content. The pendant and embroidered motif are pending sample approval and are excluded from current orders.
 
-Before activating checkout, reconcile the actual inventory with each photograph, SKU, size and description. Historical seed data and connected stores may include longer cuts such as Serena. Replace old sample descriptions only after verifying the product. Never promise a shorter cut based solely on its illustration.
+Before activating checkout, reconcile the actual inventory with each photograph, SKU, size and description. Historical seed data and connected stores may include longer cuts such as Serena. Replace old sample descriptions only after verifying the product. Confirm the actual length before promising a particular fit.
 
 The [atlas notes](TRAVELER.md#keeping-the-atlas-current) explain how to refresh the public LLDM listings and preserve photo attribution. The four edition pins and the examples on the giving journey have separate meanings. A directory listing does not indicate a delivery, partnership or endorsement.
 

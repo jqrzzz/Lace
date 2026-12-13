@@ -10,16 +10,16 @@ const descriptions = new Map([
     es: "Encaje ligero con un borde sencillo. El acabado deja que luzca la caída de la tela.",
   }],
   ["Signature", {
-    en: "Petals, leaves and scalloped borders frame the face. Each short chalina finishes above the shoulders.",
-    es: "Pétalos, hojas y ondas enmarcan el rostro. Cada chalina corta termina arriba de los hombros.",
+    en: "Petals, leaves and scallops frame the face and follow the folds of the lace over the shoulders.",
+    es: "Pétalos, hojas y ondas enmarcan el rostro y siguen los pliegues del encaje sobre los hombros.",
   }],
   ["Limited", {
     en: "Gold-toned thread catches the light along the lace. The extra detailing gives the border its glow.",
     es: "El hilo de tono dorado capta la luz entre el encaje. Esos detalles le dan brillo al borde.",
   }],
   ["Traveler", {
-    en: "Each design pairs a city name with a small embroidered symbol. The price estimate includes preparing and stitching both details.",
-    es: "Cada diseño reúne el nombre de una ciudad y un pequeño símbolo bordado. El precio estimado incluye preparar y bordar ambos detalles.",
+    en: "A small embroidered motif recalls each city. The estimate includes preparing the stitch pattern and embroidering the lace.",
+    es: "Un pequeño motivo bordado evoca cada ciudad. El precio estimado incluye el trabajo de preparar el dibujo y bordar el encaje.",
   }],
 ]);
 

@@ -14,7 +14,9 @@ describe("Traveler design studio", () => {
     const searchParams = Promise.resolve({ church: "series-bogota", design: "manila", name: "ignored-name", note: "ignored-note" });
     const provider = { lang, children: await DesignPage({ params, searchParams }) };
     const html = renderToStaticMarkup(createElement(LocaleProvider, provider));
-    expect(html.match(/>BOGOTÁ<\/textPath>/g)).toHaveLength(2);
+    expect(html).toContain(">Bogotá</h2>");
+    expect(html).not.toMatch(/<input|<textPath|inscription|inscripción/i);
+    expect(html.match(/<fieldset/g)).toHaveLength(3);
     for (const edition of EDITIONS) expect(html).toContain(localizeEdition(edition, lang).motif);
     for (const thread of Object.values(threads)) expect(html).toContain(thread[lang]);
     for (const metal of Object.values(finishes)) expect(html).toContain(metal[lang]);
@@ -34,21 +36,19 @@ describe("Traveler design studio", () => {
       searchParams: Promise.resolve({ church: ["series-manila", "series-bogota"], design: "__proto__" }),
     });
     const html = renderToStaticMarkup(children);
-    expect(html).toContain(">GUADALAJARA</textPath>");
+    expect(html).toContain(">Guadalajara</h2>");
     expect(html).toContain("Marfil · Sol de la mañana");
   });
 
-  it.each(Object.keys(threads) as Thread[])("renders %s lettering and motif without recoloring the rosette", thread => {
-    for (const { slug, detail, finish } of EDITIONS) {
+  it.each(Object.keys(threads) as Thread[])("retains the original stitches when choosing %s thread", thread => {
+    for (const { slug, detail, finish, motif } of EDITIONS) {
       const html = renderToStaticMarkup(createElement(HemArt, {
-        lang: "en", slug, embroidery: { thread, name: "Luz & María", note: "22 · vi · 20" },
+        lang: "en", slug, thread, detail: "motif",
       }));
-      expect(html).toContain(">LUZ &amp; MARÍA</textPath>");
-      expect(html).toContain(">22 · VI · 20</textPath>");
-      expect(html).toContain(threads[thread].edge);
-      expect(html).toContain("/brand/rosette.svg");
-      expect(html).toContain(`19 mm Lace by La Luz rosette pendant with a ${finishes[finish].en.toLowerCase()} finish`);
+      expect(html).toContain(motif);
+      expect(html).toContain(threads[thread].en.toLowerCase() + " thread");
       expect(html).toContain(`data-finish="${finish}"`);
+      expect(html).not.toMatch(/<text|<foreignObject|-disc\)/);
       if (thread === "gold") {
         expect(html).not.toContain("feColorMatrix");
       } else {
@@ -59,20 +59,13 @@ describe("Traveler design studio", () => {
     }
   });
 
-  it.each(Object.keys(finishes) as Finish[])("can override the default pendant with %s in the enlarged view", finish => {
-    for (const { slug } of EDITIONS) {
-      const html = renderToStaticMarkup(createElement(HemArt, { lang: "es", slug, finish, detail: "rosette" }));
+  it.each(Object.keys(finishes) as Finish[])("changes only the disc for a %s finish", finish => {
+    for (const item of EDITIONS) {
+      const html = renderToStaticMarkup(createElement(HemArt, { lang: "es", slug: item.slug, finish, detail: "rosette" }));
       expect(html).toContain(`data-finish="${finish}"`);
       expect(html).toContain(finishes[finish].es + " · 19 mm");
-      expect(html).not.toContain("etiqueta de tela");
+      expect(html.includes("-disc)")).toBe(item.finish !== finish);
+      expect(html).not.toMatch(/-motif\)|<textPath|etiqueta de tela/);
     }
-  });
-
-  it("allows a motif on its own without restoring the original city", () => {
-    const html = renderToStaticMarkup(createElement(HemArt, {
-      lang: "es", slug: "nairobi", embroidery: { thread: "silver", name: " ", note: "" },
-    }));
-    expect(html).not.toContain("<textPath");
-    expect(html).toContain("Acacia · Plata");
   });
 });

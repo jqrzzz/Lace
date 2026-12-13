@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Pendant from "@/components/traveler/Pendant";
 import Link from "@/components/StoreLink";
 import { getLocale, type LocaleParams } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
@@ -107,17 +106,17 @@ export default async function CentennialPage({ params }: Props) {
             <div className={s.copy + " " + s.afterHeading}>
               <p>
                 {es
-                  ? <>El detalle más pequeño son dos fechas. En el encaje se lee <em>1926–2026</em>, bordado en hilo dorado.</>
-                  : <>The smallest detail is a pair of dates. Fine gold thread spells out <em>1926–2026</em> on the lace.</>}
+                  ? <>Un hilo dorado sigue las ondas del encaje. Las fechas <em>1926–2026</em> van en la tarjeta de recuerdo.</>
+                  : <>A fine gold-toned thread follows the scallops of the lace. The keepsake card carries the dates <em>1926–2026</em>.</>}
               </p>
               <p>
                 {es
-                  ? "El diseño contempla cien velos numerados a mano, del 1/100 al 100/100. Elegimos una bolsita de seda para guardar cada pieza junto con una carta de nuestra familia."
-                  : "Our design calls for one hundred veils, numbered by hand from 1/100 to 100/100. We’ve chosen a silk pouch to hold each piece and a letter from our family to go beside it."}
+                  ? "Para esta serie de cien velos, proponemos numerar las tarjetas a mano, del 1/100 al 100/100. Cada velo iría en una bolsita de seda con una carta de nuestra familia."
+                  : "For this series of one hundred veils, we plan to number the cards by hand from 1/100 to 100/100. Each veil would come in a silk pouch with a letter from our family."}
               </p>
               <p>{es
-                ? "En la orilla reforzada de la chalina corta imaginamos un dije redondo de 19 mm, con la roseta grabada y acabado en tono oro."
-                : "At the reinforced edge of the short chalina, we’re exploring a round 19 mm pendant with our rosette engraved in a gold-tone finish."}</p>
+                ? "Para la orilla reforzada de la chalina proponemos un dije redondo de 19 mm en tono oro con la roseta grabada."
+                : "For the reinforced edge of this chalina, we’re exploring a round 19 mm pendant with our rosette engraved in a gold-tone finish."}</p>
             </div>
             <div className={s.actions}>
               <Link href="/shop" className="studio-button">{es ? "Ir a la tienda" : "Browse the shop"}</Link>
@@ -127,12 +126,9 @@ export default async function CentennialPage({ params }: Props) {
             </div>
           </div>
           <figure>
-            <div className={a.medallion}>
-              <Image src="/images/craft/arch.webp" alt="" fill unoptimized />
-              <span aria-hidden="true">1926–2026</span>
-              <Pendant finish="gold" className={a.disc} />
-            </div>
-            <figcaption>{es ? "Estudio de color · Hilo dorado y roseta en tono oro" : "Color study · Gold thread and a gold-tone rosette"}</figcaption>
+            <Image src="/images/pendant/gold.webp" width={621} height={621} unoptimized className={a.medallion}
+              alt={es ? "Dije dorado con la roseta grabada, sujeto al encaje marfil por dos ojillos" : "Engraved gold-tone rosette pendant stitched to ivory lace through two eyelets"} />
+            <figcaption>{es ? "Ilustración ampliada · Tono oro sobre marfil" : "Enlarged illustration · Gold tone on ivory"}</figcaption>
           </figure>
         </section>
       </div>

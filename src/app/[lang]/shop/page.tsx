@@ -18,9 +18,9 @@ export async function generateMetadata({ params }: Props) {
   const es = lang === "es";
   return pageMetadata(
     "/shop",
-    es ? "Chalinas cortas y velos de encaje para la iglesia" : "Shop Short Lace Chalinas and Church Veils",
-    es ? "Compara chalinas cortas de encaje por estilo, color y precio. Por cada velo que compres, destinamos otro para una hermana de la iglesia."
-      : "Compare short lace chalinas for church by style, color and price. Each veil you buy helps provide another for a sister in a church community.",
+    es ? "Chalinas de largo medio para la iglesia" : "Shop Shoulder-Length Lace Chalinas",
+    es ? "Compara chalinas de encaje a los hombros por estilo, color y precio. Por cada velo que compres, destinamos otro para una hermana de la iglesia."
+      : "Compare shoulder-length lace chalinas for church by style, color and price. Each veil you buy helps provide another for a sister in a church community.",
     undefined, lang,
   );
 }

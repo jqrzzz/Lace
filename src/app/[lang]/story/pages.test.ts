@@ -34,7 +34,8 @@ describe.each(locales)("Family album (%s)", lang => {
     const html = render(await CentennialPage({ params }));
     expect(html).toContain(es ? "Avance del diseño" : "Design preview");
     expect(html).toContain("19 mm");
-    expect(html).toContain('data-finish="gold"');
+    expect(html).toContain('src="/images/pendant/gold.webp"');
+    expect(html).toContain(es ? "van en la tarjeta de recuerdo" : "keepsake card carries the dates");
     expect(html).toContain('href="' + prefix + '/shop"');
   });
 

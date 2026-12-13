@@ -13,8 +13,8 @@ type Props = { params: LocaleParams; searchParams?: Promise<Record<string, strin
 export async function generateMetadata({ params }: Props) {
   const lang = await getLocale(params);
   return pageMetadata("/lookbook", lang === "es" ? "Catálogo de velos de encaje" : "Lace Veil Lookbook",
-    lang === "es" ? "Recorre los velos de Lace by La Luz. Compara la caída y el bordado, cambia de tono y elige el velo que más te guste."
-      : "Browse the Lace by La Luz lookbook. Compare short chalinas and close-up embroidery, try a shade and shop each illustrated church veil.",
+    lang === "es" ? "Explora las chalinas de largo medio de Lace by La Luz. Compara la caída y el bordado, cambia de tono y elige el velo que más te guste."
+      : "Browse the Lace by La Luz lookbook. Compare shoulder-length chalinas, inspect the embroidery and choose a shade for your church veil.",
     "/lookbook/opengraph-image", lang);
 }
 
@@ -30,7 +30,7 @@ export default async function Lookbook({ params, searchParams }: Props) {
       <JsonLd data={breadcrumbs([[es ? "Catálogo" : "Lookbook", "/lookbook"]], lang)} />
       <header>
         <h1>{es ? <>El <em>catálogo</em></> : <>The <em>lookbook</em></>}</h1>
-        <p>{es ? "Chalinas cortas de encaje" : "Short lace chalinas"}</p>
+        <p>{es ? "Chalinas de largo medio" : "Shoulder-length chalinas"}</p>
         <Link className="studio-link" href="/shop">{es ? "Ver la tienda" : "Shop all veils"}</Link>
       </header>
       {products.length > 0 ? (

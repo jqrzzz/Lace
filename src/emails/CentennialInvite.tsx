@@ -2,8 +2,7 @@
  * CentennialInvite — "One hundred veils. One hundred years."
  *
  * Sent: to the full subscriber list on centennial edition launch.
- * Voice: heirloom drop, not a flash sale. Scarcity is real (100 pieces total)
- * but never coded as panic. Doubled-gift is the emotional hook.
+ * The edition number and the centennial dates belong on the paper card.
  */
 
 import BaseLayout, {
@@ -25,7 +24,7 @@ interface Props {
 export default function CentennialInvite({ firstName, remaining }: Props) {
   return (
     <BaseLayout
-      preheader="One hundred numbered veils. One hundred years of faith. Reserve yours."
+      preheader="A lace veil and a hand-numbered card for one hundred years of faith."
       title="One hundred veils · One hundred years"
     >
       <Subhead>Centennial · 1926 – 2026</Subhead>
@@ -39,10 +38,9 @@ export default function CentennialInvite({ firstName, remaining }: Props) {
       </Paragraph>
 
       <Paragraph>
-        To honor the century, we have made one hundred numbered veils. Not one
-        hundred styles. One hundred pieces of a single commemorative design,
-        numbered by hand 1/100 through 100/100, each inscribed with a
-        hand-tied gold thread reading{" "}
+        Our commemorative design pairs a veil edged in gold-toned thread
+        with a keepsake card. We number each card by hand, from 1/100 to
+        100/100, beside the dates{" "}
         <em style={{ color: EMAIL_COLORS.burgundy }}>1926 – 2026</em>.
       </Paragraph>
 
@@ -99,7 +97,7 @@ export default function CentennialInvite({ firstName, remaining }: Props) {
                   color: EMAIL_COLORS.goldLight,
                 }}
               >
-                Numbered · Blessed · Boxed
+                Centennial series
               </p>
               {remaining !== undefined && (
                 <p
@@ -119,9 +117,8 @@ export default function CentennialInvite({ firstName, remaining }: Props) {
       </table>
 
       <Paragraph>
-        <strong>And because it is the centennial:</strong> every edition sold
-        gifts two veils, not one, to sisters in growing communities. Our
-        mission, doubled, for this year only.
+        For every veil you buy, we set one aside for a sister in another
+        church community.
       </Paragraph>
 
       <ul
@@ -133,13 +130,12 @@ export default function CentennialInvite({ firstName, remaining }: Props) {
           color: EMAIL_COLORS.warmGray,
         }}
       >
-        <li>Numbered 1/100 through 100/100 — yours is yours alone.</li>
-        <li>Hand-tied gold thread: 1926 – 2026.</li>
-        <li>Commemorative silk pouch + a letter from our family.</li>
-        <li>Two veils gifted per purchase — doubled mission.</li>
+        <li>Shoulder-length lace chalina with a scalloped edge.</li>
+        <li>Hand-numbered keepsake card.</li>
+        <li>Silk pouch and a letter from our family.</li>
       </ul>
 
-      <Button href={`${SITE}/centennial`}>Reserve your number</Button>
+      <Button href={`${SITE}/centennial`}>See the Centennial design</Button>
 
       <Paragraph>
         A century of Sunday mornings, sung hymns, and grandmothers folding

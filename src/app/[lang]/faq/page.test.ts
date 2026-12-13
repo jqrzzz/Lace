@@ -54,6 +54,14 @@ describe.each(locales)("Customer questions (%s)", lang => {
         expect(section).toContain("$75");
         expect(section).toContain(es ? "14 días" : "14 days");
       }
+      if (id === "fit") {
+        expect(section).toContain(es ? "clavículas" : "collarbone");
+        expect(section).toContain(es ? "omóplatos" : "shoulder blades");
+      }
+      if (id === "traveler") {
+        expect(section).toContain(es ? "tarjeta de recuerdo" : "keepsake card");
+        expect(section).toContain("19 mm");
+      }
       if (id === "care") expect(section).toContain(es ? "Lávalo a mano" : "Hand wash");
     }
   });

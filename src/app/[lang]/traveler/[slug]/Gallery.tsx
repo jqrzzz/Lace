@@ -27,14 +27,14 @@ export default function Gallery({ edition }: { edition: Edition }) {
     {
       name: es ? "Caída" : "Drape",
       caption: es
-        ? "Caída de la chalina corta · Imagen ilustrativa. El tono y el bordado final pueden variar."
-        : "A short chalina, shown as a design study. Final shades and embroidery may vary.",
+        ? "Chalina de largo medio · Ilustración. El tono y el bordado pueden variar."
+        : "Shoulder-length chalina · Design study. Final shades and embroidery may vary.",
     },
     {
       name: es ? "Bordado" : "Embroidery",
       caption: es
-        ? `El nombre de ${edition.city} bordado en la orilla, junto al motivo de la ciudad.`
-        : `The name of ${edition.city} follows the lace beside the city’s embroidered motif.`,
+        ? `${edition.motif} · Detalle del bordado sobre encaje color ${edition.color.toLowerCase()}.`
+        : `${edition.motif} · A close look at the embroidery on ${edition.color.toLowerCase()} lace.`,
     },
     {
       name: es ? "Dije" : "Pendant",
@@ -74,7 +74,7 @@ export default function Gallery({ edition }: { edition: Edition }) {
         }}>
         {index === 0
           ? <Image src={edition.portrait} unoptimized fill loading="eager" className={s.drape} style={{ objectPosition: drapePosition[edition.slug] }}
-              alt={es ? `Caída de la chalina corta de ${edition.city}` : `The short ${edition.city} chalina worn over the hair`} />
+              alt={es ? `Chalina de ${edition.city} con el encaje sobre los hombros` : `The ${edition.city} chalina draped over the shoulders`} />
           : index === 1
             ? <HemArt slug={edition.slug} lang={lang} />
             : <Image src={`/images/pendant/${edition.finish}.webp`} unoptimized fill loading="eager" className={s.medal} alt={view.caption} />}

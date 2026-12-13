@@ -41,7 +41,7 @@ export const preguntas: Question[] = [
   {
     topic: "fit",
     q: "¿Qué tallas manejan?",
-    a: "Nuestras chalinas cortas son de talla única y llegan justo arriba de los hombros. La caída varía según tu peinado y cómo coloques la orilla. Antes de comprar, puedes pedirnos las medidas.",
+    a: "Nuestras chalinas son de largo medio y talla única. El encaje descansa sobre los hombros, con las puntas cerca de las clavículas. Por detrás llega a la parte alta de los omóplatos. La caída varía según tu peinado y cómo coloques la orilla. Puedes pedirnos las medidas antes de comprar.",
   },
   {
     topic: "fit",
@@ -69,7 +69,7 @@ export const preguntas: Question[] = [
   {
     topic: "traveler",
     q: "¿Ya puedo comprar un velo de la Colección Viajera?",
-    a: "Aún no. Son cuatro propuestas independientes inspiradas en comunidades de fe. Busca el sol de Guadalajara, el jazmín de Manila, la acacia de Nairobi y las cumbres de Bogotá. Estos velos todavía no están a la venta ni en preventa.",
+    a: "Aún no. Son cuatro propuestas independientes inspiradas en comunidades de fe. Busca el sol de Guadalajara, el jazmín de Manila, la acacia de Nairobi y las cumbres de Bogotá. Cada diseño combina un motivo bordado con un dije de 19 mm. El nombre de la ciudad aparece en la tarjeta de recuerdo. Estos velos todavía no están a la venta ni en preventa.",
     link: { href: "/traveler", label: "Ver los cuatro diseños" },
   },
   {
@@ -93,7 +93,7 @@ export const preguntas: Question[] = [
   {
     topic: "giving",
     q: "¿Qué es la Edición del Centenario?",
-    a: "Para celebrar el centenario de La Luz del Mundo, nuestra familia diseñó un velo con los años 1926–2026 bordados en hilo dorado. Tenemos previsto hacer 100 velos numerados. Por cada velo que compras, regalamos uno.",
+    a: "Para celebrar el centenario de La Luz del Mundo, nuestra familia diseñó un velo con un borde de hilo dorado. La propuesta incluye 100 velos, cada uno con una tarjeta numerada a mano que lleva las fechas 1926–2026. Por cada velo que compras, regalamos uno.",
     link: { href: "/centennial", label: "Ver la Edición del Centenario" },
   },
 ];

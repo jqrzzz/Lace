@@ -27,7 +27,7 @@ export const labels = {
   width: "Usable roll width", across: "Cut across roll", length: "Cut along roll",
   loss: "Length lost", lace: "Lace price", minimum: "Minimum order",
   tab: "Price per pendant lot", lot: "Pendants per lot", tooling: "Pendant tooling per run",
-  setup: "City setup per run", motif: "Name + motif each",
+  setup: "Motif setup per run", motif: "Embroidery per veil",
   inbound: "Freight + duty per run", minutes: "Finishing per veil", wage: "Loaded hourly rate",
   pack: "Pouch + mailer", postage: "US postage", gift: "One gift delivered",
   fee: "Card rate", fixed: "Fixed fee", goal: "Margin goal",
